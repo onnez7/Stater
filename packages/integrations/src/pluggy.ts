@@ -76,8 +76,13 @@ export interface PluggyAccount {
   type: 'BANK' | 'CREDIT';
   subtype?: string;
   name: string;
+  marketingName?: string;
+  number?: string;
   balance: number;
   currencyCode?: string;
+  bankData?: {
+    availableBalance?: number;
+  };
   creditData?: {
     creditLimit?: number;
     availableCreditLimit?: number;
@@ -86,18 +91,44 @@ export interface PluggyAccount {
   };
 }
 
+export interface PluggyInvestment {
+  id: string;
+  name: string;
+  code?: string;
+  isin?: string;
+  type?: string;
+  balance: number;
+  currencyCode?: string;
+}
+
 export interface PluggyTransaction {
   id: string;
-  description: string;
+  description?: string;
+  descriptionRaw?: string;
   amount: number;
   date: string;
   type: 'DEBIT' | 'CREDIT';
   status?: string;
   currencyCode?: string;
+  category?: string;
+  operationType?: string;
+  creditCardMetadata?: {
+    installmentNumber?: number;
+    totalInstallments?: number;
+  } | null;
   merchant?: {
     name?: string;
     businessName?: string;
   } | null;
+}
+
+export class PluggyError extends Error {
+  readonly statusCode: number;
+
+  constructor(message: string, statusCode: number) {
+    super(message);
+    this.statusCode = statusCode;
+  }
 }
 
 export class PluggyClient {
@@ -109,28 +140,40 @@ export class PluggyClient {
   }
 
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15_000);
-    try {
-      const headers = new Headers(init.headers);
-      if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
-      if (this.apiKey) headers.set('X-API-KEY', this.apiKey);
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15_000);
+      try {
+        const headers = new Headers(init.headers);
+        if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+        if (this.apiKey) headers.set('X-API-KEY', this.apiKey);
 
-      const res = await fetch(`${this.baseUrl}${path}`, {
-        ...init,
-        headers,
-        signal: controller.signal,
-      });
+        const res = await fetch(`${this.baseUrl}${path}`, {
+          ...init,
+          headers,
+          signal: controller.signal,
+        });
 
-      if (!res.ok) {
-        const body = await res.text().catch(() => '');
-        throw new Error(`Pluggy API ${path} (${res.status}): ${body || res.statusText}`);
+        if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt === 0) {
+          await new Promise((r) => setTimeout(r, 500));
+          continue;
+        }
+
+        if (!res.ok) {
+          const body = await res.text().catch(() => '');
+          throw new PluggyError(
+            `Pluggy API ${path} (${res.status}): ${body || res.statusText}`,
+            res.status,
+          );
+        }
+
+        const text = await res.text();
+        return (text ? JSON.parse(text) : {}) as T;
+      } finally {
+        clearTimeout(timer);
       }
-
-      return (await res.json()) as T;
-    } finally {
-      clearTimeout(timer);
     }
+    throw new PluggyError(`Pluggy API ${path}: retry exhausted`, 502);
   }
 
   async authenticate(clientId: string, clientSecret: string): Promise<string> {
@@ -152,6 +195,7 @@ export class PluggyClient {
       body: JSON.stringify({
         ...(params.itemId ? { itemId: params.itemId } : {}),
         options: {
+          avoidDuplicates: Boolean(params.itemId),
           ...(params.webhookUrl ? { webhookUrl: params.webhookUrl } : {}),
           ...(params.clientUserId ? { clientUserId: params.clientUserId } : {}),
         },
@@ -220,10 +264,104 @@ export class PluggyClient {
   }
 
   async listAccounts(itemId: string): Promise<PluggyAccount[]> {
-    const data = await this.request<{ results?: PluggyAccount[] }>(
-      `/accounts?itemId=${encodeURIComponent(itemId)}`,
-    );
-    return data.results ?? [];
+    const results: PluggyAccount[] = [];
+    let page = 1;
+    let totalPages = 1;
+    do {
+      const data = await this.request<{ results?: PluggyAccount[]; totalPages?: number }>(
+        `/accounts?itemId=${encodeURIComponent(itemId)}&page=${page}&pageSize=500`,
+      );
+      results.push(...(data.results ?? []));
+      totalPages = data.totalPages ?? 1;
+      page += 1;
+    } while (page <= totalPages && page <= 10);
+    return results;
+  }
+
+  async listInvestments(itemId: string): Promise<PluggyInvestment[]> {
+    const results: PluggyInvestment[] = [];
+    let page = 1;
+    let totalPages = 1;
+    try {
+      do {
+        const data = await this.request<{ results?: PluggyInvestment[]; totalPages?: number }>(
+          `/investments?itemId=${encodeURIComponent(itemId)}&page=${page}&pageSize=500`,
+        );
+        results.push(...(data.results ?? []));
+        totalPages = data.totalPages ?? 1;
+        page += 1;
+      } while (page <= totalPages && page <= 10);
+      return results;
+    } catch (err) {
+      if (err instanceof PluggyError && (err.statusCode === 400 || err.statusCode === 404)) {
+        return [];
+      }
+      throw err;
+    }
+  }
+
+  private static extractCursor(nextValue?: string | null): string | null {
+    if (!nextValue) return null;
+    const s = nextValue.trim();
+    if (!s) return null;
+    const qIdx = s.indexOf('?');
+    if (qIdx >= 0) {
+      const qs = new URLSearchParams(s.slice(qIdx + 1));
+      return qs.get('after') ?? qs.get('cursor');
+    }
+    return s;
+  }
+
+  async listAllTransactions(
+    accountId: string,
+    opts: { from?: string; to?: string; maxPages?: number } = {},
+  ): Promise<PluggyTransaction[]> {
+    const maxPages = opts.maxPages ?? 20;
+
+    try {
+      const results: PluggyTransaction[] = [];
+      let after: string | null = null;
+      const seenCursors = new Set<string>();
+
+      for (let i = 0; i < maxPages; i += 1) {
+        const qs = new URLSearchParams({ accountId });
+        if (opts.from) qs.set('dateFrom', opts.from);
+        if (opts.to) qs.set('dateTo', opts.to);
+        if (after) qs.set('after', after);
+
+        const data = await this.request<{
+          results?: PluggyTransaction[];
+          next?: string | null;
+        }>(`/v2/transactions?${qs.toString()}`);
+
+        results.push(...(data.results ?? []));
+        const nextCursor = PluggyClient.extractCursor(data.next);
+        if (!nextCursor || seenCursors.has(nextCursor)) break;
+        seenCursors.add(nextCursor);
+        after = nextCursor;
+      }
+      return results;
+    } catch (err) {
+      if (!(err instanceof PluggyError) || (err.statusCode !== 400 && err.statusCode !== 404)) {
+        throw err;
+      }
+    }
+
+    const legacyResults: PluggyTransaction[] = [];
+    let page = 1;
+    let totalPages = 1;
+    do {
+      const res = await this.listTransactions(accountId, {
+        from: opts.from,
+        to: opts.to,
+        page,
+        pageSize: 500,
+      });
+      legacyResults.push(...res.results);
+      totalPages = res.totalPages;
+      page += 1;
+    } while (page <= totalPages && page <= maxPages);
+    return legacyResults;
   }
 
   async listTransactions(
@@ -276,7 +414,9 @@ export function mapPluggyTransaction(
   kind: TransactionKind;
   date: string;
   currency: Currency;
+  description: string;
   merchantName: string | null;
+  notes: string | null;
 } {
   const currency = normalizePluggyCurrency(tx.currencyCode);
   const absMinor = toMinorUnits(Math.abs(tx.amount), currency);
@@ -284,11 +424,30 @@ export function mapPluggyTransaction(
   const kind: TransactionKind = isCredit ? 'income' : 'expense';
   const amountMinor = kind === 'expense' ? -absMinor : absMinor;
 
+  const merchantName = tx.merchant?.businessName ?? tx.merchant?.name ?? null;
+  const description = (
+    tx.description ||
+    tx.descriptionRaw ||
+    merchantName ||
+    'Transação'
+  ).trim();
+
+  const noteParts: string[] = [];
+  if (tx.category) noteParts.push(tx.category);
+  if (tx.operationType) noteParts.push(tx.operationType);
+  if (tx.creditCardMetadata?.installmentNumber && tx.creditCardMetadata?.totalInstallments) {
+    noteParts.push(
+      `Parcela ${tx.creditCardMetadata.installmentNumber}/${tx.creditCardMetadata.totalInstallments}`,
+    );
+  }
+
   return {
     amountMinor,
     kind,
     date: tx.date.slice(0, 10),
     currency,
-    merchantName: tx.merchant?.businessName ?? tx.merchant?.name ?? null,
+    description,
+    merchantName,
+    notes: noteParts.length > 0 ? noteParts.join(' | ') : null,
   };
 }

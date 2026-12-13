@@ -1,5 +1,5 @@
 import { useTRPC } from '@stater/api-client';
-import { useMe, usePrivacyMode, useSpaces } from '@stater/shared-hooks';
+import { useFormatMoney, useMe, usePrivacyMode, useSpaces } from '@stater/shared-hooks';
 import { spaceAccentPresets } from '@stater/ui-tokens';
 import type { AiProviderMode, Currency, LocalePreference, SpaceKind, ThemePreference } from '@stater/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -744,6 +744,7 @@ function InvitesTab() {
 function ConnectionsTab() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
+  const formatMoney = useFormatMoney();
   const configQuery = useQuery(trpc.pluggy.getConfig.queryOptions());
 
   const saveCreds = useMutation(
@@ -915,13 +916,20 @@ function ConnectionsTab() {
         {cfg?.configured && !editingCreds ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#2BD97C]/25 bg-[#2BD97C]/10 p-3 text-xs">
             <div>
-              <div className="font-semibold text-white">Credenciais criptografadas ativas</div>
+              <div className="font-semibold text-white">
+                {cfg.credentialsSource === 'env'
+                  ? 'Credenciais Pluggy ativas via .env'
+                  : 'Credenciais criptografadas ativas'}
+              </div>
               <div className="text-[var(--stater-text-secondary)]">
-                Client ID e Client Secret salvos com AES-256-GCM.
+                {cfg.credentialsSource === 'env'
+                  ? 'Usando PLUGGY_CLIENT_ID / PLUGGY_CLIENT_SECRET globais do servidor.'
+                  : 'Client ID e Client Secret salvos com AES-256-GCM.'}
+                {cfg.includeInvestments ? ' · Investimentos ativos' : ''}
               </div>
             </div>
             <GlassButton type="button" onClick={() => setEditingCreds(true)}>
-              Alterar chaves
+              {cfg.credentialsSource === 'env' ? 'Sobrescrever por usuário' : 'Alterar chaves'}
             </GlassButton>
           </div>
         ) : (
@@ -1025,7 +1033,9 @@ function ConnectionsTab() {
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
               <span className="text-[11px] text-[var(--stater-text-muted)]">
-                Quando ativo, novos bancos chegam direto pelo webhook sem precisar de ID.
+                {cfg.webhookSigningSource === 'env'
+                  ? 'Secret carregada do .env (PLUGGY_WEBHOOK_SECRET).'
+                  : 'Quando ativo, novos bancos chegam direto pelo webhook sem precisar de ID.'}
               </span>
               <GlassButton
                 type="button"
@@ -1035,6 +1045,31 @@ function ConnectionsTab() {
                 {registerWebhook.isPending ? 'Registrando...' : 'Registrar webhook'}
               </GlassButton>
             </div>
+
+            {(cfg.webhookEvents?.length ?? 0) > 0 ? (
+              <div className="border-t border-white/10 pt-2.5">
+                <div className="mb-1.5 text-[11px] font-medium text-[var(--stater-text-secondary)]">
+                  Últimos eventos recebidos
+                </div>
+                <div className="max-h-28 space-y-1 overflow-y-auto text-[11px]">
+                  {cfg.webhookEvents.slice(0, 6).map((ev) => (
+                    <div
+                      key={ev.id}
+                      className="flex items-center justify-between gap-2 text-[var(--stater-text-muted)]"
+                    >
+                      <span className="truncate">
+                        <code className="text-white">{ev.event}</code>
+                        {ev.itemId ? ` · ${ev.itemId.slice(0, 8)}...` : ''}
+                        {ev.verified ? ' · HMAC ✓' : ''}
+                      </span>
+                      <span className="shrink-0">
+                        {new Date(ev.receivedAt).toLocaleTimeString('pt-BR')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : null}
 
@@ -1100,62 +1135,90 @@ function ConnectionsTab() {
             (cfg?.connections ?? []).map((conn) => (
               <div
                 key={conn.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs"
+                className="space-y-2.5 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 text-xs"
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  {conn.institutionLogo ? (
-                    <img
-                      src={conn.institutionLogo}
-                      alt={conn.institutionName}
-                      className="h-8 w-8 rounded-lg bg-white/90 object-contain p-1"
-                    />
-                  ) : (
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-[11px] font-bold text-white">
-                      {conn.institutionName.slice(0, 2).toUpperCase()}
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate font-semibold text-white">
-                        {conn.institutionName}
-                      </span>
-                      <StatusPill tone={conn.status === 'login_error' ? 'warning' : 'success'}>
-                        {conn.status === 'login_error' ? 'Requer login' : 'Conectado'}
-                      </StatusPill>
-                    </div>
-                    <div className="text-[var(--stater-text-muted)]">
-                      {conn.lastSyncedAt
-                        ? `Última sincronização: ${new Date(conn.lastSyncedAt).toLocaleString('pt-BR')}`
-                        : 'Aguardando sincronização'}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    {conn.institutionLogo ? (
+                      <img
+                        src={conn.institutionLogo}
+                        alt={conn.institutionName}
+                        className="h-8 w-8 rounded-lg bg-white/90 object-contain p-1"
+                      />
+                    ) : (
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-[11px] font-bold text-white">
+                        {conn.institutionName.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate font-semibold text-white">
+                          {conn.institutionName}
+                        </span>
+                        <StatusPill tone={conn.status === 'login_error' ? 'warning' : 'success'}>
+                          {conn.status === 'login_error' ? 'Requer login' : 'Conectado'}
+                        </StatusPill>
+                      </div>
+                      <div className="text-[var(--stater-text-muted)]">
+                        {conn.lastSyncedAt
+                          ? `Última sincronização: ${new Date(conn.lastSyncedAt).toLocaleString('pt-BR')}`
+                          : 'Aguardando sincronização'}
+                      </div>
                     </div>
                   </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {conn.status === 'login_error' ? (
+                      <PluggyConnectButton
+                        itemId={conn.externalItemId}
+                        label="Reconectar"
+                        variant="secondary"
+                        onConnected={() => setStatusBanner(`${conn.institutionName} reconectado.`)}
+                      />
+                    ) : null}
+                    <GlassButton
+                      type="button"
+                      title="Solicitar atualização no Pluggy e sincronizar"
+                      onClick={() =>
+                        syncConn.mutate({
+                          connectionId: conn.id,
+                          force: true,
+                          refreshAtPluggy: true,
+                        })
+                      }
+                      disabled={syncConn.isPending}
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Sincronizar
+                    </GlassButton>
+                    <GlassButton
+                      type="button"
+                      variant="danger"
+                      title="Desconectar"
+                      onClick={() => disconnectConn.mutate({ connectionId: conn.id })}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </GlassButton>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  {conn.status === 'login_error' ? (
-                    <PluggyConnectButton
-                      itemId={conn.externalItemId}
-                      label="Reconectar"
-                      variant="secondary"
-                      onConnected={() => setStatusBanner(`${conn.institutionName} reconectado.`)}
-                    />
-                  ) : null}
-                  <GlassButton
-                    type="button"
-                    title="Sincronizar agora"
-                    onClick={() => syncConn.mutate({ connectionId: conn.id, force: true })}
-                    disabled={syncConn.isPending}
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                  </GlassButton>
-                  <GlassButton
-                    type="button"
-                    variant="danger"
-                    title="Desconectar"
-                    onClick={() => disconnectConn.mutate({ connectionId: conn.id })}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </GlassButton>
-                </div>
+
+                {conn.accounts && conn.accounts.length > 0 ? (
+                  <div className="divide-y divide-white/[0.06] border-t border-white/10 pt-2">
+                    {conn.accounts.map((acc) => (
+                      <div
+                        key={acc.id}
+                        className="flex items-center justify-between py-1 text-[11px]"
+                      >
+                        <span className="truncate text-[var(--stater-text-secondary)]">
+                          {acc.name}{' '}
+                          <span className="text-[var(--stater-text-muted)]">({acc.type})</span>
+                        </span>
+                        <span className="font-semibold text-white tabular-nums">
+                          {formatMoney(acc.balanceMinor, acc.currency as Currency)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             ))
           )}

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { signPluggyWebhookPayload, verifyPluggyWebhookSignature } from './pluggy';
+import {
+  mapPluggyTransaction,
+  signPluggyWebhookPayload,
+  verifyPluggyWebhookSignature,
+} from './pluggy';
 
 describe('Pluggy webhook HMAC-SHA256 verification', () => {
   const secret = 'whsec_test_pluggy_secret_987654321';
@@ -38,5 +42,25 @@ describe('Pluggy webhook HMAC-SHA256 verification', () => {
     expect(verifyPluggyWebhookSignature(rawBody, undefined, secret)).toBe(false);
     expect(verifyPluggyWebhookSignature(rawBody, 'invalid-format', secret)).toBe(false);
     expect(verifyPluggyWebhookSignature(rawBody, 't=notanumber,v1=abcd', secret)).toBe(false);
+  });
+
+  it('maps Pluggy transaction with descriptionRaw fallback and installment notes', () => {
+    const mapped = mapPluggyTransaction(
+      {
+        id: 'tx-1',
+        descriptionRaw: 'AMAZON BR',
+        amount: 99.9,
+        date: '2026-12-10T12:00:00Z',
+        type: 'DEBIT',
+        category: 'Shopping',
+        operationType: 'CARTAO',
+        creditCardMetadata: { installmentNumber: 2, totalInstallments: 6 },
+      },
+      'credit_card',
+    );
+    expect(mapped.amountMinor).toBe(-9990n);
+    expect(mapped.kind).toBe('expense');
+    expect(mapped.description).toBe('AMAZON BR');
+    expect(mapped.notes).toBe('Shopping | CARTAO | Parcela 2/6');
   });
 });

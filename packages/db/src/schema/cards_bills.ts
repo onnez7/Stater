@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
   index,
   integer,
   pgTable,
@@ -211,4 +212,19 @@ export const notificationItem = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index('notification_item_user_created_idx').on(table.userId, table.createdAt)],
+);
+
+export const pluggyWebhookEvent = pgTable(
+  'pluggy_webhook_event',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').references(() => user.id, { onDelete: 'cascade' }),
+    event: text('event').notNull(),
+    itemId: text('item_id'),
+    eventId: text('event_id'),
+    verified: boolean('verified').notNull().default(false),
+    error: text('error'),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('pluggy_webhook_event_received_idx').on(table.receivedAt)],
 );

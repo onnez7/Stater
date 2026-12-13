@@ -13,6 +13,9 @@ for (const candidate of ['.env', '../../.env']) {
   }
 }
 
+const emptyToUndefined = (v: unknown) =>
+  typeof v === 'string' && v.trim() === '' ? undefined : v;
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3001),
@@ -48,7 +51,24 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   APPLE_CLIENT_ID: z.string().optional(),
   APPLE_CLIENT_SECRET: z.string().optional(),
-  PLUGGY_API_URL: z.string().url().default('https://api.pluggy.ai'),
+  PLUGGY_API_URL: z.preprocess(
+    emptyToUndefined,
+    z.string().url().default('https://api.pluggy.ai'),
+  ),
+  PLUGGY_CLIENT_ID: z.preprocess(emptyToUndefined, z.string().optional()),
+  PLUGGY_CLIENT_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
+  PLUGGY_WEBHOOK_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
+  PLUGGY_PUBLIC_WEBHOOK_URL: z.preprocess(
+    emptyToUndefined,
+    z.string().url().optional(),
+  ),
+  PLUGGY_INCLUDE_INVESTMENTS: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((v) => v === 'true'),
+  ),
 });
 
 export type ApiEnv = z.infer<typeof envSchema>;

@@ -1,6 +1,12 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { decryptSecret, encryptSecret } from '@stater/core/crypto';
-import { bankConnection, pluggyCredential } from '@stater/db';
+import {
+  bankConnection,
+  bankConnectionAccountMap,
+  financialAccount,
+  pluggyCredential,
+  pluggyWebhookEvent,
+} from '@stater/db';
 import { PluggyClient } from '@stater/integrations';
 import {
   connectPluggyItemSchema,
@@ -8,63 +14,115 @@ import {
   savePluggyWebhookSecretSchema,
 } from '@stater/validators';
 import { TRPCError } from '@trpc/server';
-import { and, desc, eq, ne } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import { z } from 'zod';
 import { env } from '../../env';
+import {
+  getPublicWebhookBaseUrl,
+  resolvePluggyCredentials,
+} from '../../lib/pluggy-credentials';
 import { syncPluggyConnection } from '../../lib/pluggy-sync';
 import { createTRPCRouter, spaceProcedure } from '../init';
 
-function buildWebhookUrls(userId: string, webhookSecret: string) {
-  const cleanWebhookUrl = `${env.BETTER_AUTH_URL.replace(/\/$/, '')}/api/webhooks/pluggy/${userId}`;
-  const webhookUrlWithSecret = `${cleanWebhookUrl}?secret=${webhookSecret}`;
-  return { cleanWebhookUrl, webhookUrlWithSecret };
-}
+function buildWebhookUrls(
+  userId: string,
+  webhookSecretToken: string,
+  webhookSigningSource: 'ui' | 'env' | 'none',
+) {
+  const base = getPublicWebhookBaseUrl();
+  const globalWebhookUrl = `${base}/api/webhooks/pluggy`;
+  const cleanWebhookUrl = `${base}/api/webhooks/pluggy/${userId}`;
+  const webhookUrlWithSecret = `${cleanWebhookUrl}?secret=${webhookSecretToken}`;
+  const webhookUrl =
+    webhookSigningSource === 'env'
+      ? globalWebhookUrl
+      : webhookSigningSource === 'ui'
+        ? cleanWebhookUrl
+        : webhookUrlWithSecret;
 
-async function getAuthenticatedPluggyClient(
-  cred: typeof pluggyCredential.$inferSelect,
-): Promise<PluggyClient> {
-  const clientId = decryptSecret(cred.encryptedClientId, env.APP_ENCRYPTION_KEY);
-  const clientSecret = decryptSecret(cred.encryptedClientSecret, env.APP_ENCRYPTION_KEY);
-  const client = new PluggyClient(env.PLUGGY_API_URL);
-  await client.authenticate(clientId, clientSecret);
-  return client;
+  return {
+    globalWebhookUrl,
+    cleanWebhookUrl,
+    webhookUrlWithSecret,
+    webhookUrl,
+  };
 }
 
 export const pluggyRouter = createTRPCRouter({
   getConfig: spaceProcedure.query(async ({ ctx }) => {
-    const [cred] = await ctx.db
-      .select({
-        userId: pluggyCredential.userId,
-        webhookSecret: pluggyCredential.webhookSecret,
-        encryptedWebhookSigningSecret: pluggyCredential.encryptedWebhookSigningSecret,
-        lastTestedAt: pluggyCredential.lastTestedAt,
-        updatedAt: pluggyCredential.updatedAt,
-      })
-      .from(pluggyCredential)
-      .where(eq(pluggyCredential.userId, ctx.user.id))
-      .limit(1);
+    const resolved = await resolvePluggyCredentials(ctx.db, ctx.user.id);
 
-    const connections = await ctx.db
-      .select()
-      .from(bankConnection)
-      .where(eq(bankConnection.spaceId, ctx.spaceId))
-      .orderBy(desc(bankConnection.createdAt));
+    const [connections, webhookEvents] = await Promise.all([
+      ctx.db
+        .select()
+        .from(bankConnection)
+        .where(
+          and(eq(bankConnection.spaceId, ctx.spaceId), ne(bankConnection.status, 'disconnected')),
+        )
+        .orderBy(desc(bankConnection.createdAt)),
+      ctx.db
+        .select()
+        .from(pluggyWebhookEvent)
+        .orderBy(desc(pluggyWebhookEvent.receivedAt))
+        .limit(15),
+    ]);
 
-    const hasWebhookSigningSecret = Boolean(cred?.encryptedWebhookSigningSecret);
-    const urls = cred ? buildWebhookUrls(ctx.user.id, cred.webhookSecret) : null;
+    const connIds = connections.map((c) => c.id);
+    const accountMaps =
+      connIds.length > 0
+        ? await ctx.db
+            .select({
+              connectionId: bankConnectionAccountMap.connectionId,
+              id: financialAccount.id,
+              name: financialAccount.name,
+              type: financialAccount.type,
+              currency: financialAccount.currency,
+              balanceMinor: financialAccount.balanceMinor,
+            })
+            .from(bankConnectionAccountMap)
+            .innerJoin(
+              financialAccount,
+              eq(bankConnectionAccountMap.financialAccountId, financialAccount.id),
+            )
+            .where(
+              and(
+                inArray(bankConnectionAccountMap.connectionId, connIds),
+                isNull(financialAccount.deletedAt),
+              ),
+            )
+        : [];
+
+    const accountsByConn = new Map<string, typeof accountMaps>();
+    for (const acc of accountMaps) {
+      const list = accountsByConn.get(acc.connectionId) ?? [];
+      list.push(acc);
+      accountsByConn.set(acc.connectionId, list);
+    }
+
+    const configured = Boolean(resolved.clientId && resolved.clientSecret);
+    const hasWebhookSigningSecret = resolved.webhookSigningSource !== 'none';
+    const urls = buildWebhookUrls(
+      ctx.user.id,
+      resolved.webhookSecretToken,
+      resolved.webhookSigningSource,
+    );
 
     return {
-      configured: Boolean(cred),
+      configured,
+      credentialsSource: resolved.credentialsSource,
+      webhookSigningSource: resolved.webhookSigningSource,
       hasWebhookSigningSecret,
-      lastTestedAt: cred?.lastTestedAt ?? null,
-      cleanWebhookUrl: urls?.cleanWebhookUrl ?? null,
-      webhookUrl: urls
-        ? hasWebhookSigningSecret
-          ? urls.cleanWebhookUrl
-          : urls.webhookUrlWithSecret
-        : null,
-      webhookUrlWithSecret: urls?.webhookUrlWithSecret ?? null,
-      connections,
+      includeInvestments: env.PLUGGY_INCLUDE_INVESTMENTS,
+      lastTestedAt: resolved.credRow?.lastTestedAt ?? null,
+      globalWebhookUrl: urls.globalWebhookUrl,
+      cleanWebhookUrl: urls.cleanWebhookUrl,
+      webhookUrl: urls.webhookUrl,
+      webhookUrlWithSecret: urls.webhookUrlWithSecret,
+      webhookEvents,
+      connections: connections.map((c) => ({
+        ...c,
+        accounts: accountsByConn.get(c.id) ?? [],
+      })),
     };
   }),
 
@@ -143,27 +201,26 @@ export const pluggyRouter = createTRPCRouter({
           },
         });
 
-      const urls = buildWebhookUrls(ctx.user.id, webhookSecret);
-      const hasWebhookSigningSecret = Boolean(nextEncryptedSigningSecret);
+      const resolved = await resolvePluggyCredentials(ctx.db, ctx.user.id);
+      const urls = buildWebhookUrls(
+        ctx.user.id,
+        resolved.webhookSecretToken,
+        resolved.webhookSigningSource,
+      );
 
       return {
         configured: true,
-        hasWebhookSigningSecret,
+        hasWebhookSigningSecret: resolved.webhookSigningSource !== 'none',
         cleanWebhookUrl: urls.cleanWebhookUrl,
-        webhookUrl: hasWebhookSigningSecret ? urls.cleanWebhookUrl : urls.webhookUrlWithSecret,
+        webhookUrl: urls.webhookUrl,
       };
     }),
 
   saveWebhookSecret: spaceProcedure
     .input(savePluggyWebhookSecretSchema)
     .mutation(async ({ ctx, input }) => {
-      const [existing] = await ctx.db
-        .select()
-        .from(pluggyCredential)
-        .where(eq(pluggyCredential.userId, ctx.user.id))
-        .limit(1);
-
-      if (!existing) {
+      const resolved = await resolvePluggyCredentials(ctx.db, ctx.user.id);
+      if (!resolved.clientId || !resolved.clientSecret) {
         throw new TRPCError({
           code: 'PRECONDITION_FAILED',
           message: 'Salve seu Client ID e Client Secret da Pluggy primeiro.',
@@ -174,62 +231,70 @@ export const pluggyRouter = createTRPCRouter({
       const nextEncrypted =
         trimmed.length > 0 ? encryptSecret(trimmed, env.APP_ENCRYPTION_KEY) : null;
 
-      await ctx.db
-        .update(pluggyCredential)
-        .set({
+      if (resolved.credRow) {
+        await ctx.db
+          .update(pluggyCredential)
+          .set({
+            encryptedWebhookSigningSecret: nextEncrypted,
+            defaultSpaceId: ctx.spaceId,
+            updatedAt: new Date(),
+          })
+          .where(eq(pluggyCredential.userId, ctx.user.id));
+      } else {
+        await ctx.db.insert(pluggyCredential).values({
+          userId: ctx.user.id,
+          encryptedClientId: encryptSecret(resolved.clientId, env.APP_ENCRYPTION_KEY),
+          encryptedClientSecret: encryptSecret(resolved.clientSecret, env.APP_ENCRYPTION_KEY),
           encryptedWebhookSigningSecret: nextEncrypted,
           defaultSpaceId: ctx.spaceId,
-          updatedAt: new Date(),
-        })
-        .where(eq(pluggyCredential.userId, ctx.user.id));
+          webhookSecret: resolved.webhookSecretToken,
+        });
+      }
 
       return {
         ok: true,
-        hasWebhookSigningSecret: Boolean(nextEncrypted),
+        hasWebhookSigningSecret:
+          Boolean(nextEncrypted) || Boolean(env.PLUGGY_WEBHOOK_SECRET?.trim()),
       };
     }),
 
   createConnectToken: spaceProcedure
     .input(z.object({ itemId: z.string().optional() }).optional())
     .mutation(async ({ ctx, input }) => {
-      const [cred] = await ctx.db
-        .select()
-        .from(pluggyCredential)
-        .where(eq(pluggyCredential.userId, ctx.user.id))
-        .limit(1);
-
-      if (!cred) {
+      const resolved = await resolvePluggyCredentials(ctx.db, ctx.user.id);
+      if (!resolved.clientId || !resolved.clientSecret) {
         throw new TRPCError({
           code: 'PRECONDITION_FAILED',
-          message: 'Salve seu Client ID e Client Secret da Pluggy primeiro.',
+          message: 'Configure Client ID e Client Secret da Pluggy (.env ou nesta página).',
         });
       }
 
-      const client = await getAuthenticatedPluggyClient(cred);
-      const { webhookUrlWithSecret } = buildWebhookUrls(ctx.user.id, cred.webhookSecret);
+      const client = new PluggyClient(env.PLUGGY_API_URL);
+      await client.authenticate(resolved.clientId, resolved.clientSecret);
+      const urls = buildWebhookUrls(
+        ctx.user.id,
+        resolved.webhookSecretToken,
+        resolved.webhookSigningSource,
+      );
 
       return client.createConnectToken({
         itemId: input?.itemId,
-        webhookUrl: webhookUrlWithSecret,
+        webhookUrl: urls.webhookUrl,
         clientUserId: `${ctx.user.id}:${ctx.spaceId}`,
       });
     }),
 
   discoverItems: spaceProcedure.mutation(async ({ ctx }) => {
-    const [cred] = await ctx.db
-      .select()
-      .from(pluggyCredential)
-      .where(eq(pluggyCredential.userId, ctx.user.id))
-      .limit(1);
-
-    if (!cred) {
+    const resolved = await resolvePluggyCredentials(ctx.db, ctx.user.id);
+    if (!resolved.clientId || !resolved.clientSecret) {
       throw new TRPCError({
         code: 'PRECONDITION_FAILED',
-        message: 'Salve seu Client ID e Client Secret da Pluggy primeiro.',
+        message: 'Configure Client ID e Client Secret da Pluggy primeiro.',
       });
     }
 
-    const client = await getAuthenticatedPluggyClient(cred);
+    const client = new PluggyClient(env.PLUGGY_API_URL);
+    await client.authenticate(resolved.clientId, resolved.clientSecret);
 
     const discoveredItems = [];
     let page = 1;
@@ -302,64 +367,71 @@ export const pluggyRouter = createTRPCRouter({
     };
   }),
 
-  syncAll: spaceProcedure.mutation(async ({ ctx }) => {
-    const connections = await ctx.db
-      .select()
-      .from(bankConnection)
-      .where(
-        and(
-          eq(bankConnection.spaceId, ctx.spaceId),
-          eq(bankConnection.provider, 'pluggy'),
-          ne(bankConnection.status, 'disconnected'),
-        ),
-      );
-
-    let synced = 0;
-    let accountsSynced = 0;
-    let transactionsImported = 0;
-    const errors: string[] = [];
-
-    for (const conn of connections) {
-      try {
-        const res = await syncPluggyConnection(ctx.db, { connectionId: conn.id, force: true });
-        synced += 1;
-        accountsSynced += res.accountsSynced;
-        transactionsImported += res.transactionsImported;
-      } catch (err) {
-        errors.push(
-          `${conn.institutionName}: ${err instanceof Error ? err.message : 'erro de sincronização'}`,
+  syncAll: spaceProcedure
+    .input(z.object({ refreshAtPluggy: z.boolean().default(false) }).optional())
+    .mutation(async ({ ctx, input }) => {
+      const connections = await ctx.db
+        .select()
+        .from(bankConnection)
+        .where(
+          and(
+            eq(bankConnection.spaceId, ctx.spaceId),
+            eq(bankConnection.provider, 'pluggy'),
+            ne(bankConnection.status, 'disconnected'),
+          ),
         );
-      }
-    }
 
-    return { synced, accountsSynced, transactionsImported, errors };
-  }),
+      let synced = 0;
+      let accountsSynced = 0;
+      let transactionsImported = 0;
+      const errors: string[] = [];
+
+      for (const conn of connections) {
+        try {
+          const res = await syncPluggyConnection(ctx.db, {
+            connectionId: conn.id,
+            force: true,
+            refreshAtPluggy: input?.refreshAtPluggy ?? false,
+          });
+          synced += 1;
+          accountsSynced += res.accountsSynced;
+          transactionsImported += res.transactionsImported;
+        } catch (err) {
+          errors.push(
+            `${conn.institutionName}: ${err instanceof Error ? err.message : 'erro de sincronização'}`,
+          );
+        }
+      }
+
+      return { synced, accountsSynced, transactionsImported, errors };
+    }),
 
   registerWebhook: spaceProcedure.mutation(async ({ ctx }) => {
-    const [cred] = await ctx.db
-      .select()
-      .from(pluggyCredential)
-      .where(eq(pluggyCredential.userId, ctx.user.id))
-      .limit(1);
-
-    if (!cred) {
+    const resolved = await resolvePluggyCredentials(ctx.db, ctx.user.id);
+    if (!resolved.clientId || !resolved.clientSecret) {
       throw new TRPCError({
         code: 'PRECONDITION_FAILED',
-        message: 'Salve seu Client ID e Client Secret da Pluggy primeiro.',
+        message: 'Configure Client ID e Client Secret da Pluggy primeiro.',
       });
     }
 
-    const { cleanWebhookUrl, webhookUrlWithSecret } = buildWebhookUrls(
+    const urls = buildWebhookUrls(
       ctx.user.id,
-      cred.webhookSecret,
+      resolved.webhookSecretToken,
+      resolved.webhookSigningSource,
     );
-    const targetUrl = cred.encryptedWebhookSigningSecret ? cleanWebhookUrl : webhookUrlWithSecret;
+    const targetUrl = urls.webhookUrl;
 
     try {
-      const client = await getAuthenticatedPluggyClient(cred);
+      const client = new PluggyClient(env.PLUGGY_API_URL);
+      await client.authenticate(resolved.clientId, resolved.clientSecret);
       const existing = await client.listWebhooks();
       const match = existing.find(
-        (w) => !w.disabledAt && (w.url === cleanWebhookUrl || w.url === webhookUrlWithSecret),
+        (w) =>
+          !w.disabledAt &&
+          (w.url === urls.globalWebhookUrl ||
+            w.url === urls.cleanWebhookUrl ||
+            w.url === urls.webhookUrlWithSecret),
       );
       if (match) {
         return {
@@ -418,6 +490,11 @@ export const pluggyRouter = createTRPCRouter({
           institutionName: input.institutionName ?? 'Instituição Pluggy',
           status: 'connected',
         });
+      } else if (existing.status === 'disconnected') {
+        await ctx.db
+          .update(bankConnection)
+          .set({ status: 'connected', updatedAt: new Date() })
+          .where(eq(bankConnection.id, existing.id));
       }
 
       const syncResult = await syncPluggyConnection(ctx.db, {
@@ -429,7 +506,13 @@ export const pluggyRouter = createTRPCRouter({
     }),
 
   syncConnection: spaceProcedure
-    .input(z.object({ connectionId: z.string().min(1), force: z.boolean().default(true) }))
+    .input(
+      z.object({
+        connectionId: z.string().min(1),
+        force: z.boolean().default(true),
+        refreshAtPluggy: z.boolean().default(false),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
       const [conn] = await ctx.db
         .select()
@@ -446,6 +529,7 @@ export const pluggyRouter = createTRPCRouter({
       return syncPluggyConnection(ctx.db, {
         connectionId: conn.id,
         force: input.force,
+        refreshAtPluggy: input.refreshAtPluggy,
       });
     }),
 
