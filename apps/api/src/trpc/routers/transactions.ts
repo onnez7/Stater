@@ -51,7 +51,21 @@ export const transactionsRouter = createTRPCRouter({
     .input(listTransactionsFilterSchema.optional())
     .query(async ({ ctx, input }) => {
       const filters = listTransactionsFilterSchema.parse(input ?? {});
-      const conditions = [eq(transaction.spaceId, ctx.spaceId), isNull(transaction.deletedAt)];
+
+      const activeAccounts = await ctx.db
+        .select({ id: account.id })
+        .from(account)
+        .where(and(eq(account.spaceId, ctx.spaceId), isNull(account.deletedAt)));
+      const activeAccountIds = activeAccounts.map((a) => a.id);
+      if (activeAccountIds.length === 0) {
+        return { items: [], totalCount: 0 };
+      }
+
+      const conditions = [
+        eq(transaction.spaceId, ctx.spaceId),
+        isNull(transaction.deletedAt),
+        inArray(transaction.accountId, activeAccountIds),
+      ];
 
       if (filters.accountId) conditions.push(eq(transaction.accountId, filters.accountId));
       if (filters.categoryId) conditions.push(eq(transaction.categoryId, filters.categoryId));
@@ -903,5 +917,55 @@ export const transactionsRouter = createTRPCRouter({
       importedCount: toInsert.length,
       skippedDuplicates,
     };
+  }),
+
+  removeDuplicates: spaceProcedure.mutation(async ({ ctx }) => {
+    const rows = await ctx.db
+      .select({
+        id: transaction.id,
+        accountId: transaction.accountId,
+        date: transaction.date,
+        description: transaction.description,
+        amountMinor: transaction.amountMinor,
+        externalId: transaction.externalId,
+      })
+      .from(transaction)
+      .where(and(eq(transaction.spaceId, ctx.spaceId), isNull(transaction.deletedAt)))
+      .orderBy(asc(transaction.createdAt), asc(transaction.id));
+
+    const seenExternalIds = new Set<string>();
+    const seenImportedKeys = new Set<string>();
+    const duplicateIds: string[] = [];
+
+    for (const row of rows) {
+      if (row.externalId) {
+        if (seenExternalIds.has(row.externalId)) {
+          duplicateIds.push(row.id);
+          continue;
+        }
+        seenExternalIds.add(row.externalId);
+
+        const normDesc = row.description.trim().toLowerCase().replace(/\s+/g, ' ');
+        const importedKey = `${row.accountId}|${row.date}|${row.amountMinor.toString()}|${normDesc}`;
+        if (seenImportedKeys.has(importedKey)) {
+          duplicateIds.push(row.id);
+          continue;
+        }
+        seenImportedKeys.add(importedKey);
+      }
+    }
+
+    if (duplicateIds.length > 0) {
+      const now = new Date();
+      for (let i = 0; i < duplicateIds.length; i += 500) {
+        const chunk = duplicateIds.slice(i, i + 500);
+        await ctx.db
+          .update(transaction)
+          .set({ deletedAt: now, updatedAt: now })
+          .where(and(eq(transaction.spaceId, ctx.spaceId), inArray(transaction.id, chunk)));
+      }
+    }
+
+    return { removedCount: duplicateIds.length };
   }),
 });

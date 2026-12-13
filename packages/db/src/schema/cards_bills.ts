@@ -26,6 +26,7 @@ export const creditCardProfile = pgTable(
     creditLimitMinor: bigint('credit_limit_minor', { mode: 'bigint' })
       .notNull()
       .default(sql`0`),
+    spendingLimitMinor: bigint('spending_limit_minor', { mode: 'bigint' }),
     brand: text('brand').notNull().default('mastercard'),
     lastFourDigits: text('last_four_digits'),
     defaultPaymentAccountId: text('default_payment_account_id').references(

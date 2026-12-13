@@ -365,6 +365,7 @@ export const upsertCardProfileSchema = z.object({
   closingDay: z.number().int().min(1).max(31),
   dueDay: z.number().int().min(1).max(31),
   creditLimitMinor: minorAmountSchema,
+  spendingLimitMinor: minorAmountSchema.nullable().optional(),
   brand: cardBrandSchema.default('mastercard'),
   lastFourDigits: z
     .string()
@@ -385,6 +386,7 @@ export const createCardWithAccountSchema = z.object({
   closingDay: z.number().int().min(1).max(31).default(25),
   dueDay: z.number().int().min(1).max(31).default(5),
   creditLimitMinor: minorAmountSchema.default(0n),
+  spendingLimitMinor: minorAmountSchema.nullable().optional(),
   brand: cardBrandSchema.default('mastercard'),
   lastFourDigits: z
     .string()

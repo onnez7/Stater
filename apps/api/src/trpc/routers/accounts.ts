@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { convertMoneyMinor } from '@stater/core';
-import { auditLog, financialAccount as account, transaction } from '@stater/db';
+import {
+  auditLog,
+  bankConnectionAccountMap,
+  creditCardProfile,
+  financialAccount as account,
+  transaction,
+} from '@stater/db';
 import {
   adjustBalanceSchema,
   createAccountSchema,
@@ -38,25 +44,50 @@ export const accountsRouter = createTRPCRouter({
         conditions.push(isNull(account.archivedAt));
       }
 
-      const rows = await ctx.db
-        .select()
-        .from(account)
-        .where(and(...conditions))
-        .orderBy(asc(account.classification), asc(account.name));
+      const [rows, profiles] = await Promise.all([
+        ctx.db
+          .select()
+          .from(account)
+          .where(and(...conditions))
+          .orderBy(asc(account.classification), asc(account.name)),
+        ctx.db
+          .select()
+          .from(creditCardProfile)
+          .where(eq(creditCardProfile.spaceId, ctx.spaceId)),
+      ]);
 
-      return rows.map((row) => ({
-        ...row,
-        type: row.type as AccountType,
-        classification: row.classification as AccountClassification,
-        currency: row.currency as Currency,
-        balanceInSpaceCurrencyMinor: convertMoneyMinor(
-          row.balanceMinor,
-          row.currency as Currency,
+      const profileMap = new Map(profiles.map((p) => [p.accountId, p]));
+
+      return rows.map((row) => {
+        const profile = profileMap.get(row.id);
+        const creditLimitMinor = profile?.creditLimitMinor ?? null;
+        const usedMinor = row.balanceMinor < 0n ? -row.balanceMinor : 0n;
+        const availableLimitMinor =
+          creditLimitMinor !== null
+            ? creditLimitMinor > usedMinor
+              ? creditLimitMinor - usedMinor
+              : 0n
+            : null;
+
+        return {
+          ...row,
+          type: row.type as AccountType,
+          classification: row.classification as AccountClassification,
+          currency: row.currency as Currency,
+          balanceInSpaceCurrencyMinor: convertMoneyMinor(
+            row.balanceMinor,
+            row.currency as Currency,
+            spaceCurrency,
+            rates,
+          ),
           spaceCurrency,
-          rates,
-        ),
-        spaceCurrency,
-      }));
+          creditLimitMinor,
+          spendingLimitMinor: profile?.spendingLimitMinor ?? null,
+          availableLimitMinor,
+          closingDay: profile?.closingDay ?? null,
+          dueDay: profile?.dueDay ?? null,
+        };
+      });
     }),
 
   create: spaceProcedure.input(createAccountSchema).mutation(async ({ ctx, input }) => {
@@ -197,12 +228,37 @@ export const accountsRouter = createTRPCRouter({
     }),
 
   delete: spaceProcedure
-    .input(z.object({ id: z.string().min(1) }))
+    .input(
+      z.object({
+        id: z.string().min(1),
+        deleteTransactions: z.boolean().default(true),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
-      await ctx.db
-        .update(account)
-        .set({ deletedAt: new Date(), updatedAt: new Date() })
-        .where(and(eq(account.id, input.id), eq(account.spaceId, ctx.spaceId)));
+      const now = new Date();
+      await ctx.db.transaction(async (tx) => {
+        await tx
+          .update(account)
+          .set({ deletedAt: now, updatedAt: now })
+          .where(and(eq(account.id, input.id), eq(account.spaceId, ctx.spaceId)));
+
+        if (input.deleteTransactions) {
+          await tx
+            .update(transaction)
+            .set({ deletedAt: now, updatedAt: now })
+            .where(
+              and(
+                eq(transaction.accountId, input.id),
+                eq(transaction.spaceId, ctx.spaceId),
+                isNull(transaction.deletedAt),
+              ),
+            );
+        }
+
+        await tx
+          .delete(bankConnectionAccountMap)
+          .where(eq(bankConnectionAccountMap.financialAccountId, input.id));
+      });
       return { ok: true };
     }),
 });

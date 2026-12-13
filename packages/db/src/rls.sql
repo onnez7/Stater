@@ -173,3 +173,22 @@ CREATE POLICY subscription_dismissed_candidate_space_isolation
     OR current_setting('app.current_space_id', true) = ''
     OR space_id = current_setting('app.current_space_id', true)
   );
+
+-- Higiene de dados e índice único para evitar transações duplicadas e órfãs
+UPDATE "transaction" t
+SET deleted_at = NOW(), updated_at = NOW()
+FROM financial_account a
+WHERE t.account_id = a.id AND a.deleted_at IS NOT NULL AND t.deleted_at IS NULL;
+
+WITH ranked AS (
+  SELECT id, ROW_NUMBER() OVER (PARTITION BY space_id, external_id ORDER BY created_at ASC, id ASC) AS rn
+  FROM "transaction"
+  WHERE external_id IS NOT NULL AND deleted_at IS NULL
+)
+UPDATE "transaction"
+SET deleted_at = NOW(), updated_at = NOW()
+WHERE id IN (SELECT id FROM ranked WHERE rn > 1);
+
+CREATE UNIQUE INDEX IF NOT EXISTS transaction_space_external_id_uniq
+  ON "transaction" (space_id, external_id)
+  WHERE external_id IS NOT NULL AND deleted_at IS NULL;

@@ -86,6 +86,9 @@ export function AccountsPage() {
   const [fxCurrency, setFxCurrency] = useState<Currency>('USD');
   const [fxRateInput, setFxRateInput] = useState('5.80');
 
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [deleteWithTransactions, setDeleteWithTransactions] = useState(true);
+
   const accounts = accountsQuery.data ?? [];
   const assets = accounts.filter((a) => a.classification === 'asset');
   const liabilities = accounts.filter((a) => a.classification === 'liability');
@@ -265,7 +268,10 @@ export function AccountsPage() {
                     <button
                       type="button"
                       title="Excluir"
-                      onClick={() => deleteAccount.mutate({ id: acc.id })}
+                      onClick={() => {
+                        setDeleteWithTransactions(true);
+                        setDeleteTarget({ id: acc.id, name: acc.name });
+                      }}
                       className="cursor-pointer rounded-full bg-white/[0.06] p-2 text-[#FF8A98] hover:bg-[#FF5468]/20"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -306,6 +312,25 @@ export function AccountsPage() {
                         {ACCOUNT_TYPE_LABELS[acc.type]}
                         {acc.institution ? ` · ${acc.institution}` : ''}
                       </div>
+                      {acc.type === 'credit_card' ? (
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--stater-text-secondary)]">
+                          {acc.creditLimitMinor && acc.creditLimitMinor > 0n ? (
+                            <span>
+                              Limite: {formatMoney(acc.creditLimitMinor, acc.currency)} · Disponível:{' '}
+                              {formatMoney(acc.availableLimitMinor ?? 0n, acc.currency)}
+                            </span>
+                          ) : (
+                            <Link to="/cards" className="text-[#FF9B5E] hover:underline">
+                              Limite não informado · Definir em Cartões
+                            </Link>
+                          )}
+                          {acc.spendingLimitMinor && acc.spendingLimitMinor > 0n ? (
+                            <span>
+                              · Teto mensal: {formatMoney(acc.spendingLimitMinor, acc.currency)}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
@@ -331,7 +356,10 @@ export function AccountsPage() {
                     <button
                       type="button"
                       title="Excluir"
-                      onClick={() => deleteAccount.mutate({ id: acc.id })}
+                      onClick={() => {
+                        setDeleteWithTransactions(true);
+                        setDeleteTarget({ id: acc.id, name: acc.name });
+                      }}
                       className="cursor-pointer rounded-full bg-white/[0.06] p-2 text-[#FF8A98] hover:bg-[#FF5468]/20"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -489,6 +517,48 @@ export function AccountsPage() {
                 </GlassButton>
               </div>
             </form>
+          </GlassCard>
+        </div>
+      ) : null}
+
+      {deleteTarget ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          onClick={() => setDeleteTarget(null)}
+        >
+          <GlassCard large className="w-full max-w-md space-y-4 bg-[#131317]/95">
+            <h2 className="text-lg font-semibold">Excluir conta · {deleteTarget.name}</h2>
+            <p className="text-xs leading-relaxed text-[var(--stater-text-secondary)]">
+              A conta será removida do seu espaço e você pode escolher se deseja apagar também todas
+              as transações vinculadas a ela.
+            </p>
+            <label className="flex items-center gap-2 text-xs text-white">
+              <input
+                type="checkbox"
+                checked={deleteWithTransactions}
+                onChange={(e) => setDeleteWithTransactions(e.target.checked)}
+              />
+              Apagar também todas as transações desta conta
+            </label>
+            <div className="flex justify-end gap-2 pt-1">
+              <GlassButton type="button" variant="ghost" onClick={() => setDeleteTarget(null)}>
+                Cancelar
+              </GlassButton>
+              <GlassButton
+                type="button"
+                variant="danger"
+                disabled={deleteAccount.isPending}
+                onClick={async () => {
+                  await deleteAccount.mutateAsync({
+                    id: deleteTarget.id,
+                    deleteTransactions: deleteWithTransactions,
+                  });
+                  setDeleteTarget(null);
+                }}
+              >
+                Confirmar exclusão
+              </GlassButton>
+            </div>
           </GlassCard>
         </div>
       ) : null}

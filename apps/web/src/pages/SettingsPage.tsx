@@ -796,6 +796,10 @@ function ConnectionsTab() {
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
   const [infoBanner, setInfoBanner] = useState<string | null>(null);
   const [connError, setConnError] = useState<string | null>(null);
+  const [disconnectTarget, setDisconnectTarget] = useState<{
+    id: string;
+    institutionName: string;
+  } | null>(null);
 
   const cfg = configQuery.data;
 
@@ -1146,7 +1150,10 @@ function ConnectionsTab() {
                         className="h-8 w-8 rounded-lg bg-white/90 object-contain p-1"
                       />
                     ) : (
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-[11px] font-bold text-white">
+                      <div
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-[11px] font-bold text-white"
+                        style={{ backgroundColor: conn.accounts?.[0]?.color || '#FF6A1A' }}
+                      >
                         {conn.institutionName.slice(0, 2).toUpperCase()}
                       </div>
                     )}
@@ -1194,7 +1201,12 @@ function ConnectionsTab() {
                       type="button"
                       variant="danger"
                       title="Desconectar"
-                      onClick={() => disconnectConn.mutate({ connectionId: conn.id })}
+                      onClick={() =>
+                        setDisconnectTarget({
+                          id: conn.id,
+                          institutionName: conn.institutionName,
+                        })
+                      }
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </GlassButton>
@@ -1250,6 +1262,64 @@ function ConnectionsTab() {
           </details>
         ) : null}
       </GlassCard>
+
+      {disconnectTarget ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          onClick={() => setDisconnectTarget(null)}
+        >
+          <div className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+            <GlassCard large className="space-y-4 bg-[#131317]/95">
+              <h3 className="text-lg font-semibold text-white">
+                Desconectar {disconnectTarget.institutionName}?
+              </h3>
+              <p className="text-xs leading-relaxed text-[var(--stater-text-secondary)]">
+                Escolha se deseja apenas encerrar a conexão automática com a Pluggy ou também remover
+                as contas e transações já importadas por este banco.
+              </p>
+              <div className="flex flex-col gap-2 pt-1">
+                <GlassButton
+                  type="button"
+                  variant="secondary"
+                  disabled={disconnectConn.isPending}
+                  onClick={async () => {
+                    await disconnectConn.mutateAsync({
+                      connectionId: disconnectTarget.id,
+                      deleteData: false,
+                    });
+                    setDisconnectTarget(null);
+                    setStatusBanner(
+                      `${disconnectTarget.institutionName} desconectado (contas e transações mantidas).`,
+                    );
+                  }}
+                >
+                  Desconectar e manter contas e transações
+                </GlassButton>
+                <GlassButton
+                  type="button"
+                  variant="danger"
+                  disabled={disconnectConn.isPending}
+                  onClick={async () => {
+                    const res = await disconnectConn.mutateAsync({
+                      connectionId: disconnectTarget.id,
+                      deleteData: true,
+                    });
+                    setDisconnectTarget(null);
+                    setStatusBanner(
+                      `${disconnectTarget.institutionName} desconectado e ${res.deletedAccountsCount} conta(s) + transações removidas.`,
+                    );
+                  }}
+                >
+                  Desconectar e apagar contas e transações
+                </GlassButton>
+                <GlassButton type="button" variant="ghost" onClick={() => setDisconnectTarget(null)}>
+                  Cancelar
+                </GlassButton>
+              </div>
+            </GlassCard>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

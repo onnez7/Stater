@@ -86,6 +86,7 @@ export function CardsPage() {
   const [closingDay, setClosingDay] = useState('25');
   const [dueDay, setDueDay] = useState('5');
   const [limitInput, setLimitInput] = useState('5000');
+  const [spendingLimitInput, setSpendingLimitInput] = useState('');
   const [lastFour, setLastFour] = useState('');
   const [cardColor, setCardColor] = useState<string>(spaceAccentPresets[3].hex);
 
@@ -156,11 +157,17 @@ export function CardsPage() {
     e.preventDefault();
     if (!activeCard) return;
     const limitNum = Number.parseFloat(limitInput.replace(',', '.')) || 0;
+    const spendingNum = Number.parseFloat(spendingLimitInput.replace(',', '.'));
+    const spendingLimitMinor =
+      Number.isFinite(spendingNum) && spendingNum > 0
+        ? toMinorUnits(spendingNum, activeCard.currency)
+        : null;
     await upsertProfile.mutateAsync({
       accountId: activeCard.id,
       closingDay: Number(closingDay) || 25,
       dueDay: Number(dueDay) || 5,
       creditLimitMinor: toMinorUnits(limitNum, activeCard.currency),
+      spendingLimitMinor,
       brand: cardBrand,
       lastFourDigits: lastFour.trim() || null,
     });
@@ -243,6 +250,11 @@ export function CardsPage() {
                           setClosingDay(String(card.closingDay));
                           setDueDay(String(card.dueDay));
                           setLimitInput((Number(card.creditLimitMinor) / 100).toString());
+                          setSpendingLimitInput(
+                            card.spendingLimitMinor && card.spendingLimitMinor > 0n
+                              ? (Number(card.spendingLimitMinor) / 100).toString()
+                              : '',
+                          );
                           setLastFour(card.lastFourDigits ?? '');
                           setConfigOpen(true);
                         }}
@@ -282,8 +294,44 @@ export function CardsPage() {
                       </div>
                       <div className="flex justify-between text-[11px] text-white/75">
                         <span>Usado: {formatMoney(card.usedLimitMinor, card.currency)}</span>
-                        <span>Limite: {formatMoney(card.creditLimitMinor, card.currency)}</span>
+                        <span>
+                          {card.creditLimitMinor > 0n
+                            ? `Limite: ${formatMoney(card.creditLimitMinor, card.currency)}`
+                            : 'Limite não definido'}
+                        </span>
                       </div>
+                      {card.spendingLimitMinor && card.spendingLimitMinor > 0n ? (
+                        <div className="pt-1 text-[11px] text-white/80">
+                          {(() => {
+                            const spent = Number(card.currentStatement?.chargesMinor ?? 0n);
+                            const cap = Number(card.spendingLimitMinor);
+                            const spPct = cap > 0 ? Math.min(100, Math.round((spent / cap) * 100)) : 0;
+                            return (
+                              <div className="space-y-1">
+                                <div className="flex justify-between">
+                                  <span>Teto mensal</span>
+                                  <span>
+                                    {formatMoney(card.currentStatement?.chargesMinor ?? 0n, card.currency)} /{' '}
+                                    {formatMoney(card.spendingLimitMinor, card.currency)} ({spPct}%)
+                                  </span>
+                                </div>
+                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/35">
+                                  <div
+                                    className={`h-full rounded-full ${
+                                      spPct >= 100
+                                        ? 'bg-[#FF5468]'
+                                        : spPct >= 80
+                                          ? 'bg-amber-400'
+                                          : 'bg-[#2BD97C]'
+                                    }`}
+                                    style={{ width: `${spPct}%` }}
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })()}
+                        </div>
+                      ) : null}
                     </div>
                   </BrandHeroCard>
                 </div>
@@ -301,25 +349,47 @@ export function CardsPage() {
                   </p>
                 </div>
 
-                {activeStatement &&
-                activeStatement.status !== 'paid' &&
-                activeStatement.remainingDueMinor > 0n ? (
+                <div className="flex flex-wrap items-center gap-2">
                   <GlassButton
-                    variant="primary"
+                    variant="secondary"
                     onClick={() => {
-                      setPayFromAccountId(
-                        activeCard.defaultPaymentAccountId ?? paymentAccounts[0]?.id ?? '',
+                      setCardBrand(activeCard.brand);
+                      setClosingDay(String(activeCard.closingDay));
+                      setDueDay(String(activeCard.dueDay));
+                      setLimitInput((Number(activeCard.creditLimitMinor) / 100).toString());
+                      setSpendingLimitInput(
+                        activeCard.spendingLimitMinor && activeCard.spendingLimitMinor > 0n
+                          ? (Number(activeCard.spendingLimitMinor) / 100).toString()
+                          : '',
                       );
-                      setPayAmountInput(
-                        (Number(activeStatement.remainingDueMinor) / 100).toFixed(2),
-                      );
-                      setPayOpen(true);
+                      setLastFour(activeCard.lastFourDigits ?? '');
+                      setConfigOpen(true);
                     }}
                   >
-                    <CheckCircle2 className="h-4 w-4" />
-                    Pagar fatura ({formatMoney(activeStatement.remainingDueMinor, activeCard.currency)})
+                    <Settings2 className="h-4 w-4" />
+                    {activeCard.creditLimitMinor > 0n ? 'Limites & Fechamento' : 'Definir limite'}
                   </GlassButton>
-                ) : null}
+
+                  {activeStatement &&
+                  activeStatement.status !== 'paid' &&
+                  activeStatement.remainingDueMinor > 0n ? (
+                    <GlassButton
+                      variant="primary"
+                      onClick={() => {
+                        setPayFromAccountId(
+                          activeCard.defaultPaymentAccountId ?? paymentAccounts[0]?.id ?? '',
+                        );
+                        setPayAmountInput(
+                          (Number(activeStatement.remainingDueMinor) / 100).toFixed(2),
+                        );
+                        setPayOpen(true);
+                      }}
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      Pagar fatura ({formatMoney(activeStatement.remainingDueMinor, activeCard.currency)})
+                    </GlassButton>
+                  ) : null}
+                </div>
               </div>
 
               <div className="flex gap-2 overflow-x-auto pb-1">
@@ -637,12 +707,18 @@ export function CardsPage() {
                   required
                 />
                 <GlassInput
-                  label="Limite"
+                  label="Limite total"
                   value={limitInput}
                   onChange={(e) => setLimitInput(e.target.value)}
                   required
                 />
               </div>
+              <GlassInput
+                label="Limite de gasto mensal (opcional · teto pessoal)"
+                placeholder="Ex: 1500"
+                value={spendingLimitInput}
+                onChange={(e) => setSpendingLimitInput(e.target.value)}
+              />
               <div className="flex justify-end gap-2">
                 <GlassButton type="button" variant="ghost" onClick={() => setConfigOpen(false)}>
                   Cancelar

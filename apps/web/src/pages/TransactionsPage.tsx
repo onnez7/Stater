@@ -73,6 +73,12 @@ export function TransactionsPage() {
       onSuccess: () => void queryClient.invalidateQueries(),
     }),
   );
+  const removeDuplicates = useMutation(
+    trpc.transactions.removeDuplicates.mutationOptions({
+      onSuccess: () => void queryClient.invalidateQueries(),
+    }),
+  );
+  const [dedupMessage, setDedupMessage] = useState<string | null>(null);
 
   const items = txQuery.data?.items ?? [];
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -119,6 +125,20 @@ export function TransactionsPage() {
             <Sparkles className="h-3.5 w-3.5 text-[#FF6A1A]" />
             Regras
           </GlassButton>
+          <GlassButton
+            onClick={async () => {
+              const res = await removeDuplicates.mutateAsync();
+              setDedupMessage(
+                res.removedCount > 0
+                  ? `${res.removedCount} transação(ões) duplicada(s) removida(s).`
+                  : 'Nenhuma transação duplicada encontrada.',
+              );
+            }}
+            disabled={removeDuplicates.isPending}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            {removeDuplicates.isPending ? 'Limpando...' : 'Limpar duplicatas'}
+          </GlassButton>
           <GlassButton onClick={() => setImportOpen(true)}>
             <Upload className="h-3.5 w-3.5" />
             Importar CSV/OFX
@@ -133,6 +153,15 @@ export function TransactionsPage() {
           </GlassButton>
         </div>
       </header>
+
+      {dedupMessage ? (
+        <GlassCard className="flex items-center justify-between border-[#2BD97C]/30 bg-[#2BD97C]/10 py-2.5 text-xs text-[#2BD97C]">
+          <span>{dedupMessage}</span>
+          <button type="button" onClick={() => setDedupMessage(null)} className="cursor-pointer">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </GlassCard>
+      ) : null}
 
       <GlassCard className="grid gap-3 sm:grid-cols-4">
         <div className="relative">

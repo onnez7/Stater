@@ -227,6 +227,7 @@ export const cardsRouter = createTRPCRouter({
         closingDay,
         dueDay,
         creditLimitMinor,
+        spendingLimitMinor: profile?.spendingLimitMinor ?? null,
         usedLimitMinor,
         availableLimitMinor,
         brand: (profile?.brand ?? 'mastercard') as CardBrand,
@@ -265,6 +266,7 @@ export const cardsRouter = createTRPCRouter({
           closingDay: input.closingDay,
           dueDay: input.dueDay,
           creditLimitMinor: input.creditLimitMinor,
+          spendingLimitMinor: input.spendingLimitMinor ?? null,
           brand: input.brand,
           lastFourDigits: input.lastFourDigits ?? null,
           defaultPaymentAccountId: input.defaultPaymentAccountId ?? null,
@@ -308,6 +310,7 @@ export const cardsRouter = createTRPCRouter({
           closingDay: input.closingDay,
           dueDay: input.dueDay,
           creditLimitMinor: input.creditLimitMinor,
+          spendingLimitMinor: input.spendingLimitMinor ?? null,
           brand: input.brand,
           lastFourDigits: input.lastFourDigits ?? null,
           defaultPaymentAccountId: input.defaultPaymentAccountId ?? null,
@@ -318,6 +321,9 @@ export const cardsRouter = createTRPCRouter({
             closingDay: input.closingDay,
             dueDay: input.dueDay,
             creditLimitMinor: input.creditLimitMinor,
+            ...(input.spendingLimitMinor !== undefined
+              ? { spendingLimitMinor: input.spendingLimitMinor }
+              : {}),
             brand: input.brand,
             lastFourDigits: input.lastFourDigits ?? null,
             defaultPaymentAccountId: input.defaultPaymentAccountId ?? null,

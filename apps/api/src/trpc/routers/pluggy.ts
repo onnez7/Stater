@@ -6,6 +6,7 @@ import {
   financialAccount,
   pluggyCredential,
   pluggyWebhookEvent,
+  transaction,
 } from '@stater/db';
 import { PluggyClient } from '@stater/integrations';
 import {
@@ -14,7 +15,7 @@ import {
   savePluggyWebhookSecretSchema,
 } from '@stater/validators';
 import { TRPCError } from '@trpc/server';
-import { and, desc, eq, inArray, isNull, ne } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { env } from '../../env';
 import {
@@ -78,6 +79,7 @@ export const pluggyRouter = createTRPCRouter({
               type: financialAccount.type,
               currency: financialAccount.currency,
               balanceMinor: financialAccount.balanceMinor,
+              color: financialAccount.color,
             })
             .from(bankConnectionAccountMap)
             .innerJoin(
@@ -534,13 +536,83 @@ export const pluggyRouter = createTRPCRouter({
     }),
 
   disconnect: spaceProcedure
-    .input(z.object({ connectionId: z.string().min(1) }))
+    .input(
+      z.object({
+        connectionId: z.string().min(1),
+        deleteData: z.boolean().default(false),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
-      await ctx.db
-        .delete(bankConnection)
+      const [conn] = await ctx.db
+        .select()
+        .from(bankConnection)
         .where(
           and(eq(bankConnection.id, input.connectionId), eq(bankConnection.spaceId, ctx.spaceId)),
-        );
-      return { ok: true };
+        )
+        .limit(1);
+
+      if (!conn) {
+        return { ok: true, deletedAccountsCount: 0 };
+      }
+
+      if (!input.deleteData) {
+        await ctx.db
+          .delete(bankConnection)
+          .where(and(eq(bankConnection.id, conn.id), eq(bankConnection.spaceId, ctx.spaceId)));
+        return { ok: true, deletedAccountsCount: 0 };
+      }
+
+      const maps = await ctx.db
+        .select({ financialAccountId: bankConnectionAccountMap.financialAccountId })
+        .from(bankConnectionAccountMap)
+        .where(eq(bankConnectionAccountMap.connectionId, conn.id));
+
+      const mappedAccountIds = Array.from(new Set(maps.map((m) => m.financialAccountId)));
+
+      await ctx.db.transaction(async (tx) => {
+        const now = new Date();
+        if (mappedAccountIds.length > 0) {
+          await tx
+            .update(transaction)
+            .set({ deletedAt: now, updatedAt: now })
+            .where(
+              and(
+                eq(transaction.spaceId, ctx.spaceId),
+                isNull(transaction.deletedAt),
+                or(
+                  eq(transaction.connectionId, conn.id),
+                  inArray(transaction.accountId, mappedAccountIds),
+                )!,
+              ),
+            );
+
+          await tx
+            .update(financialAccount)
+            .set({ deletedAt: now, updatedAt: now })
+            .where(
+              and(
+                eq(financialAccount.spaceId, ctx.spaceId),
+                inArray(financialAccount.id, mappedAccountIds),
+              ),
+            );
+        } else {
+          await tx
+            .update(transaction)
+            .set({ deletedAt: now, updatedAt: now })
+            .where(
+              and(
+                eq(transaction.spaceId, ctx.spaceId),
+                eq(transaction.connectionId, conn.id),
+                isNull(transaction.deletedAt),
+              ),
+            );
+        }
+
+        await tx
+          .delete(bankConnection)
+          .where(and(eq(bankConnection.id, conn.id), eq(bankConnection.spaceId, ctx.spaceId)));
+      });
+
+      return { ok: true, deletedAccountsCount: mappedAccountIds.length };
     }),
 });
