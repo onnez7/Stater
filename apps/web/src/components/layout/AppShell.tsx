@@ -36,7 +36,7 @@ const NAV_ITEMS = [
   { to: '/accounts', label: 'Contas', icon: Landmark },
   { to: '/cards', label: 'Cartões', icon: CreditCard },
   { to: '/bills', label: 'Contas & Calendário', icon: CalendarDays },
-  { to: '/subscriptions', label: 'Assinaturas', icon: Repeat, phase: 'Fase 3' },
+  { to: '/subscriptions', label: 'Assinaturas', icon: Repeat },
   { to: '/investments', label: 'Investimentos', icon: TrendingUp, phase: 'Fase 4' },
   { to: '/budgets', label: 'Orçamentos', icon: Target, phase: 'Fase 4' },
   { to: '/ai', label: 'IA & MCP', icon: Bot, phase: 'Fase 5' },

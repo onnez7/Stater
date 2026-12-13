@@ -1,5 +1,6 @@
 import {
   addDaysIso,
+  applyIofMinor,
   computeStatementCycle,
   convertMoneyMinor,
   projectCashflow,
@@ -10,10 +11,11 @@ import {
   creditCardProfile,
   financialAccount,
   scheduledBill,
+  subscription,
   transaction,
 } from '@stater/db';
 import type { Currency } from '@stater/validators';
-import { and, eq, gte, isNull, lte } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   getLatestRatesToBrl,
@@ -33,7 +35,7 @@ export const calendarRouter = createTRPCRouter({
       const spaceCurrency = await getSpaceBaseCurrency(ctx.db, ctx.spaceId);
       const { rates } = await getLatestRatesToBrl(ctx.db);
 
-      const [bills, txs, cards, profiles, savedStatements] = await Promise.all([
+      const [bills, txs, cards, profiles, savedStatements, activeSubs] = await Promise.all([
         ctx.db
           .select()
           .from(scheduledBill)
@@ -77,6 +79,18 @@ export const calendarRouter = createTRPCRouter({
             and(
               eq(cardStatement.spaceId, ctx.spaceId),
               eq(cardStatement.referenceMonth, input.yearMonth),
+            ),
+          ),
+        ctx.db
+          .select()
+          .from(subscription)
+          .where(
+            and(
+              eq(subscription.spaceId, ctx.spaceId),
+              isNull(subscription.deletedAt),
+              inArray(subscription.status, ['active', 'trial']),
+              gte(subscription.nextRenewalDate, start),
+              lte(subscription.nextRenewalDate, end),
             ),
           ),
       ]);
@@ -149,11 +163,22 @@ export const calendarRouter = createTRPCRouter({
         );
       }
 
+      for (const sub of activeSubs) {
+        const effMinor = applyIofMinor(sub.amountMinor, sub.includeIof, sub.iofRateBps);
+        expectedOutflowMinor += convertMoneyMinor(
+          effMinor,
+          sub.currency as Currency,
+          spaceCurrency,
+          rates,
+        );
+      }
+
       return {
         yearMonth: input.yearMonth,
         spaceCurrency,
         bills,
         statements: statementEvents,
+        subscriptions: activeSubs,
         transactions: txs,
         expectedInflowMinor,
         expectedOutflowMinor,
@@ -168,42 +193,55 @@ export const calendarRouter = createTRPCRouter({
       const spaceCurrency = await getSpaceBaseCurrency(ctx.db, ctx.spaceId);
       const { rates } = await getLatestRatesToBrl(ctx.db);
 
-      const [accounts, pendingBills, cardProfiles, cardTxs, savedStatements] = await Promise.all([
-        ctx.db
-          .select()
-          .from(financialAccount)
-          .where(
-            and(
-              eq(financialAccount.spaceId, ctx.spaceId),
-              isNull(financialAccount.deletedAt),
-              isNull(financialAccount.archivedAt),
+      const [accounts, pendingBills, cardProfiles, cardTxs, savedStatements, activeSubs] =
+        await Promise.all([
+          ctx.db
+            .select()
+            .from(financialAccount)
+            .where(
+              and(
+                eq(financialAccount.spaceId, ctx.spaceId),
+                isNull(financialAccount.deletedAt),
+                isNull(financialAccount.archivedAt),
+              ),
             ),
-          ),
-        ctx.db
-          .select()
-          .from(scheduledBill)
-          .where(
-            and(
-              eq(scheduledBill.spaceId, ctx.spaceId),
-              isNull(scheduledBill.deletedAt),
-              eq(scheduledBill.status, 'pending'),
-              gte(scheduledBill.dueDate, today),
-              lte(scheduledBill.dueDate, endDate),
+          ctx.db
+            .select()
+            .from(scheduledBill)
+            .where(
+              and(
+                eq(scheduledBill.spaceId, ctx.spaceId),
+                isNull(scheduledBill.deletedAt),
+                eq(scheduledBill.status, 'pending'),
+                gte(scheduledBill.dueDate, today),
+                lte(scheduledBill.dueDate, endDate),
+              ),
             ),
-          ),
-        ctx.db
-          .select()
-          .from(creditCardProfile)
-          .where(eq(creditCardProfile.spaceId, ctx.spaceId)),
-        ctx.db
-          .select()
-          .from(transaction)
-          .where(and(eq(transaction.spaceId, ctx.spaceId), isNull(transaction.deletedAt))),
-        ctx.db
-          .select()
-          .from(cardStatement)
-          .where(eq(cardStatement.spaceId, ctx.spaceId)),
-      ]);
+          ctx.db
+            .select()
+            .from(creditCardProfile)
+            .where(eq(creditCardProfile.spaceId, ctx.spaceId)),
+          ctx.db
+            .select()
+            .from(transaction)
+            .where(and(eq(transaction.spaceId, ctx.spaceId), isNull(transaction.deletedAt))),
+          ctx.db
+            .select()
+            .from(cardStatement)
+            .where(eq(cardStatement.spaceId, ctx.spaceId)),
+          ctx.db
+            .select()
+            .from(subscription)
+            .where(
+              and(
+                eq(subscription.spaceId, ctx.spaceId),
+                isNull(subscription.deletedAt),
+                inArray(subscription.status, ['active', 'trial']),
+                gte(subscription.nextRenewalDate, today),
+                lte(subscription.nextRenewalDate, endDate),
+              ),
+            ),
+        ]);
 
       let startingCashMinor = 0n;
       for (const acc of accounts) {
@@ -278,6 +316,22 @@ export const calendarRouter = createTRPCRouter({
             });
           }
         }
+      }
+
+      for (const sub of activeSubs) {
+        const effMinor = applyIofMinor(sub.amountMinor, sub.includeIof, sub.iofRateBps);
+        const conv = convertMoneyMinor(
+          effMinor,
+          sub.currency as Currency,
+          spaceCurrency,
+          rates,
+        );
+        events.push({
+          date: sub.nextRenewalDate,
+          title: `Assinatura ${sub.name}`,
+          signedAmountMinor: -conv,
+          source: 'subscription',
+        });
       }
 
       const projection = projectCashflow({

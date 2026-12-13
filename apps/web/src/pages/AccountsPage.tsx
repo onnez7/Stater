@@ -4,8 +4,10 @@ import { useFormatMoney, useSpaces } from '@stater/shared-hooks';
 import { spaceAccentPresets } from '@stater/ui-tokens';
 import type { AccountType, Currency } from '@stater/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { Archive, Landmark, Plus, RefreshCw, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { PluggyConnectButton } from '../components/pluggy/PluggyConnectButton';
 import { GlassButton, GlassCard, GlassInput, StatusPill } from '../components/ui/Glass';
 
 const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
@@ -30,6 +32,7 @@ export function AccountsPage() {
 
   const accountsQuery = useQuery(trpc.accounts.list.queryOptions());
   const fxQuery = useQuery(trpc.fx.rates.queryOptions());
+  const pluggyConfigQuery = useQuery(trpc.pluggy.getConfig.queryOptions());
 
   const createAccount = useMutation(
     trpc.accounts.create.mutationOptions({
@@ -140,10 +143,22 @@ export function AccountsPage() {
           </p>
         </div>
 
-        <GlassButton variant="primary" onClick={() => setNewOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Nova conta
-        </GlassButton>
+        <div className="flex flex-wrap items-center gap-2">
+          {pluggyConfigQuery.data?.configured ? (
+            <PluggyConnectButton label="Conectar banco" variant="secondary" />
+          ) : (
+            <Link
+              to="/settings"
+              className="inline-flex items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.08] px-4 py-2 text-sm text-[var(--stater-text-primary)] hover:bg-white/[0.13]"
+            >
+              Open Finance
+            </Link>
+          )}
+          <GlassButton variant="primary" onClick={() => setNewOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Nova conta
+          </GlassButton>
+        </div>
       </header>
 
       <GlassCard className="flex flex-wrap items-center justify-between gap-4">

@@ -14,6 +14,7 @@ import { overviewRouter } from './overview';
 import { pluggyRouter } from './pluggy';
 import { rulesRouter } from './rules';
 import { spacesRouter } from './spaces';
+import { subscriptionsRouter } from './subscriptions';
 import { tagsRouter } from './tags';
 import { transactionsRouter } from './transactions';
 
@@ -35,6 +36,7 @@ export const appRouter = createTRPCRouter({
   calendar: calendarRouter,
   pluggy: pluggyRouter,
   notifications: notificationsRouter,
+  subscriptions: subscriptionsRouter,
 });
 
 export type AppRouter = typeof appRouter;

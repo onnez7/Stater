@@ -121,6 +121,10 @@ export const pluggyCredential = pgTable('pluggy_credential', {
     .references(() => user.id, { onDelete: 'cascade' }),
   encryptedClientId: text('encrypted_client_id').notNull(),
   encryptedClientSecret: text('encrypted_client_secret').notNull(),
+  encryptedWebhookSigningSecret: text('encrypted_webhook_signing_secret'),
+  defaultSpaceId: text('default_space_id').references(() => organization.id, {
+    onDelete: 'set null',
+  }),
   webhookSecret: text('webhook_secret').notNull(),
   lastTestedAt: timestamp('last_tested_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

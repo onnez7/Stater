@@ -48,6 +48,7 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   APPLE_CLIENT_ID: z.string().optional(),
   APPLE_CLIENT_SECRET: z.string().optional(),
+  PLUGGY_API_URL: z.string().url().default('https://api.pluggy.ai'),
 });
 
 export type ApiEnv = z.infer<typeof envSchema>;

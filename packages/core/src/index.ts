@@ -6,3 +6,4 @@ export * from './rules';
 export * from './importers';
 export * from './net-worth';
 export * from './cards';
+export * from './subscriptions';

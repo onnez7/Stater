@@ -14,6 +14,7 @@ import { CardsPage } from './pages/CardsPage';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { SubscriptionsPage } from './pages/SubscriptionsPage';
 import { TransactionsPage } from './pages/TransactionsPage';
 
 async function requireSession() {
@@ -95,19 +96,7 @@ const billsRoute = createRoute({
 const subscriptionsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: '/subscriptions',
-  component: () => (
-    <ModulePlaceholderPage
-      title="Assinaturas"
-      phase="Fase 3"
-      description="Visual de vidro e gradiente da marca com catálogo de mais de 300 serviços e detecção automática."
-      highlights={[
-        'Logos e cores automáticas (Netflix, Prime Video, Duolingo, Spotify...)',
-        'Detecção de cobranças recorrentes vindas da Pluggy',
-        'Alertas de aumento de preço e fim de teste grátis',
-        'Insights de gasto mensal/anual e economia potencial',
-      ]}
-    />
-  ),
+  component: SubscriptionsPage,
 });
 
 const investmentsRoute = createRoute({

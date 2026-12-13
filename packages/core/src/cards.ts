@@ -117,7 +117,7 @@ export interface CashflowEvent {
   date: string;
   title: string;
   signedAmountMinor: bigint;
-  source: 'bill' | 'statement';
+  source: 'bill' | 'statement' | 'subscription';
 }
 
 export interface CashflowDayPoint {

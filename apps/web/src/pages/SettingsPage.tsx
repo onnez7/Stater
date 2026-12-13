@@ -12,12 +12,15 @@ import {
   Plus,
   RefreshCw,
   Shield,
+  ShieldCheck,
   Smartphone,
+  Sparkles,
   Trash2,
   UserPlus,
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
+import { PluggyConnectButton } from '../components/pluggy/PluggyConnectButton';
 import { GlassButton, GlassCard, GlassInput, StatusPill } from '../components/ui/Glass';
 import { authClient } from '../lib/auth-client';
 
@@ -748,7 +751,22 @@ function ConnectionsTab() {
       onSuccess: () => void queryClient.invalidateQueries(),
     }),
   );
-  const createConnectToken = useMutation(trpc.pluggy.createConnectToken.mutationOptions());
+  const saveWebhookSecret = useMutation(
+    trpc.pluggy.saveWebhookSecret.mutationOptions({
+      onSuccess: () => void queryClient.invalidateQueries(),
+    }),
+  );
+  const registerWebhook = useMutation(trpc.pluggy.registerWebhook.mutationOptions());
+  const discoverItems = useMutation(
+    trpc.pluggy.discoverItems.mutationOptions({
+      onSuccess: () => void queryClient.invalidateQueries(),
+    }),
+  );
+  const syncAll = useMutation(
+    trpc.pluggy.syncAll.mutationOptions({
+      onSuccess: () => void queryClient.invalidateQueries(),
+    }),
+  );
   const attachItem = useMutation(
     trpc.pluggy.attachItem.mutationOptions({
       onSuccess: () => void queryClient.invalidateQueries(),
@@ -767,35 +785,101 @@ function ConnectionsTab() {
 
   const [clientId, setClientId] = useState('');
   const [clientSecret, setClientSecret] = useState('');
+  const [signingSecretInput, setSigningSecretInput] = useState('');
   const [validateOnline, setValidateOnline] = useState(true);
+  const [editingCreds, setEditingCreds] = useState(false);
+
   const [itemIdInput, setItemIdInput] = useState('');
   const [instNameInput, setInstNameInput] = useState('');
-  const [connectTokenResult, setConnectTokenResult] = useState<string | null>(null);
   const [copiedWebhook, setCopiedWebhook] = useState(false);
+  const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const [infoBanner, setInfoBanner] = useState<string | null>(null);
   const [connError, setConnError] = useState<string | null>(null);
+
+  const cfg = configQuery.data;
 
   async function handleSaveCreds(e: React.FormEvent) {
     e.preventDefault();
     setConnError(null);
+    setStatusBanner(null);
     try {
       await saveCreds.mutateAsync({
-        clientId,
-        clientSecret,
+        clientId: clientId.trim() || undefined,
+        clientSecret: clientSecret.trim() || undefined,
+        webhookSigningSecret: signingSecretInput.trim() || undefined,
         testConnection: validateOnline,
       });
       setClientSecret('');
+      setSigningSecretInput('');
+      setEditingCreds(false);
+      setStatusBanner('Credenciais da Pluggy salvas e criptografadas.');
     } catch (err) {
       setConnError(err instanceof Error ? err.message : 'Falha ao salvar credenciais');
     }
   }
 
-  async function handleGenerateToken() {
+  async function handleSaveSigningSecret(e: React.FormEvent) {
+    e.preventDefault();
     setConnError(null);
+    setStatusBanner(null);
     try {
-      const res = await createConnectToken.mutateAsync();
-      setConnectTokenResult(res.accessToken);
+      const res = await saveWebhookSecret.mutateAsync({
+        webhookSigningSecret: signingSecretInput.trim() || null,
+      });
+      setSigningSecretInput('');
+      setStatusBanner(
+        res.hasWebhookSigningSecret
+          ? 'Secret de assinatura de webhook (HMAC) ativada com sucesso.'
+          : 'Assinatura HMAC removida; webhook voltou a exigir token na URL.',
+      );
     } catch (err) {
-      setConnError(err instanceof Error ? err.message : 'Erro ao gerar Connect Token');
+      setConnError(err instanceof Error ? err.message : 'Falha ao salvar signing secret');
+    }
+  }
+
+  async function handleRegisterWebhook() {
+    setConnError(null);
+    setInfoBanner(null);
+    try {
+      const res = await registerWebhook.mutateAsync();
+      if (res.ok) setStatusBanner(res.message);
+      else setInfoBanner(res.message);
+    } catch (err) {
+      setConnError(err instanceof Error ? err.message : 'Erro ao registrar webhook');
+    }
+  }
+
+  async function handleDiscoverItems() {
+    setConnError(null);
+    setInfoBanner(null);
+    setStatusBanner(null);
+    try {
+      const res = await discoverItems.mutateAsync();
+      if (!res.supported) {
+        setInfoBanner(
+          'Seu plano gratuito/Meu Pluggy bloqueia listagem global na API (GET /v2/items). Use o botão "Conectar banco" acima ou ative o webhook para capturar seus bancos automaticamente sem digitar nenhum ID.',
+        );
+        return;
+      }
+      setStatusBanner(
+        `${res.discovered} instituição(ões) encontrada(s), ${res.accountsSynced} conta(s) e ${res.transactionsImported} transação(ões) sincronizadas.`,
+      );
+    } catch (err) {
+      setConnError(err instanceof Error ? err.message : 'Erro ao buscar bancos na Pluggy');
+    }
+  }
+
+  async function handleSyncAll() {
+    setConnError(null);
+    setStatusBanner(null);
+    try {
+      const res = await syncAll.mutateAsync();
+      setStatusBanner(
+        `Sincronizados: ${res.synced} banco(s), ${res.accountsSynced} conta(s), ${res.transactionsImported} nova(s) transação(ões).`,
+      );
+      if (res.errors.length > 0) setConnError(res.errors.join(' | '));
+    } catch (err) {
+      setConnError(err instanceof Error ? err.message : 'Erro ao sincronizar conexões');
     }
   }
 
@@ -809,12 +893,11 @@ function ConnectionsTab() {
       });
       setItemIdInput('');
       setInstNameInput('');
+      setStatusBanner('Instituição vinculada e sincronizada.');
     } catch (err) {
       setConnError(err instanceof Error ? err.message : 'Erro ao vincular conexão Pluggy');
     }
   }
-
-  const cfg = configQuery.data;
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -822,52 +905,90 @@ function ConnectionsTab() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-base font-semibold">
             <Link2 className="h-4 w-4 text-[#FF6A1A]" />
-            Credenciais pessoais da Pluggy
+            Pluggy Open Finance
           </div>
           <StatusPill tone={cfg?.configured ? 'success' : 'warning'}>
-            {cfg?.configured ? 'Configurado' : 'Pendente'}
+            {cfg?.configured ? 'Conectado' : 'Pendente'}
           </StatusPill>
         </div>
 
-        <p className="text-xs leading-relaxed text-[var(--stater-text-secondary)]">
-          No plano gratuito de uso pessoal da Pluggy, cada pessoa usa seu próprio{' '}
-          <code className="text-white">clientId</code> e <code className="text-white">clientSecret</code>.
-          Suas chaves são criptografadas com AES-256-GCM antes de ir para o banco.
-        </p>
-
-        <form onSubmit={handleSaveCreds} className="space-y-3">
-          <GlassInput
-            label="Pluggy Client ID"
-            placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-            value={clientId}
-            onChange={(e) => setClientId(e.target.value)}
-            required
-          />
-          <GlassInput
-            label="Pluggy Client Secret"
-            type="password"
-            placeholder="••••••••••••"
-            value={clientSecret}
-            onChange={(e) => setClientSecret(e.target.value)}
-            required
-          />
-          <label className="flex items-center gap-2 text-xs text-[var(--stater-text-secondary)]">
-            <input
-              type="checkbox"
-              checked={validateOnline}
-              onChange={(e) => setValidateOnline(e.target.checked)}
+        {cfg?.configured && !editingCreds ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#2BD97C]/25 bg-[#2BD97C]/10 p-3 text-xs">
+            <div>
+              <div className="font-semibold text-white">Credenciais criptografadas ativas</div>
+              <div className="text-[var(--stater-text-secondary)]">
+                Client ID e Client Secret salvos com AES-256-GCM.
+              </div>
+            </div>
+            <GlassButton type="button" onClick={() => setEditingCreds(true)}>
+              Alterar chaves
+            </GlassButton>
+          </div>
+        ) : (
+          <form onSubmit={handleSaveCreds} className="space-y-3">
+            <p className="text-xs leading-relaxed text-[var(--stater-text-secondary)]">
+              Cole seu <code className="text-white">clientId</code> e{' '}
+              <code className="text-white">clientSecret</code> do painel da Pluggy (gratuito para
+              uso pessoal).
+            </p>
+            <GlassInput
+              label="Pluggy Client ID"
+              placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+              value={clientId}
+              onChange={(e) => setClientId(e.target.value)}
+              required={!cfg?.configured}
             />
-            Validar autenticação na API da Pluggy ao salvar
-          </label>
-          <GlassButton type="submit" variant="primary" disabled={saveCreds.isPending}>
-            {saveCreds.isPending ? 'Salvando...' : 'Salvar credenciais criptografadas'}
-          </GlassButton>
-        </form>
+            <GlassInput
+              label="Pluggy Client Secret"
+              type="password"
+              placeholder="••••••••••••"
+              value={clientSecret}
+              onChange={(e) => setClientSecret(e.target.value)}
+              required={!cfg?.configured}
+            />
+            {!cfg?.configured ? (
+              <GlassInput
+                label="Webhook Signing Secret (opcional — whsec_...)"
+                type="password"
+                placeholder="whsec_..."
+                value={signingSecretInput}
+                onChange={(e) => setSigningSecretInput(e.target.value)}
+              />
+            ) : null}
+            <label className="flex items-center gap-2 text-xs text-[var(--stater-text-secondary)]">
+              <input
+                type="checkbox"
+                checked={validateOnline}
+                onChange={(e) => setValidateOnline(e.target.checked)}
+              />
+              Validar autenticação na API da Pluggy ao salvar
+            </label>
+            <div className="flex items-center gap-2">
+              <GlassButton type="submit" variant="primary" disabled={saveCreds.isPending}>
+                {saveCreds.isPending ? 'Salvando...' : 'Salvar e conectar'}
+              </GlassButton>
+              {cfg?.configured ? (
+                <GlassButton type="button" variant="ghost" onClick={() => setEditingCreds(false)}>
+                  Cancelar
+                </GlassButton>
+              ) : null}
+            </div>
+          </form>
+        )}
 
         {cfg?.webhookUrl ? (
-          <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs">
-            <div className="font-medium text-white">URL de Webhook (cole no painel da Pluggy):</div>
-            <div className="mt-1 flex items-center justify-between gap-2">
+          <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-medium text-white">
+                <ShieldCheck className="h-4 w-4 text-[#FF6A1A]" />
+                Webhook & Assinatura HMAC
+              </div>
+              <StatusPill tone={cfg.hasWebhookSigningSecret ? 'success' : 'warning'}>
+                {cfg.hasWebhookSigningSecret ? 'Assinatura HMAC ativa' : 'Token na URL'}
+              </StatusPill>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 rounded-xl bg-black/35 px-3 py-2">
               <code className="truncate text-[11px] text-[var(--stater-text-secondary)]">
                 {cfg.webhookUrl}
               </code>
@@ -879,36 +1000,173 @@ function ConnectionsTab() {
                   setTimeout(() => setCopiedWebhook(false), 2000);
                 }}
               >
-                {copiedWebhook ? <Check className="h-3.5 w-3.5 text-[#2BD97C]" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedWebhook ? (
+                  <Check className="h-3.5 w-3.5 text-[#2BD97C]" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+              </GlassButton>
+            </div>
+
+            <form onSubmit={handleSaveSigningSecret} className="flex flex-wrap items-end gap-2">
+              <div className="min-w-[200px] flex-1">
+                <GlassInput
+                  label="Signing Secret do Webhook (X-Pluggy-Signature)"
+                  type="password"
+                  placeholder={cfg.hasWebhookSigningSecret ? '•••••••• (já configurada)' : 'whsec_...'}
+                  value={signingSecretInput}
+                  onChange={(e) => setSigningSecretInput(e.target.value)}
+                />
+              </div>
+              <GlassButton type="submit" disabled={saveWebhookSecret.isPending}>
+                {saveWebhookSecret.isPending ? 'Salvando...' : 'Salvar secret'}
+              </GlassButton>
+            </form>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+              <span className="text-[11px] text-[var(--stater-text-muted)]">
+                Quando ativo, novos bancos chegam direto pelo webhook sem precisar de ID.
+              </span>
+              <GlassButton
+                type="button"
+                onClick={() => void handleRegisterWebhook()}
+                disabled={registerWebhook.isPending}
+              >
+                {registerWebhook.isPending ? 'Registrando...' : 'Registrar webhook'}
               </GlassButton>
             </div>
           </div>
         ) : null}
 
+        {statusBanner ? (
+          <p className="rounded-xl border border-[#2BD97C]/30 bg-[#2BD97C]/10 px-3 py-2 text-xs text-[#2BD97C]">
+            {statusBanner}
+          </p>
+        ) : null}
+        {infoBanner ? (
+          <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+            {infoBanner}
+          </p>
+        ) : null}
         {connError ? <p className="text-xs text-[#FF5468]">{connError}</p> : null}
       </GlassCard>
 
       <GlassCard className="space-y-4">
-        <h2 className="text-base font-semibold">Bancos conectados neste espaço</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">Bancos conectados neste espaço</h2>
+          {cfg?.configured ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <PluggyConnectButton
+                label="Conectar banco"
+                variant="primary"
+                onConnected={(res) =>
+                  setStatusBanner(
+                    `Banco conectado: ${res.accountsSynced} conta(s) e ${res.transactionsImported} transação(ões) importadas.`,
+                  )
+                }
+                onError={(msg) => setConnError(msg)}
+              />
+              <GlassButton
+                type="button"
+                onClick={() => void handleDiscoverItems()}
+                disabled={discoverItems.isPending}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {discoverItems.isPending ? 'Buscando...' : 'Puxar todos da Pluggy'}
+              </GlassButton>
+              {(cfg.connections?.length ?? 0) > 0 ? (
+                <GlassButton
+                  type="button"
+                  onClick={() => void handleSyncAll()}
+                  disabled={syncAll.isPending}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Sincronizar todos
+                </GlassButton>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="space-y-2">
+          {(cfg?.connections ?? []).length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-white/10 p-5 text-center text-xs text-[var(--stater-text-muted)]">
+              Nenhuma instituição conectada neste espaço ainda.
+              {cfg?.configured
+                ? ' Clique em "Conectar banco" acima para abrir o Pluggy Connect sem precisar copiar nenhum ID.'
+                : ' Salve suas credenciais da Pluggy ao lado para começar.'}
+            </div>
+          ) : (
+            (cfg?.connections ?? []).map((conn) => (
+              <div
+                key={conn.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  {conn.institutionLogo ? (
+                    <img
+                      src={conn.institutionLogo}
+                      alt={conn.institutionName}
+                      className="h-8 w-8 rounded-lg bg-white/90 object-contain p-1"
+                    />
+                  ) : (
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-[11px] font-bold text-white">
+                      {conn.institutionName.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate font-semibold text-white">
+                        {conn.institutionName}
+                      </span>
+                      <StatusPill tone={conn.status === 'login_error' ? 'warning' : 'success'}>
+                        {conn.status === 'login_error' ? 'Requer login' : 'Conectado'}
+                      </StatusPill>
+                    </div>
+                    <div className="text-[var(--stater-text-muted)]">
+                      {conn.lastSyncedAt
+                        ? `Última sincronização: ${new Date(conn.lastSyncedAt).toLocaleString('pt-BR')}`
+                        : 'Aguardando sincronização'}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {conn.status === 'login_error' ? (
+                    <PluggyConnectButton
+                      itemId={conn.externalItemId}
+                      label="Reconectar"
+                      variant="secondary"
+                      onConnected={() => setStatusBanner(`${conn.institutionName} reconectado.`)}
+                    />
+                  ) : null}
+                  <GlassButton
+                    type="button"
+                    title="Sincronizar agora"
+                    onClick={() => syncConn.mutate({ connectionId: conn.id, force: true })}
+                    disabled={syncConn.isPending}
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  </GlassButton>
+                  <GlassButton
+                    type="button"
+                    variant="danger"
+                    title="Desconectar"
+                    onClick={() => disconnectConn.mutate({ connectionId: conn.id })}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </GlassButton>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
 
         {cfg?.configured ? (
-          <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-[var(--stater-text-secondary)]">
-                Gere um Connect Token para abrir o Pluggy Connect ou vincule um Item ID:
-              </span>
-              <GlassButton type="button" onClick={handleGenerateToken}>
-                Gerar Connect Token
-              </GlassButton>
-            </div>
-
-            {connectTokenResult ? (
-              <div className="rounded-xl bg-black/40 p-2 font-mono text-[11px] text-[#2BD97C] break-all">
-                Token gerado: {connectTokenResult}
-              </div>
-            ) : null}
-
-            <form onSubmit={handleAttachItem} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+          <details className="rounded-2xl border border-white/10 bg-white/[0.02] p-3 text-xs">
+            <summary className="cursor-pointer font-medium text-[var(--stater-text-muted)] hover:text-white">
+              Avançado: vincular Item ID manualmente (opcional)
+            </summary>
+            <form onSubmit={handleAttachItem} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
               <input
                 placeholder="Pluggy Item ID"
                 value={itemIdInput}
@@ -922,50 +1180,12 @@ function ConnectionsTab() {
                 onChange={(e) => setInstNameInput(e.target.value)}
                 className="rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs text-white"
               />
-              <GlassButton type="submit" variant="primary" disabled={attachItem.isPending}>
+              <GlassButton type="submit" variant="secondary" disabled={attachItem.isPending}>
                 Vincular
               </GlassButton>
             </form>
-          </div>
+          </details>
         ) : null}
-
-        <div className="space-y-2">
-          {(cfg?.connections ?? []).length === 0 ? (
-            <p className="text-xs text-[var(--stater-text-muted)]">
-              Nenhuma instituição conectada neste espaço ainda.
-            </p>
-          ) : (
-            (cfg?.connections ?? []).map((conn) => (
-              <div
-                key={conn.id}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs"
-              >
-                <div className="min-w-0">
-                  <div className="font-semibold text-white">{conn.institutionName}</div>
-                  <div className="text-[var(--stater-text-muted)]">
-                    Status: {conn.status} · Item: {conn.externalItemId.slice(0, 12)}...
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <GlassButton
-                    type="button"
-                    onClick={() => syncConn.mutate({ connectionId: conn.id, force: true })}
-                    disabled={syncConn.isPending}
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                  </GlassButton>
-                  <GlassButton
-                    type="button"
-                    variant="danger"
-                    onClick={() => disconnectConn.mutate({ connectionId: conn.id })}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </GlassButton>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
       </GlassCard>
     </div>
   );

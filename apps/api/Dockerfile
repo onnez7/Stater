@@ -5,6 +5,7 @@ WORKDIR /app
 FROM base AS deps
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml .npmrc ./
 COPY apps/api/package.json ./apps/api/package.json
+COPY packages/catalog/package.json ./packages/catalog/package.json
 COPY packages/core/package.json ./packages/core/package.json
 COPY packages/db/package.json ./packages/db/package.json
 COPY packages/integrations/package.json ./packages/integrations/package.json
@@ -13,6 +14,7 @@ RUN pnpm install --filter @stater/api... --frozen-lockfile=false
 
 FROM deps AS build
 COPY tsconfig.base.json ./
+COPY packages/catalog ./packages/catalog
 COPY packages/core ./packages/core
 COPY packages/db ./packages/db
 COPY packages/integrations ./packages/integrations

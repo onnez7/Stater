@@ -143,3 +143,33 @@ CREATE POLICY notification_item_space_isolation
     OR current_setting('app.current_space_id', true) = ''
     OR space_id = current_setting('app.current_space_id', true)
   );
+
+ALTER TABLE IF EXISTS subscription ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS subscription_space_isolation ON subscription;
+CREATE POLICY subscription_space_isolation
+  ON subscription
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS subscription_price_history ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS subscription_price_history_space_isolation ON subscription_price_history;
+CREATE POLICY subscription_price_history_space_isolation
+  ON subscription_price_history
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS subscription_dismissed_candidate ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS subscription_dismissed_candidate_space_isolation ON subscription_dismissed_candidate;
+CREATE POLICY subscription_dismissed_candidate_space_isolation
+  ON subscription_dismissed_candidate
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );

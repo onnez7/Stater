@@ -1,5 +1,59 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { toMinorUnits } from '@stater/core';
 import type { AccountClassification, AccountType, Currency, TransactionKind } from '@stater/validators';
+
+export function signPluggyWebhookPayload(
+  rawBody: string,
+  signingSecret: string,
+  timestampSeconds = Math.floor(Date.now() / 1000),
+): string {
+  const sig = createHmac('sha256', signingSecret)
+    .update(`${timestampSeconds}.${rawBody}`)
+    .digest('hex');
+  return `t=${timestampSeconds},v1=${sig}`;
+}
+
+export function verifyPluggyWebhookSignature(
+  rawBody: string,
+  signatureHeader: string | null | undefined,
+  signingSecret: string,
+  opts: { toleranceSeconds?: number; nowSeconds?: number } = {},
+): boolean {
+  if (!signatureHeader || !signingSecret) return false;
+
+  let timestamp: number | null = null;
+  const signatures: string[] = [];
+
+  for (const part of signatureHeader.split(',')) {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx <= 0) continue;
+    const key = part.slice(0, eqIdx).trim();
+    const val = part.slice(eqIdx + 1).trim();
+    if (key === 't') {
+      const parsed = Number.parseInt(val, 10);
+      if (Number.isFinite(parsed)) timestamp = parsed;
+    } else if (key === 'v1' && val.length > 0) {
+      signatures.push(val.toLowerCase());
+    }
+  }
+
+  if (timestamp === null || signatures.length === 0) return false;
+
+  const tolerance = opts.toleranceSeconds ?? 300;
+  const nowSeconds = opts.nowSeconds ?? Math.floor(Date.now() / 1000);
+  if (Math.abs(nowSeconds - timestamp) > tolerance) return false;
+
+  const expectedHex = createHmac('sha256', signingSecret)
+    .update(`${timestamp}.${rawBody}`)
+    .digest('hex');
+  const expectedBuf = Buffer.from(expectedHex, 'utf8');
+
+  return signatures.some((sig) => {
+    const candidateBuf = Buffer.from(sig, 'utf8');
+    if (candidateBuf.length !== expectedBuf.length) return false;
+    return timingSafeEqual(candidateBuf, expectedBuf);
+  });
+}
 
 export interface PluggyItem {
   id: string;
@@ -107,6 +161,55 @@ export class PluggyClient {
 
   async getItem(itemId: string): Promise<PluggyItem> {
     return this.request<PluggyItem>(`/items/${encodeURIComponent(itemId)}`);
+  }
+
+  async listItems(
+    opts: { clientUserId?: string; page?: number; pageSize?: number } = {},
+  ): Promise<{ results: PluggyItem[]; totalPages: number; listItemsBlocked?: boolean }> {
+    const qs = new URLSearchParams();
+    if (opts.clientUserId) qs.set('clientUserId', opts.clientUserId);
+    if (opts.page) qs.set('page', String(opts.page));
+    qs.set('pageSize', String(opts.pageSize ?? 50));
+
+    try {
+      const data = await this.request<{ results?: PluggyItem[]; totalPages?: number }>(
+        `/v2/items?${qs.toString()}`,
+      );
+      return {
+        results: data.results ?? [],
+        totalPages: data.totalPages ?? 1,
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('(403)') || msg.includes('LIST_ITEMS_FEATURE_NOT_ENABLED')) {
+        return { results: [], totalPages: 0, listItemsBlocked: true };
+      }
+      throw err;
+    }
+  }
+
+  async listWebhooks(): Promise<
+    Array<{ id: string; event: string; url: string; disabledAt?: string | null }>
+  > {
+    const data = await this.request<{
+      results?: Array<{ id: string; event: string; url: string; disabledAt?: string | null }>;
+    }>('/webhooks?page=1&pageSize=50');
+    return data.results ?? [];
+  }
+
+  async createWebhook(params: {
+    url: string;
+    event?: string;
+    headers?: Record<string, string>;
+  }): Promise<{ id: string; url: string; event: string }> {
+    return this.request<{ id: string; url: string; event: string }>('/webhooks', {
+      method: 'POST',
+      body: JSON.stringify({
+        url: params.url,
+        event: params.event ?? 'all',
+        ...(params.headers ? { headers: params.headers } : {}),
+      }),
+    });
   }
 
   async triggerItemUpdate(itemId: string): Promise<PluggyItem> {

@@ -12,6 +12,7 @@
   "dependencies": {
     "@better-auth/passkey": "^1.3.0",
     "@stater/api-client": "workspace:*",
+    "@stater/catalog": "workspace:*",
     "@stater/core": "workspace:*",
     "@stater/shared-hooks": "workspace:*",
     "@stater/ui-tokens": "workspace:*",

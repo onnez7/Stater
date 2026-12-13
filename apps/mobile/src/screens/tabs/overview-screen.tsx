@@ -4,7 +4,16 @@ import { tokens } from '@stater/ui-tokens';
 import type { Currency } from '@stater/validators';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { CalendarDays, ChevronDown, CreditCard, Eye, EyeOff, Plus, Settings } from 'lucide-react-native';
+import {
+  CalendarDays,
+  ChevronDown,
+  CreditCard,
+  Eye,
+  EyeOff,
+  Plus,
+  Repeat,
+  Settings,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GlassCard } from '@/components/glass-card';
@@ -94,6 +103,20 @@ export function OverviewScreen() {
             <Text style={styles.quickVal}>Ver próximas</Text>
           </Pressable>
         </View>
+
+        <Pressable onPress={() => router.push('/subscriptions')} style={styles.quickCard}>
+          <View style={styles.topRow}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Repeat size={16} color={tokens.dark.accent} />
+              <Text style={styles.quickLabel}>
+                Assinaturas ({data?.activeSubscriptionsCount ?? 0} ativas)
+              </Text>
+            </View>
+            <Text style={styles.quickVal}>
+              {formatMoney(data?.monthlySubscriptionsMinor ?? 0n, currency)}/mês
+            </Text>
+          </View>
+        </Pressable>
 
         <Pressable onPress={() => router.push('/(tabs)/transactions')} style={styles.addBar}>
           <Plus size={16} color={tokens.dark.textPrimary} />

@@ -1,6 +1,23 @@
-import { calculateNetWorthSummary, convertMoneyMinor } from '@stater/core';
-import { balanceSnapshot, category, financialAccount as account, transaction } from '@stater/db';
-import type { AccountClassification, AccountType, Currency, TransactionKind } from '@stater/validators';
+import {
+  applyIofMinor,
+  calculateNetWorthSummary,
+  convertMoneyMinor,
+  normalizeSubscriptionMonthlyMinor,
+} from '@stater/core';
+import {
+  balanceSnapshot,
+  category,
+  financialAccount as account,
+  subscription,
+  transaction,
+} from '@stater/db';
+import type {
+  AccountClassification,
+  AccountType,
+  Currency,
+  SubscriptionCycle,
+  TransactionKind,
+} from '@stater/validators';
 import { and, asc, desc, eq, gte, isNull, lte } from 'drizzle-orm';
 import {
   getLatestRatesToBrl,
@@ -42,7 +59,7 @@ export const overviewRouter = createTRPCRouter({
     const monthStart = `${today.slice(0, 7)}-01`;
     const monthEnd = `${today.slice(0, 7)}-31`;
 
-    const [monthTxs, recentTxs, spaceCategories, snapshots] = await Promise.all([
+    const [monthTxs, recentTxs, spaceCategories, snapshots, activeSubs] = await Promise.all([
       ctx.db
         .select()
         .from(transaction)
@@ -69,6 +86,16 @@ export const overviewRouter = createTRPCRouter({
         .from(balanceSnapshot)
         .where(eq(balanceSnapshot.spaceId, ctx.spaceId))
         .orderBy(asc(balanceSnapshot.date)),
+      ctx.db
+        .select()
+        .from(subscription)
+        .where(
+          and(
+            eq(subscription.spaceId, ctx.spaceId),
+            eq(subscription.status, 'active'),
+            isNull(subscription.deletedAt),
+          ),
+        ),
     ]);
 
     const categoryMap = new Map(spaceCategories.map((c) => [c.id, c]));
@@ -145,6 +172,16 @@ export const overviewRouter = createTRPCRouter({
       }
     }
 
+    let monthlySubscriptionsMinor = 0n;
+    for (const sub of activeSubs) {
+      const eff = applyIofMinor(sub.amountMinor, sub.includeIof, sub.iofRateBps);
+      const conv = convertMoneyMinor(eff, sub.currency as Currency, spaceCurrency, rates);
+      monthlySubscriptionsMinor += normalizeSubscriptionMonthlyMinor(
+        conv,
+        sub.billingCycle as SubscriptionCycle,
+      );
+    }
+
     return {
       spaceCurrency,
       fxLastUpdated,
@@ -154,6 +191,8 @@ export const overviewRouter = createTRPCRouter({
       monthlyIncomeMinor,
       monthlyExpenseMinor,
       monthlyNetMinor: monthlyIncomeMinor - monthlyExpenseMinor,
+      activeSubscriptionsCount: activeSubs.length,
+      monthlySubscriptionsMinor,
       accountsCount: accounts.length,
       transactionsThisMonthCount: monthTxs.length,
       spendingByCategory: Array.from(spendingByCat.values())

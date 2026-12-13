@@ -10,6 +10,7 @@ COPY apps/web ./apps/web
 COPY apps/api/package.json ./apps/api/package.json
 COPY apps/api/src ./apps/api/src
 COPY packages/api-client ./packages/api-client
+COPY packages/catalog ./packages/catalog
 COPY packages/core ./packages/core
 COPY packages/db ./packages/db
 COPY packages/integrations ./packages/integrations

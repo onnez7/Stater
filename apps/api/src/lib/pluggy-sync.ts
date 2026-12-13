@@ -67,7 +67,7 @@ export async function syncPluggyConnection(
   const clientId = decryptSecret(cred.encryptedClientId, env.APP_ENCRYPTION_KEY);
   const clientSecret = decryptSecret(cred.encryptedClientSecret, env.APP_ENCRYPTION_KEY);
 
-  const client = new PluggyClient();
+  const client = new PluggyClient(env.PLUGGY_API_URL);
   let accountsSynced = 0;
   let transactionsImported = 0;
 

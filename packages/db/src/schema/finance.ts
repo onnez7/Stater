@@ -127,6 +127,7 @@ export const transaction = pgTable(
     installmentTotal: integer('installment_total'),
     statementMonth: text('statement_month'),
     connectionId: text('connection_id'),
+    subscriptionId: text('subscription_id'),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

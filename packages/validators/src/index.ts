@@ -465,11 +465,17 @@ export const markBillPaidSchema = z.object({
 export type MarkBillPaidInput = z.infer<typeof markBillPaidSchema>;
 
 export const savePluggyCredentialsSchema = z.object({
-  clientId: z.string().trim().min(4, 'Informe o Client ID da Pluggy'),
-  clientSecret: z.string().trim().min(4, 'Informe o Client Secret da Pluggy'),
+  clientId: z.string().trim().min(4, 'Informe o Client ID da Pluggy').optional(),
+  clientSecret: z.string().trim().min(4, 'Informe o Client Secret da Pluggy').optional(),
+  webhookSigningSecret: z.string().trim().max(256).optional().nullable(),
   testConnection: z.boolean().default(true),
 });
 export type SavePluggyCredentialsInput = z.infer<typeof savePluggyCredentialsSchema>;
+
+export const savePluggyWebhookSecretSchema = z.object({
+  webhookSigningSecret: z.string().trim().max(256).nullable(),
+});
+export type SavePluggyWebhookSecretInput = z.infer<typeof savePluggyWebhookSecretSchema>;
 
 export const connectPluggyItemSchema = z.object({
   itemId: z.string().trim().min(4),
@@ -483,3 +489,76 @@ export const registerPushTokenSchema = z.object({
   deviceName: z.string().trim().max(80).optional(),
 });
 export type RegisterPushTokenInput = z.infer<typeof registerPushTokenSchema>;
+
+// --- Fase 3: Assinaturas ---
+
+export const subscriptionCycleSchema = z.enum([
+  'weekly',
+  'monthly',
+  'quarterly',
+  'semiannual',
+  'yearly',
+]);
+export type SubscriptionCycle = z.infer<typeof subscriptionCycleSchema>;
+
+export const subscriptionStatusSchema = z.enum([
+  'active',
+  'trial',
+  'paused',
+  'cancelled',
+]);
+export type SubscriptionStatus = z.infer<typeof subscriptionStatusSchema>;
+
+export const createSubscriptionSchema = z.object({
+  catalogSlug: z.string().trim().max(64).nullable().optional(),
+  name: z.string().trim().min(1, 'Informe o nome do serviço').max(80),
+  logoUrl: z.string().trim().max(500).nullable().optional(),
+  brandColor: hexColorSchema.default('#FF6A1A'),
+  billingCycle: subscriptionCycleSchema.default('monthly'),
+  amountMinor: minorAmountSchema,
+  currency: currencySchema.default('BRL'),
+  includeIof: z.boolean().default(false),
+  iofRateBps: z.number().int().min(0).max(2000).default(350),
+  status: subscriptionStatusSchema.default('active'),
+  nextRenewalDate: isoDateSchema,
+  trialEndsAt: isoDateSchema.nullable().optional(),
+  accountId: z.string().min(1).nullable().optional(),
+  categoryId: z.string().min(1).nullable().optional(),
+  reminderEnabled: z.boolean().default(true),
+  reminderDaysBefore: z.number().int().min(0).max(30).default(3),
+  notes: z.string().trim().max(500).nullable().optional(),
+});
+export type CreateSubscriptionInput = z.infer<typeof createSubscriptionSchema>;
+
+export const updateSubscriptionSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().min(1).max(80).optional(),
+  logoUrl: z.string().trim().max(500).nullable().optional(),
+  brandColor: hexColorSchema.optional(),
+  billingCycle: subscriptionCycleSchema.optional(),
+  amountMinor: minorAmountSchema.optional(),
+  currency: currencySchema.optional(),
+  includeIof: z.boolean().optional(),
+  iofRateBps: z.number().int().min(0).max(2000).optional(),
+  status: subscriptionStatusSchema.optional(),
+  nextRenewalDate: isoDateSchema.optional(),
+  trialEndsAt: isoDateSchema.nullable().optional(),
+  accountId: z.string().min(1).nullable().optional(),
+  categoryId: z.string().min(1).nullable().optional(),
+  reminderEnabled: z.boolean().optional(),
+  reminderDaysBefore: z.number().int().min(0).max(30).optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+});
+export type UpdateSubscriptionInput = z.infer<typeof updateSubscriptionSchema>;
+
+export const renewSubscriptionSchema = z.object({
+  id: z.string().min(1),
+  paidDate: isoDateSchema.optional(),
+  createTransaction: z.boolean().default(true),
+});
+export type RenewSubscriptionInput = z.infer<typeof renewSubscriptionSchema>;
+
+export const dismissCandidateSchema = z.object({
+  fingerprint: z.string().trim().min(1).max(160),
+});
+export type DismissCandidateInput = z.infer<typeof dismissCandidateSchema>;

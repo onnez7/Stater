@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { addDaysIso, formatMoney } from '@stater/core';
+import { addDaysIso, applyIofMinor, formatMoney } from '@stater/core';
 import {
   bankConnection,
   createDb,
@@ -10,6 +10,7 @@ import {
   notificationItem,
   pushToken,
   scheduledBill,
+  subscription,
 } from '@stater/db';
 import { sendExpoPushNotifications } from '@stater/integrations';
 import { Queue, Worker } from 'bullmq';
@@ -173,6 +174,94 @@ async function processBillReminders() {
   return { remindersCreated: createdCount };
 }
 
+async function processSubscriptionReminders() {
+  const today = new Date().toISOString().slice(0, 10);
+  const horizon = addDaysIso(today, 7);
+
+  const subs = await db
+    .select()
+    .from(subscription)
+    .where(
+      and(
+        eq(subscription.reminderEnabled, true),
+        isNull(subscription.deletedAt),
+        gte(subscription.nextRenewalDate, today),
+        lte(subscription.nextRenewalDate, horizon),
+      ),
+    );
+
+  let createdCount = 0;
+
+  for (const sub of subs) {
+    if (sub.status !== 'active' && sub.status !== 'trial') continue;
+    const notifyFrom = addDaysIso(sub.nextRenewalDate, -sub.reminderDaysBefore);
+    if (today < notifyFrom) continue;
+
+    const spaceMembers = await db
+      .select({ userId: member.userId })
+      .from(member)
+      .where(eq(member.organizationId, sub.spaceId));
+
+    const eff = applyIofMinor(sub.amountMinor, sub.includeIof, sub.iofRateBps);
+    const formatted = formatMoney(
+      eff,
+      sub.currency as 'BRL' | 'USD' | 'EUR' | 'GBP' | 'BTC',
+    );
+    const title =
+      sub.status === 'trial'
+        ? `Teste grátis acabando: ${sub.name}`
+        : `Renovação próxima: ${sub.name}`;
+    const body = `Cobrança prevista em ${sub.nextRenewalDate} · ${formatted}`;
+
+    for (const m of spaceMembers) {
+      const existing = await db
+        .select({ id: notificationItem.id })
+        .from(notificationItem)
+        .where(
+          and(
+            eq(notificationItem.userId, m.userId),
+            eq(notificationItem.entityType, 'subscription'),
+            eq(notificationItem.entityId, `${sub.id}:${today}`),
+          ),
+        )
+        .limit(1);
+
+      if (existing.length > 0) continue;
+
+      await db.insert(notificationItem).values({
+        id: randomUUID(),
+        spaceId: sub.spaceId,
+        userId: m.userId,
+        type: 'bill_due',
+        title,
+        body,
+        entityType: 'subscription',
+        entityId: `${sub.id}:${today}`,
+      });
+      createdCount += 1;
+
+      const tokens = await db
+        .select({ token: pushToken.token })
+        .from(pushToken)
+        .where(eq(pushToken.userId, m.userId));
+
+      if (tokens.length > 0) {
+        await sendExpoPushNotifications(
+          tokens.map((t) => ({
+            to: t.token,
+            title,
+            body,
+            sound: 'default',
+            data: { subscriptionId: sub.id },
+          })),
+        );
+      }
+    }
+  }
+
+  return { subscriptionRemindersCreated: createdCount };
+}
+
 async function checkPluggyCooldownQueue() {
   const conns = await db
     .select()
@@ -199,6 +288,9 @@ const worker = new Worker(
     }
     if (job.name === 'bill-reminders') {
       return processBillReminders();
+    }
+    if (job.name === 'subscription-reminders') {
+      return processSubscriptionReminders();
     }
     if (job.name === 'pluggy-sync') {
       return checkPluggyCooldownQueue();
@@ -227,6 +319,11 @@ async function start() {
     'daily-bill-reminders',
     { every: 12 * 60 * 60 * 1000 },
     { name: 'bill-reminders', data: {} },
+  );
+  await maintenanceQueue.upsertJobScheduler(
+    'daily-subscription-reminders',
+    { every: 12 * 60 * 60 * 1000 },
+    { name: 'subscription-reminders', data: {} },
   );
   await maintenanceQueue.upsertJobScheduler(
     'pluggy-sync-check',

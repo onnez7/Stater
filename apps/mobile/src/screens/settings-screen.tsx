@@ -1,17 +1,67 @@
+import { useTRPC } from '@stater/api-client';
 import { useMe, usePrivacyMode } from '@stater/shared-hooks';
 import { tokens } from '@stater/ui-tokens';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  Alert,
+  Linking,
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import { getBiometricLockEnabled, setBiometricLockEnabled } from '@/components/biometric-gate';
 import { GlassCard } from '@/components/glass-card';
 import { authClient } from '@/lib/auth-client';
 
 export function SettingsScreen() {
   const router = useRouter();
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
   const { data: me } = useMe();
   const { privacyMode, togglePrivacy } = usePrivacyMode();
   const [biometric, setBiometric] = useState(false);
+
+  const pluggyConfigQuery = useQuery(trpc.pluggy.getConfig.queryOptions());
+  const createConnectToken = useMutation(trpc.pluggy.createConnectToken.mutationOptions());
+  const syncAll = useMutation(
+    trpc.pluggy.syncAll.mutationOptions({
+      onSuccess: () => void queryClient.invalidateQueries(),
+    }),
+  );
+
+  async function handleConnectBank() {
+    try {
+      const { accessToken } = await createConnectToken.mutateAsync();
+      const url = `https://connect.pluggy.ai/?connect_token=${encodeURIComponent(accessToken)}&theme=dark`;
+      await Linking.openURL(url);
+    } catch (err) {
+      Alert.alert(
+        'Open Finance (Pluggy)',
+        err instanceof Error ? err.message : 'Configure suas chaves da Pluggy na aba Conexões do Web.',
+      );
+    }
+  }
+
+  async function handleSyncBanks() {
+    try {
+      const res = await syncAll.mutateAsync();
+      Alert.alert(
+        'Sincronização concluída',
+        `${res.synced} banco(s), ${res.accountsSynced} conta(s) e ${res.transactionsImported} nova(s) transação(ões).`,
+      );
+    } catch (err) {
+      Alert.alert(
+        'Erro ao sincronizar',
+        err instanceof Error ? err.message : 'Não foi possível sincronizar os bancos.',
+      );
+    }
+  }
 
   useEffect(() => {
     void getBiometricLockEnabled().then(setBiometric);
@@ -69,6 +119,37 @@ export function SettingsScreen() {
             </View>
             <Switch value={biometric} onValueChange={(v) => void handleBiometricToggle(v)} />
           </View>
+        </GlassCard>
+
+        <GlassCard style={styles.card}>
+          <Text style={styles.sectionTitle}>Open Finance (Pluggy)</Text>
+          <Text style={styles.itemMuted}>
+            {pluggyConfigQuery.data?.configured
+              ? `${pluggyConfigQuery.data.connections.length} banco(s) conectado(s) neste espaço.`
+              : 'Configure Client ID e Secret na aba Conexões do app Web para habilitar.'}
+          </Text>
+          {pluggyConfigQuery.data?.configured ? (
+            <View style={{ gap: 8, marginTop: 4 }}>
+              <Pressable
+                onPress={() => void handleConnectBank()}
+                disabled={createConnectToken.isPending}
+                style={styles.pluggyPrimaryBtn}
+              >
+                <Text style={styles.pluggyPrimaryText}>
+                  {createConnectToken.isPending ? 'Abrindo Pluggy...' : 'Conectar banco'}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => void handleSyncBanks()}
+                disabled={syncAll.isPending}
+                style={styles.signOutBtn}
+              >
+                <Text style={styles.signOutText}>
+                  {syncAll.isPending ? 'Sincronizando...' : 'Sincronizar bancos'}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
         </GlassCard>
 
         <Pressable onPress={handleSignOut} style={styles.signOutBtn}>
@@ -149,6 +230,16 @@ const styles = StyleSheet.create({
   signOutText: {
     color: tokens.dark.textPrimary,
     fontWeight: '600',
+  },
+  pluggyPrimaryBtn: {
+    paddingVertical: 13,
+    borderRadius: 9999,
+    backgroundColor: tokens.dark.accent,
+    alignItems: 'center',
+  },
+  pluggyPrimaryText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
   deleteBtn: {
     paddingVertical: 14,
