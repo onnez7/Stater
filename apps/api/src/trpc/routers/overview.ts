@@ -6,6 +6,7 @@ import {
 } from '@stater/core';
 import {
   balanceSnapshot,
+  budget,
   category,
   financialAccount as account,
   subscription,
@@ -18,7 +19,7 @@ import type {
   SubscriptionCycle,
   TransactionKind,
 } from '@stater/validators';
-import { and, asc, desc, eq, gte, isNull, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import {
   getLatestRatesToBrl,
   getSpaceBaseCurrency,
@@ -59,44 +60,55 @@ export const overviewRouter = createTRPCRouter({
     const monthStart = `${today.slice(0, 7)}-01`;
     const monthEnd = `${today.slice(0, 7)}-31`;
 
-    const [monthTxs, recentTxs, spaceCategories, snapshots, activeSubs] = await Promise.all([
-      ctx.db
-        .select()
-        .from(transaction)
-        .where(
-          and(
-            eq(transaction.spaceId, ctx.spaceId),
-            isNull(transaction.deletedAt),
-            gte(transaction.date, monthStart),
-            lte(transaction.date, monthEnd),
+    const currentYm = today.slice(0, 7);
+    const [monthTxs, recentTxs, spaceCategories, snapshots, activeSubs, activeBudgets] =
+      await Promise.all([
+        ctx.db
+          .select()
+          .from(transaction)
+          .where(
+            and(
+              eq(transaction.spaceId, ctx.spaceId),
+              isNull(transaction.deletedAt),
+              gte(transaction.date, monthStart),
+              lte(transaction.date, monthEnd),
+            ),
           ),
-        ),
-      ctx.db
-        .select()
-        .from(transaction)
-        .where(and(eq(transaction.spaceId, ctx.spaceId), isNull(transaction.deletedAt)))
-        .orderBy(desc(transaction.date), desc(transaction.createdAt))
-        .limit(8),
-      ctx.db
-        .select()
-        .from(category)
-        .where(and(eq(category.spaceId, ctx.spaceId), isNull(category.deletedAt))),
-      ctx.db
-        .select()
-        .from(balanceSnapshot)
-        .where(eq(balanceSnapshot.spaceId, ctx.spaceId))
-        .orderBy(asc(balanceSnapshot.date)),
-      ctx.db
-        .select()
-        .from(subscription)
-        .where(
-          and(
-            eq(subscription.spaceId, ctx.spaceId),
-            eq(subscription.status, 'active'),
-            isNull(subscription.deletedAt),
+        ctx.db
+          .select()
+          .from(transaction)
+          .where(and(eq(transaction.spaceId, ctx.spaceId), isNull(transaction.deletedAt)))
+          .orderBy(desc(transaction.date), desc(transaction.createdAt))
+          .limit(8),
+        ctx.db
+          .select()
+          .from(category)
+          .where(and(eq(category.spaceId, ctx.spaceId), isNull(category.deletedAt))),
+        ctx.db
+          .select()
+          .from(balanceSnapshot)
+          .where(eq(balanceSnapshot.spaceId, ctx.spaceId))
+          .orderBy(asc(balanceSnapshot.date)),
+        ctx.db
+          .select()
+          .from(subscription)
+          .where(
+            and(
+              eq(subscription.spaceId, ctx.spaceId),
+              eq(subscription.status, 'active'),
+              isNull(subscription.deletedAt),
+            ),
           ),
-        ),
-    ]);
+        ctx.db
+          .select()
+          .from(budget)
+          .where(
+            and(
+              eq(budget.spaceId, ctx.spaceId),
+              or(eq(budget.yearMonth, 'recurring'), eq(budget.yearMonth, currentYm)),
+            ),
+          ),
+      ]);
 
     const categoryMap = new Map(spaceCategories.map((c) => [c.id, c]));
     const accountMap = new Map(accounts.map((a) => [a.id, a]));
@@ -182,6 +194,35 @@ export const overviewRouter = createTRPCRouter({
       );
     }
 
+    let investmentsTotalMinor = 0n;
+    let cryptoTotalMinor = 0n;
+    for (const acc of accounts) {
+      if (acc.type === 'investment' || acc.type === 'crypto') {
+        const conv = convertMoneyMinor(
+          acc.balanceMinor,
+          acc.currency as Currency,
+          spaceCurrency,
+          rates,
+        );
+        investmentsTotalMinor += conv;
+        if (acc.type === 'crypto') cryptoTotalMinor += conv;
+      }
+    }
+
+    let budgetsAlertCount = 0;
+    for (const b of activeBudgets) {
+      const spent = spendingByCat.get(b.categoryId)?.amountMinor ?? 0n;
+      const limitConv = convertMoneyMinor(
+        b.limitMinor,
+        b.currency as Currency,
+        spaceCurrency,
+        rates,
+      );
+      if (limitConv > 0n && Number(spent) * 100 >= Number(limitConv) * b.alertThresholdPct) {
+        budgetsAlertCount += 1;
+      }
+    }
+
     return {
       spaceCurrency,
       fxLastUpdated,
@@ -193,6 +234,9 @@ export const overviewRouter = createTRPCRouter({
       monthlyNetMinor: monthlyIncomeMinor - monthlyExpenseMinor,
       activeSubscriptionsCount: activeSubs.length,
       monthlySubscriptionsMinor,
+      investmentsTotalMinor,
+      cryptoTotalMinor,
+      budgetsAlertCount,
       accountsCount: accounts.length,
       transactionsThisMonthCount: monthTxs.length,
       spendingByCategory: Array.from(spendingByCat.values())

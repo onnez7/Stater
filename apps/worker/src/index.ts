@@ -1,20 +1,37 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { addDaysIso, applyIofMinor, formatMoney } from '@stater/core';
 import {
+  addDaysIso,
+  applyIofMinor,
+  computeDeterministicTextEmbedding,
+  computeWeeklyFinancialInsights,
+  convertMoneyMinor,
+  formatMoney,
+  getIsoWeekKey,
+  normalizeEmbeddingVector,
+  normalizeSubscriptionMonthlyMinor,
+} from '@stater/core';
+import {
+  aiInsight,
   bankConnection,
+  budget,
+  category,
   createDb,
   exchangeRate,
   member,
   notificationItem,
+  organization,
   pushToken,
   scheduledBill,
+  spaceSettings,
   subscription,
+  transaction,
+  transactionEmbedding,
 } from '@stater/db';
-import { sendExpoPushNotifications } from '@stater/integrations';
+import { OllamaClient, sendExpoPushNotifications } from '@stater/integrations';
 import { Queue, Worker } from 'bullmq';
-import { and, eq, gte, isNull, lte } from 'drizzle-orm';
+import { and, desc, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import IORedis from 'ioredis';
 
 for (const candidate of ['.env', '../../.env']) {
@@ -262,6 +279,87 @@ async function processSubscriptionReminders() {
   return { subscriptionRemindersCreated: createdCount };
 }
 
+async function processBudgetAlerts() {
+  const today = new Date().toISOString().slice(0, 10);
+  const ym = today.slice(0, 7);
+  const start = `${ym}-01`;
+  const end = `${ym}-31`;
+
+  const budgetsList = await db
+    .select()
+    .from(budget)
+    .where(or(eq(budget.yearMonth, 'recurring'), eq(budget.yearMonth, ym)));
+
+  if (budgetsList.length === 0) return { budgetAlertsCreated: 0 };
+
+  let createdCount = 0;
+  for (const b of budgetsList) {
+    const txs = await db
+      .select({ amountMinor: transaction.amountMinor })
+      .from(transaction)
+      .where(
+        and(
+          eq(transaction.spaceId, b.spaceId),
+          eq(transaction.categoryId, b.categoryId),
+          eq(transaction.kind, 'expense'),
+          isNull(transaction.deletedAt),
+          gte(transaction.date, start),
+          lte(transaction.date, end),
+        ),
+      );
+
+    let spentMinor = 0n;
+    for (const t of txs) {
+      spentMinor += t.amountMinor < 0n ? -t.amountMinor : t.amountMinor;
+    }
+
+    const pct = b.limitMinor > 0n ? Math.round((Number(spentMinor) / Number(b.limitMinor)) * 100) : 0;
+    if (pct < b.alertThresholdPct) continue;
+
+    const [cat] = await db
+      .select({ name: category.name })
+      .from(category)
+      .where(eq(category.id, b.categoryId))
+      .limit(1);
+
+    const entityId = `budget:${b.id}:${ym}`;
+    const existingNotifs = await db
+      .select({ id: notificationItem.id })
+      .from(notificationItem)
+      .where(
+        and(
+          eq(notificationItem.spaceId, b.spaceId),
+          eq(notificationItem.entityType, 'budget'),
+          eq(notificationItem.entityId, entityId),
+        ),
+      )
+      .limit(1);
+
+    if (existingNotifs.length > 0) continue;
+
+    const members = await db
+      .select({ userId: member.userId })
+      .from(member)
+      .where(eq(member.organizationId, b.spaceId));
+
+    for (const m of members) {
+      await db.insert(notificationItem).values({
+        id: randomUUID(),
+        spaceId: b.spaceId,
+        userId: m.userId,
+        type: pct >= 100 ? 'warning' : 'info',
+        title: `Orçamento ${cat?.name ?? 'Categoria'}: ${pct}% usado`,
+        body: `Você já utilizou ${pct}% do limite mensal definido para ${cat?.name ?? 'esta categoria'}.`,
+        entityType: 'budget',
+        entityId,
+      });
+      createdCount += 1;
+    }
+  }
+
+  return { budgetAlertsCreated: createdCount };
+}
+
 async function checkPluggyCooldownQueue() {
   const conns = await db
     .select()
@@ -274,6 +372,240 @@ async function checkPluggyCooldownQueue() {
   }).length;
 
   return { checked: conns.length, dueForSync: dueCount };
+}
+
+async function processWeeklyAiInsights() {
+  const today = new Date().toISOString().slice(0, 10);
+  const periodKey = getIsoWeekKey(today);
+  const start60 = addDaysIso(today, -60);
+  const start30 = addDaysIso(today, -30);
+  const currentYm = today.slice(0, 7);
+
+  const [spaces, rateRows] = await Promise.all([
+    db
+      .select({
+        id: organization.id,
+        baseCurrency: spaceSettings.baseCurrency,
+      })
+      .from(organization)
+      .leftJoin(spaceSettings, eq(organization.id, spaceSettings.organizationId)),
+    db
+      .select()
+      .from(exchangeRate)
+      .where(eq(exchangeRate.quoteCurrency, 'BRL'))
+      .orderBy(desc(exchangeRate.date)),
+  ]);
+
+  const rates: Record<'BRL' | 'USD' | 'EUR' | 'GBP' | 'BTC', number> = {
+    BRL: 1,
+    USD: 5.5,
+    EUR: 6,
+    GBP: 7,
+    BTC: 500000,
+  };
+  const seenCurr = new Set<string>();
+  for (const r of rateRows) {
+    if (!seenCurr.has(r.baseCurrency) && r.baseCurrency in rates) {
+      rates[r.baseCurrency as 'BRL' | 'USD' | 'EUR' | 'GBP' | 'BTC'] = r.rate;
+      seenCurr.add(r.baseCurrency);
+    }
+  }
+
+  let insightsSaved = 0;
+  for (const sp of spaces) {
+    const spaceCurrency = (sp.baseCurrency ?? 'BRL') as 'BRL' | 'USD' | 'EUR' | 'GBP' | 'BTC';
+    const [txs, cats, subs, budgetsList] = await Promise.all([
+      db
+        .select()
+        .from(transaction)
+        .where(
+          and(
+            eq(transaction.spaceId, sp.id),
+            isNull(transaction.deletedAt),
+            gte(transaction.date, start60),
+          ),
+        ),
+      db.select().from(category).where(eq(category.spaceId, sp.id)),
+      db.select().from(subscription).where(and(eq(subscription.spaceId, sp.id), isNull(subscription.deletedAt))),
+      db
+        .select()
+        .from(budget)
+        .where(and(eq(budget.spaceId, sp.id), or(eq(budget.yearMonth, 'recurring'), eq(budget.yearMonth, currentYm)))),
+    ]);
+
+    const catMap = new Map(cats.map((c) => [c.id, c.name]));
+    const curCat = new Map<string, bigint>();
+    const prevCat = new Map<string, bigint>();
+    const monthCat = new Map<string, bigint>();
+
+    for (const tx of txs) {
+      if (tx.kind === 'transfer' || tx.kind === 'income') continue;
+      const conv = convertMoneyMinor(
+        tx.amountMinor,
+        tx.currency as 'BRL' | 'USD' | 'EUR' | 'GBP' | 'BTC',
+        spaceCurrency,
+        rates,
+      );
+      const abs = conv < 0n ? -conv : conv;
+      const catName = tx.categoryId ? catMap.get(tx.categoryId) ?? 'Outros' : 'Outros';
+      if (tx.date >= start30) {
+        curCat.set(catName, (curCat.get(catName) ?? 0n) + abs);
+      } else {
+        prevCat.set(catName, (prevCat.get(catName) ?? 0n) + abs);
+      }
+      if (tx.date.slice(0, 7) === currentYm && tx.categoryId) {
+        monthCat.set(tx.categoryId, (monthCat.get(tx.categoryId) ?? 0n) + abs);
+      }
+    }
+
+    let activeSubMonthly = 0n;
+    let highestSub: { name: string; monthlyMinor: bigint } | null = null;
+    for (const s of subs) {
+      if (s.status !== 'active' && s.status !== 'trial') continue;
+      const eff = applyIofMinor(s.amountMinor, s.includeIof, s.iofRateBps);
+      const conv = convertMoneyMinor(
+        eff,
+        s.currency as 'BRL' | 'USD' | 'EUR' | 'GBP' | 'BTC',
+        spaceCurrency,
+        rates,
+      );
+      const m = normalizeSubscriptionMonthlyMinor(
+        conv,
+        s.billingCycle as 'weekly' | 'monthly' | 'quarterly' | 'yearly',
+      );
+      activeSubMonthly += m;
+      if (!highestSub || m > highestSub.monthlyMinor) {
+        highestSub = { name: s.name, monthlyMinor: m };
+      }
+    }
+
+    const budgetsAtRisk: Array<{ categoryName: string; percentUsed: number }> = [];
+    for (const b of budgetsList) {
+      const spent = monthCat.get(b.categoryId) ?? 0n;
+      const limit = convertMoneyMinor(
+        b.limitMinor,
+        b.currency as 'BRL' | 'USD' | 'EUR' | 'GBP' | 'BTC',
+        spaceCurrency,
+        rates,
+      );
+      const pct = limit > 0n ? Math.round((Number(spent) / Number(limit)) * 100) : 0;
+      if (pct >= b.alertThresholdPct) {
+        budgetsAtRisk.push({ categoryName: catMap.get(b.categoryId) ?? 'Categoria', percentUsed: pct });
+      }
+    }
+
+    const generated = computeWeeklyFinancialInsights({
+      todayIso: today,
+      spaceCurrency,
+      current30dExpensesByCategory: Array.from(curCat.entries()).map(([categoryName, amountMinor]) => ({
+        categoryName,
+        amountMinor,
+      })),
+      previous30dExpensesByCategory: Array.from(prevCat.entries()).map(([categoryName, amountMinor]) => ({
+        categoryName,
+        amountMinor,
+      })),
+      activeSubscriptionsMonthlyMinor: activeSubMonthly,
+      highestSubscription: highestSub,
+      budgetsAtRisk,
+    });
+
+    for (const g of generated) {
+      await db
+        .insert(aiInsight)
+        .values({
+          id: randomUUID(),
+          spaceId: sp.id,
+          periodKey,
+          kind: g.kind,
+          severity: g.severity,
+          title: g.title,
+          body: g.body,
+          metricJson: g.metricJson,
+        })
+        .onConflictDoUpdate({
+          target: [aiInsight.spaceId, aiInsight.periodKey, aiInsight.kind],
+          set: {
+            severity: g.severity,
+            title: g.title,
+            body: g.body,
+            metricJson: g.metricJson,
+          },
+        });
+      insightsSaved += 1;
+    }
+  }
+
+  return { insightsSaved };
+}
+
+async function processTransactionEmbeddingsSync() {
+  const ollamaUrl = process.env.OLLAMA_URL ?? 'http://localhost:11434';
+  const embedModel = process.env.OLLAMA_EMBED_MODEL ?? 'nomic-embed-text';
+  const ollama = new OllamaClient(ollamaUrl);
+
+  const spaces = await db.select({ id: organization.id }).from(organization);
+  let indexedCount = 0;
+
+  for (const sp of spaces) {
+    const [txs, cats, existing] = await Promise.all([
+      db
+        .select()
+        .from(transaction)
+        .where(and(eq(transaction.spaceId, sp.id), isNull(transaction.deletedAt)))
+        .orderBy(desc(transaction.date))
+        .limit(150),
+      db.select().from(category).where(eq(category.spaceId, sp.id)),
+      db
+        .select({
+          transactionId: transactionEmbedding.transactionId,
+          contentHash: transactionEmbedding.contentHash,
+        })
+        .from(transactionEmbedding)
+        .where(eq(transactionEmbedding.spaceId, sp.id)),
+    ]);
+
+    const catMap = new Map(cats.map((c) => [c.id, c.name]));
+    const existingMap = new Map(existing.map((e) => [e.transactionId, e.contentHash]));
+
+    for (const tx of txs) {
+      const text = [tx.description, tx.merchantName ?? '', tx.categoryId ? catMap.get(tx.categoryId) ?? '' : '', tx.date]
+        .filter(Boolean)
+        .join(' ');
+      const hash = createHash('sha256').update(text).digest('hex').slice(0, 24);
+      if (existingMap.get(tx.id) === hash) continue;
+
+      const remoteVec = await ollama.embed(embedModel, text);
+      const vector =
+        remoteVec && remoteVec.length >= 64
+          ? normalizeEmbeddingVector(remoteVec, 768)
+          : computeDeterministicTextEmbedding(text, 768);
+      const modelUsed = remoteVec && remoteVec.length >= 64 ? embedModel : 'stater-hash-768';
+
+      await db
+        .insert(transactionEmbedding)
+        .values({
+          id: randomUUID(),
+          spaceId: sp.id,
+          transactionId: tx.id,
+          model: modelUsed,
+          contentHash: hash,
+          embedding: vector,
+        })
+        .onConflictDoUpdate({
+          target: [transactionEmbedding.transactionId],
+          set: {
+            model: modelUsed,
+            contentHash: hash,
+            embedding: vector,
+            updatedAt: new Date(),
+          },
+        });
+      indexedCount += 1;
+    }
+  }
+
+  return { indexedCount };
 }
 
 const worker = new Worker(
@@ -292,8 +624,17 @@ const worker = new Worker(
     if (job.name === 'subscription-reminders') {
       return processSubscriptionReminders();
     }
+    if (job.name === 'budget-alerts') {
+      return processBudgetAlerts();
+    }
     if (job.name === 'pluggy-sync') {
       return checkPluggyCooldownQueue();
+    }
+    if (job.name === 'ai-weekly-insights') {
+      return processWeeklyAiInsights();
+    }
+    if (job.name === 'ai-embeddings-sync') {
+      return processTransactionEmbeddingsSync();
     }
     return { ignored: job.name };
   },
@@ -326,11 +667,26 @@ async function start() {
     { name: 'subscription-reminders', data: {} },
   );
   await maintenanceQueue.upsertJobScheduler(
+    'daily-budget-alerts',
+    { every: 12 * 60 * 60 * 1000 },
+    { name: 'budget-alerts', data: {} },
+  );
+  await maintenanceQueue.upsertJobScheduler(
     'pluggy-sync-check',
     { every: 6 * 60 * 60 * 1000 },
     { name: 'pluggy-sync', data: {} },
   );
-  console.log('[stater-worker] BullMQ worker running (maintenance + fx-sync + reminders + pluggy)');
+  await maintenanceQueue.upsertJobScheduler(
+    'ai-weekly-insights',
+    { every: 24 * 60 * 60 * 1000 },
+    { name: 'ai-weekly-insights', data: {} },
+  );
+  await maintenanceQueue.upsertJobScheduler(
+    'ai-embeddings-sync',
+    { every: 6 * 60 * 60 * 1000 },
+    { name: 'ai-embeddings-sync', data: {} },
+  );
+  console.log('[stater-worker] BullMQ worker running (maintenance + fx-sync + reminders + pluggy + ai)');
 }
 
 const shutdown = async () => {

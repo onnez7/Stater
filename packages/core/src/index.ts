@@ -7,3 +7,6 @@ export * from './importers';
 export * from './net-worth';
 export * from './cards';
 export * from './subscriptions';
+export * from './investments_budgets';
+export * from './ai';
+export * from './reports';

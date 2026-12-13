@@ -564,3 +564,276 @@ export const dismissCandidateSchema = z.object({
   fingerprint: z.string().trim().min(1).max(160),
 });
 export type DismissCandidateInput = z.infer<typeof dismissCandidateSchema>;
+
+// --- Fase 4: Investimentos, Cripto, Exterior, Orçamentos & Metas ---
+
+export const assetClassSchema = z.enum([
+  'fixed_income',
+  'stock_br',
+  'fii',
+  'stock_us',
+  'etf',
+  'fund',
+  'crypto',
+  'other',
+]);
+export type AssetClass = z.infer<typeof assetClassSchema>;
+
+export const assetCountrySchema = z.enum(['BR', 'US', 'EU', 'GLOBAL']);
+export type AssetCountry = z.infer<typeof assetCountrySchema>;
+
+export const exchangeProviderSchema = z.enum(['binance', 'mercado_bitcoin', 'wise']);
+export type ExchangeProvider = z.infer<typeof exchangeProviderSchema>;
+
+export const investmentTxTypeSchema = z.enum([
+  'buy',
+  'sell',
+  'dividend',
+  'jcp',
+  'staking_yield',
+  'fee',
+]);
+export type InvestmentTxType = z.infer<typeof investmentTxTypeSchema>;
+
+export const createPositionSchema = z.object({
+  accountId: z.string().min(1).nullable().optional(),
+  assetClass: assetClassSchema.default('stock_br'),
+  ticker: z.string().trim().min(1).max(32),
+  name: z.string().trim().min(1).max(100),
+  currency: currencySchema.default('BRL'),
+  country: assetCountrySchema.default('BR'),
+  quantity: z.number().nonnegative().default(0),
+  averagePriceMinor: minorAmountSchema.default(0n),
+  currentPriceMinor: minorAmountSchema.optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+});
+export type CreatePositionInput = z.infer<typeof createPositionSchema>;
+
+export const updatePositionSchema = z.object({
+  id: z.string().min(1),
+  accountId: z.string().min(1).nullable().optional(),
+  assetClass: assetClassSchema.optional(),
+  ticker: z.string().trim().min(1).max(32).optional(),
+  name: z.string().trim().min(1).max(100).optional(),
+  currency: currencySchema.optional(),
+  country: assetCountrySchema.optional(),
+  quantity: z.number().nonnegative().optional(),
+  averagePriceMinor: minorAmountSchema.optional(),
+  currentPriceMinor: minorAmountSchema.optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+});
+export type UpdatePositionInput = z.infer<typeof updatePositionSchema>;
+
+export const recordInvestmentTxSchema = z.object({
+  positionId: z.string().min(1),
+  type: investmentTxTypeSchema,
+  date: isoDateSchema,
+  quantity: z.number().nonnegative().default(0),
+  unitPriceMinor: minorAmountSchema.default(0n),
+  totalMinor: minorAmountSchema.optional(),
+  feeMinor: minorAmountSchema.default(0n),
+  currency: currencySchema.optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+});
+export type RecordInvestmentTxInput = z.infer<typeof recordInvestmentTxSchema>;
+
+export const connectExchangeSchema = z.object({
+  provider: exchangeProviderSchema,
+  label: z.string().trim().min(1).max(80).optional(),
+  apiKey: z.string().trim().min(4, 'Informe a chave / token de acesso'),
+  apiSecret: z.string().trim().optional().nullable(),
+});
+export type ConnectExchangeInput = z.infer<typeof connectExchangeSchema>;
+
+export const budgetBucketSchema = z.enum(['needs', 'wants', 'savings']);
+export type BudgetBucket = z.infer<typeof budgetBucketSchema>;
+
+export const upsertBudgetSchema = z.object({
+  categoryId: z.string().min(1),
+  yearMonth: z
+    .string()
+    .regex(/^(\d{4}-\d{2}|recurring)$/)
+    .default('recurring'),
+  limitMinor: minorAmountSchema,
+  currency: currencySchema.default('BRL'),
+  rolloverEnabled: z.boolean().default(false),
+  bucket: budgetBucketSchema.default('wants'),
+  alertThresholdPct: z.number().int().min(10).max(100).default(80),
+});
+export type UpsertBudgetInput = z.infer<typeof upsertBudgetSchema>;
+
+export const goalStatusSchema = z.enum(['active', 'paused', 'completed']);
+export type GoalStatus = z.infer<typeof goalStatusSchema>;
+
+export const createGoalSchema = z.object({
+  accountId: z.string().min(1).nullable().optional(),
+  name: z.string().trim().min(2).max(80),
+  icon: z.string().trim().min(1).max(32).default('target'),
+  color: hexColorSchema.default('#FF6A1A'),
+  currency: currencySchema.default('BRL'),
+  targetAmountMinor: minorAmountSchema,
+  currentAmountMinor: minorAmountSchema.default(0n),
+  targetDate: isoDateSchema.nullable().optional(),
+  monthlyContributionMinor: minorAmountSchema.nullable().optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+});
+export type CreateGoalInput = z.infer<typeof createGoalSchema>;
+
+export const updateGoalSchema = z.object({
+  id: z.string().min(1),
+  accountId: z.string().min(1).nullable().optional(),
+  name: z.string().trim().min(2).max(80).optional(),
+  color: hexColorSchema.optional(),
+  targetAmountMinor: minorAmountSchema.optional(),
+  currentAmountMinor: minorAmountSchema.optional(),
+  targetDate: isoDateSchema.nullable().optional(),
+  monthlyContributionMinor: minorAmountSchema.nullable().optional(),
+  status: goalStatusSchema.optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+});
+export type UpdateGoalInput = z.infer<typeof updateGoalSchema>;
+
+export const contributeGoalSchema = z.object({
+  id: z.string().min(1),
+  amountMinor: minorAmountSchema,
+});
+export type ContributeGoalInput = z.infer<typeof contributeGoalSchema>;
+
+// --- Fase 5: IA e Servidor MCP ---
+
+export const aiRoutingModeSchema = z.enum(['local_only', 'local_then_cloud', 'cloud_only']);
+export type AiRoutingMode = z.infer<typeof aiRoutingModeSchema>;
+
+export const aiCloudProviderSchema = z.enum(['openai', 'gemini']);
+export type AiCloudProvider = z.infer<typeof aiCloudProviderSchema>;
+
+export const aiLocalitySchema = z.enum(['local', 'cloud']);
+export type AiLocality = z.infer<typeof aiLocalitySchema>;
+
+export const mcpScopeSchema = z.enum(['mcp:read', 'mcp:write']);
+export type McpScope = z.infer<typeof mcpScopeSchema>;
+
+const optionalUrlOrEmpty = z
+  .string()
+  .trim()
+  .optional()
+  .nullable()
+  .refine((v) => !v || /^https?:\/\/.+/.test(v), 'URL invalida');
+
+export const updateAiSettingsSchema = z.object({
+  routingMode: aiRoutingModeSchema.optional(),
+  cloudProvider: aiCloudProviderSchema.optional(),
+  ollamaBaseUrl: optionalUrlOrEmpty,
+  ollamaChatModel: z.string().trim().min(1).max(120).optional(),
+  ollamaFastModel: z.string().trim().min(1).max(120).optional(),
+  ollamaVisionModel: z.string().trim().min(1).max(120).optional(),
+  ollamaEmbedModel: z.string().trim().min(1).max(120).optional(),
+  whisperUrl: optionalUrlOrEmpty,
+  openaiModel: z.string().trim().min(1).max(120).optional(),
+  geminiModel: z.string().trim().min(1).max(120).optional(),
+  openaiApiKey: z.string().trim().max(300).optional().nullable(),
+  geminiApiKey: z.string().trim().max(300).optional().nullable(),
+  anonymizeCloudData: z.boolean().optional(),
+  autoCategorizeEnabled: z.boolean().optional(),
+  weeklyInsightsEnabled: z.boolean().optional(),
+});
+export type UpdateAiSettingsInput = z.infer<typeof updateAiSettingsSchema>;
+
+export const aiChatMessageInputSchema = z.object({
+  conversationId: z.string().min(1).optional(),
+  message: z.string().trim().min(1, 'Digite uma mensagem').max(4000),
+  contextScreen: z.string().trim().max(120).optional(),
+});
+export type AiChatMessageInput = z.infer<typeof aiChatMessageInputSchema>;
+
+export const aiParseNaturalTxSchema = z.object({
+  text: z.string().trim().min(2).max(1000),
+  accountId: z.string().min(1).optional(),
+  autoCreate: z.boolean().default(false),
+});
+export type AiParseNaturalTxInput = z.infer<typeof aiParseNaturalTxSchema>;
+
+export const aiExtractDocumentSchema = z.object({
+  filename: z.string().trim().min(1).max(200),
+  mimeType: z.string().trim().min(1).max(120),
+  base64Data: z.string().max(15_000_000).optional(),
+  rawText: z.string().max(200_000).optional(),
+  accountId: z.string().min(1).optional(),
+  autoCreate: z.boolean().default(false),
+});
+export type AiExtractDocumentInput = z.infer<typeof aiExtractDocumentSchema>;
+
+export const aiTranscribeVoiceSchema = z.object({
+  filename: z.string().trim().min(1).max(200).default('audio.webm'),
+  mimeType: z.string().trim().min(1).max(120).default('audio/webm'),
+  base64Audio: z.string().min(4).max(15_000_000),
+  accountId: z.string().min(1).optional(),
+  autoCreate: z.boolean().default(false),
+});
+export type AiTranscribeVoiceInput = z.infer<typeof aiTranscribeVoiceSchema>;
+
+export const aiSemanticSearchSchema = z.object({
+  query: z.string().trim().min(1).max(300),
+  limit: z.number().int().min(1).max(30).default(10),
+});
+export type AiSemanticSearchInput = z.infer<typeof aiSemanticSearchSchema>;
+
+export const aiCategorizeBatchSchema = z.object({
+  limit: z.number().int().min(1).max(100).default(30),
+  apply: z.boolean().default(false),
+});
+export type AiCategorizeBatchInput = z.infer<typeof aiCategorizeBatchSchema>;
+
+export const createMcpTokenSchema = z.object({
+  label: z.string().trim().min(2, 'Informe um nome').max(80),
+  scopes: z.array(mcpScopeSchema).min(1).default(['mcp:read']),
+  expiresInDays: z.number().int().min(1).max(365).optional(),
+});
+export type CreateMcpTokenInput = z.infer<typeof createMcpTokenSchema>;
+
+// --- Fase 6: Web Avançado, Relatórios & App Desktop ---
+
+export const dashboardWidgetIdSchema = z.enum([
+  'net_worth',
+  'monthly_flow',
+  'category_spending',
+  'subscriptions_budgets',
+  'investments_crypto',
+  'recent_transactions',
+]);
+export type DashboardWidgetId = z.infer<typeof dashboardWidgetIdSchema>;
+
+export const dashboardWidgetConfigSchema = z.object({
+  id: dashboardWidgetIdSchema,
+  visible: z.boolean(),
+  span: z.enum(['full', 'half']),
+  order: z.number().int().min(0).max(20),
+});
+export type DashboardWidgetConfig = z.infer<typeof dashboardWidgetConfigSchema>;
+
+export const updateDashboardLayoutSchema = z.object({
+  widgets: z.array(dashboardWidgetConfigSchema).min(1).max(12),
+});
+export type UpdateDashboardLayoutInput = z.infer<typeof updateDashboardLayoutSchema>;
+
+export const reportsAdvancedInputSchema = z.object({
+  months: z.number().int().min(3).max(24).default(6),
+  year: z.number().int().min(2000).max(2100).optional(),
+});
+export type ReportsAdvancedInput = z.infer<typeof reportsAdvancedInputSchema>;
+
+export const scenarioSimulationInputSchema = z.object({
+  initialAmountMinor: minorAmountSchema.default(0n),
+  monthlyContributionMinor: minorAmountSchema.default(0n),
+  cancelledSubscriptionMonthlyMinor: minorAmountSchema.default(0n),
+  extraSavingsMinor: minorAmountSchema.default(0n),
+  annualReturnPct: z.number().min(0).max(100).default(10.5),
+  months: z.number().int().min(1).max(360).default(36),
+});
+export type ScenarioSimulationInput = z.infer<typeof scenarioSimulationInputSchema>;
+
+export const accountantExportInputSchema = z.object({
+  dateFrom: isoDateSchema.optional(),
+  dateTo: isoDateSchema.optional(),
+});
+export type AccountantExportInput = z.infer<typeof accountantExportInputSchema>;

@@ -19,6 +19,7 @@ import { inviteGuardMiddleware } from './middleware/invite-guard';
 import { createRateLimiter } from './middleware/rate-limit';
 import { createTRPCContext } from './trpc/init';
 import { appRouter } from './trpc/routers/_app';
+import { registerMcpRoutes } from './lib/mcp-server';
 
 export const app = new Hono();
 
@@ -31,8 +32,15 @@ app.use(
       return '';
     },
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowHeaders: ['Content-Type', 'Authorization', 'x-invite-code', 'x-space-id'],
-    exposeHeaders: ['Content-Length'],
+    allowHeaders: [
+      'Content-Type',
+      'Authorization',
+      'x-invite-code',
+      'x-space-id',
+      'Mcp-Session-Id',
+      'MCP-Protocol-Version',
+    ],
+    exposeHeaders: ['Content-Length', 'Mcp-Session-Id'],
     credentials: true,
     maxAge: 600,
   }),
@@ -279,3 +287,5 @@ app.all('/api/trpc/*', (c) =>
     createContext: () => createTRPCContext({ req: c.req.raw }),
   }),
 );
+
+registerMcpRoutes(app);

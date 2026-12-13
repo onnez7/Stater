@@ -13,6 +13,19 @@ export const spaceSettings = pgTable('space_settings', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+export interface DashboardWidgetRecord {
+  id:
+    | 'net_worth'
+    | 'monthly_flow'
+    | 'category_spending'
+    | 'subscriptions_budgets'
+    | 'investments_crypto'
+    | 'recent_transactions';
+  visible: boolean;
+  span: 'full' | 'half';
+  order: number;
+}
+
 export const userPreferences = pgTable('user_preferences', {
   userId: text('user_id')
     .primaryKey()
@@ -22,6 +35,7 @@ export const userPreferences = pgTable('user_preferences', {
   privacyMode: boolean('privacy_mode').notNull().default(false),
   baseCurrency: text('base_currency').notNull().default('BRL'),
   aiProviderMode: text('ai_provider_mode').notNull().default('local'),
+  dashboardLayout: jsonb('dashboard_layout').$type<DashboardWidgetRecord[] | null>(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

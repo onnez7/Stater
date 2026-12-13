@@ -5,6 +5,7 @@ import type { TransactionKind } from '@stater/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeftRight,
+  Columns3,
   Plus,
   Search,
   Sparkles,
@@ -41,6 +42,14 @@ export function TransactionsPage() {
   const [importOpen, setImportOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [catTagsOpen, setCatTagsOpen] = useState(false);
+  const [columnsOpen, setColumnsOpen] = useState(false);
+  const [visibleCols, setVisibleCols] = useState({
+    date: true,
+    account: true,
+    category: true,
+    kind: false,
+    notes: false,
+  });
 
   const accountsQuery = useQuery(trpc.accounts.list.queryOptions());
   const categoriesQuery = useQuery(trpc.categories.list.queryOptions());
@@ -117,6 +126,10 @@ export function TransactionsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <GlassButton onClick={() => setColumnsOpen((v) => !v)}>
+            <Columns3 className="h-3.5 w-3.5" />
+            Colunas
+          </GlassButton>
           <GlassButton onClick={() => setCatTagsOpen(true)}>
             <Tag className="h-3.5 w-3.5" />
             Categorias & Tags
@@ -160,6 +173,32 @@ export function TransactionsPage() {
           <button type="button" onClick={() => setDedupMessage(null)} className="cursor-pointer">
             <X className="h-3.5 w-3.5" />
           </button>
+        </GlassCard>
+      ) : null}
+
+      {columnsOpen ? (
+        <GlassCard className="flex flex-wrap items-center gap-4 py-3 text-xs">
+          <span className="font-medium text-white">Colunas visíveis:</span>
+          {(
+            [
+              ['date', 'Data'],
+              ['account', 'Conta'],
+              ['category', 'Categoria (edição inline)'],
+              ['kind', 'Tipo'],
+              ['notes', 'Notas'],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key} className="flex cursor-pointer items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={visibleCols[key]}
+                onChange={(e) =>
+                  setVisibleCols((prev) => ({ ...prev, [key]: e.target.checked }))
+                }
+              />
+              {label}
+            </label>
+          ))}
         </GlassCard>
       ) : null}
 
@@ -270,10 +309,12 @@ export function TransactionsPage() {
                       }
                     />
                   </th>
-                  <th className="px-3 py-3">Data</th>
+                  {visibleCols.date ? <th className="px-3 py-3">Data</th> : null}
                   <th className="px-3 py-3">Descrição</th>
-                  <th className="px-3 py-3">Conta</th>
-                  <th className="px-3 py-3">Categoria</th>
+                  {visibleCols.account ? <th className="px-3 py-3">Conta</th> : null}
+                  {visibleCols.category ? <th className="px-3 py-3">Categoria</th> : null}
+                  {visibleCols.kind ? <th className="px-3 py-3">Tipo</th> : null}
+                  {visibleCols.notes ? <th className="px-3 py-3">Notas</th> : null}
                   <th className="px-4 py-3 text-right">Valor</th>
                 </tr>
               </thead>
@@ -299,9 +340,11 @@ export function TransactionsPage() {
                         onChange={() => {}}
                       />
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-xs text-[var(--stater-text-secondary)]">
-                      {item.date}
-                    </td>
+                    {visibleCols.date ? (
+                      <td className="whitespace-nowrap px-3 py-3 text-xs text-[var(--stater-text-secondary)]">
+                        {item.date}
+                      </td>
+                    ) : null}
                     <td className="px-3 py-3">
                       <div className="font-medium">{item.description}</div>
                       {item.tags.length > 0 ? (
@@ -317,16 +360,42 @@ export function TransactionsPage() {
                         </div>
                       ) : null}
                     </td>
-                    <td className="px-3 py-3 text-xs text-[var(--stater-text-secondary)]">
-                      {item.accountName}
-                    </td>
-                    <td className="px-3 py-3 text-xs">
-                      {item.categoryName ? (
-                        <StatusPill>{item.categoryName}</StatusPill>
-                      ) : (
-                        <span className="text-[var(--stater-text-muted)]">Sem categoria</span>
-                      )}
-                    </td>
+                    {visibleCols.account ? (
+                      <td className="px-3 py-3 text-xs text-[var(--stater-text-secondary)]">
+                        {item.accountName}
+                      </td>
+                    ) : null}
+                    {visibleCols.category ? (
+                      <td className="px-3 py-3 text-xs" onClick={(e) => e.stopPropagation()}>
+                        <select
+                          value={item.categoryId ?? ''}
+                          onChange={(e) =>
+                            updateTx.mutate({
+                              id: item.id,
+                              categoryId: e.target.value || null,
+                            })
+                          }
+                          className="max-w-[160px] cursor-pointer rounded-full border border-white/10 bg-[#1B1B20] px-2.5 py-1 text-xs text-white focus:border-[#FF6A1A]/60 focus:outline-none"
+                        >
+                          <option value="">Sem categoria</option>
+                          {(categoriesQuery.data ?? []).map((cat) => (
+                            <option key={cat.id} value={cat.id}>
+                              {cat.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    ) : null}
+                    {visibleCols.kind ? (
+                      <td className="px-3 py-3 text-xs text-[var(--stater-text-muted)]">
+                        {item.kind}
+                      </td>
+                    ) : null}
+                    {visibleCols.notes ? (
+                      <td className="max-w-[160px] truncate px-3 py-3 text-xs text-[var(--stater-text-muted)]">
+                        {item.notes ?? '—'}
+                      </td>
+                    ) : null}
                     <td
                       className={`tabular-nums whitespace-nowrap px-4 py-3 text-right font-semibold ${
                         item.kind === 'transfer'

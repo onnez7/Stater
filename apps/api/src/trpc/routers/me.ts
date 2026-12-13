@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { auditLog, member, organization, spaceSettings, userPreferences } from '@stater/db';
-import { userPreferencesSchema } from '@stater/validators';
+import { updateDashboardLayoutSchema, userPreferencesSchema } from '@stater/validators';
 import { eq } from 'drizzle-orm';
 import { env } from '../../env';
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '../init';
@@ -90,6 +90,34 @@ export const meRouter = createTRPCRouter({
         .returning();
 
       return updated!;
+    }),
+
+  updateDashboardLayout: protectedProcedure
+    .input(updateDashboardLayoutSchema)
+    .mutation(async ({ ctx, input }) => {
+      const sorted = [...input.widgets].sort((a, b) => a.order - b.order);
+      const [updated] = await ctx.db
+        .insert(userPreferences)
+        .values({
+          userId: ctx.user.id,
+          theme: 'dark',
+          locale: 'pt-BR',
+          privacyMode: false,
+          baseCurrency: 'BRL',
+          aiProviderMode: 'local',
+          dashboardLayout: sorted,
+          updatedAt: new Date(),
+        })
+        .onConflictDoUpdate({
+          target: userPreferences.userId,
+          set: {
+            dashboardLayout: sorted,
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
+
+      return updated!.dashboardLayout ?? sorted;
     }),
 
   exportData: protectedProcedure.query(async ({ ctx }) => {

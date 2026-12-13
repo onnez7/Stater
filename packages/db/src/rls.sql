@@ -192,3 +192,103 @@ WHERE id IN (SELECT id FROM ranked WHERE rn > 1);
 CREATE UNIQUE INDEX IF NOT EXISTS transaction_space_external_id_uniq
   ON "transaction" (space_id, external_id)
   WHERE external_id IS NOT NULL AND deleted_at IS NULL;
+
+ALTER TABLE IF EXISTS exchange_connection ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS exchange_connection_space_isolation ON exchange_connection;
+CREATE POLICY exchange_connection_space_isolation
+  ON exchange_connection
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS investment_position ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS investment_position_space_isolation ON investment_position;
+CREATE POLICY investment_position_space_isolation
+  ON investment_position
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS investment_transaction ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS investment_transaction_space_isolation ON investment_transaction;
+CREATE POLICY investment_transaction_space_isolation
+  ON investment_transaction
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS budget ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS budget_space_isolation ON budget;
+CREATE POLICY budget_space_isolation
+  ON budget
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS savings_goal ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS savings_goal_space_isolation ON savings_goal;
+CREATE POLICY savings_goal_space_isolation
+  ON savings_goal
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS ai_conversation ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS ai_conversation_space_isolation ON ai_conversation;
+CREATE POLICY ai_conversation_space_isolation
+  ON ai_conversation
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS ai_message ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS ai_message_space_isolation ON ai_message;
+CREATE POLICY ai_message_space_isolation
+  ON ai_message
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS ai_insight ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS ai_insight_space_isolation ON ai_insight;
+CREATE POLICY ai_insight_space_isolation
+  ON ai_insight
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS transaction_embedding ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS transaction_embedding_space_isolation ON transaction_embedding;
+CREATE POLICY transaction_embedding_space_isolation
+  ON transaction_embedding
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS mcp_access_token ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS mcp_access_token_space_isolation ON mcp_access_token;
+CREATE POLICY mcp_access_token_space_isolation
+  ON mcp_access_token
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );

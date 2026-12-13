@@ -18,17 +18,23 @@ import {
   Landmark,
   LayoutGrid,
   LogOut,
+  Monitor,
   PieChart,
   Plus,
   Repeat,
+  Search,
   Settings,
+  Sparkles,
   Target,
   TrendingUp,
   User,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { authClient } from '../../lib/auth-client';
+import { getStaterDesktop } from '../../lib/desktop-bridge';
 import { GlassButton, GlassCard, GlassInput, StatusPill } from '../ui/Glass';
+import { CommandPalette } from './CommandPalette';
+import { ContextualAiDrawer } from './ContextualAiDrawer';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Overview', icon: LayoutGrid },
@@ -37,10 +43,10 @@ const NAV_ITEMS = [
   { to: '/cards', label: 'Cartões', icon: CreditCard },
   { to: '/bills', label: 'Contas & Calendário', icon: CalendarDays },
   { to: '/subscriptions', label: 'Assinaturas', icon: Repeat },
-  { to: '/investments', label: 'Investimentos', icon: TrendingUp, phase: 'Fase 4' },
-  { to: '/budgets', label: 'Orçamentos', icon: Target, phase: 'Fase 4' },
-  { to: '/ai', label: 'IA & MCP', icon: Bot, phase: 'Fase 5' },
-  { to: '/reports', label: 'Relatórios', icon: PieChart, phase: 'Fase 6' },
+  { to: '/investments', label: 'Investimentos', icon: TrendingUp },
+  { to: '/budgets', label: 'Orçamentos', icon: Target },
+  { to: '/ai', label: 'IA & MCP', icon: Bot },
+  { to: '/reports', label: 'Relatórios', icon: PieChart },
   { to: '/settings', label: 'Configurações', icon: Settings },
 ] as const;
 
@@ -67,6 +73,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [newSpaceOpen, setNewSpaceOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
+  const desktop = getStaterDesktop();
   const [spaceName, setSpaceName] = useState('');
   const [spaceKind, setSpaceKind] = useState<SpaceKind>('business');
   const [spaceCurrency, setSpaceCurrency] = useState<Currency>('BRL');
@@ -275,15 +284,45 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Icon className={`h-4 w-4 ${active ? 'text-[#FF6A1A]' : ''}`} />
                     {item.label}
                   </span>
-                  {'phase' in item ? (
-                    <span className="hidden rounded-full bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-[var(--stater-text-muted)] lg:inline">
-                      {item.phase}
-                    </span>
-                  ) : null}
                 </Link>
               );
             })}
           </nav>
+
+          <div className="space-y-1.5 pt-1">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-[var(--stater-text-secondary)] transition hover:bg-white/[0.08] hover:text-white"
+            >
+              <span className="flex items-center gap-2">
+                <Search className="h-3.5 w-3.5 text-[#FF6A1A]" />
+                Paleta rápida
+              </span>
+              <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px]">Ctrl+K</kbd>
+            </button>
+            <button
+              type="button"
+              onClick={() => setAiDrawerOpen(true)}
+              className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-[var(--stater-text-secondary)] transition hover:bg-white/[0.08] hover:text-white"
+            >
+              <span className="flex items-center gap-2">
+                <Sparkles className="h-3.5 w-3.5 text-[#FF6A1A]" />
+                IA contextual
+              </span>
+              <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px]">Shift+I</kbd>
+            </button>
+            {desktop ? (
+              <button
+                type="button"
+                onClick={() => void desktop.openWindow(pathname, 'Stater · Nova Janela')}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-[var(--stater-text-secondary)] transition hover:bg-white/[0.08] hover:text-white"
+              >
+                <Monitor className="h-3.5 w-3.5 text-[#FF6A1A]" />
+                Nova janela
+              </button>
+            ) : null}
+          </div>
         </div>
 
         <div className="mt-4 hidden border-t border-white/[0.08] pt-4 lg:block">
@@ -405,6 +444,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           </GlassCard>
         </div>
       ) : null}
+
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        onOpenAiDrawer={() => setAiDrawerOpen(true)}
+      />
+      <ContextualAiDrawer open={aiDrawerOpen} onClose={() => setAiDrawerOpen(false)} />
     </div>
   );
 }

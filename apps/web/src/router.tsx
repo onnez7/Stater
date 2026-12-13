@@ -8,11 +8,15 @@ import {
 import { AppShell } from './components/layout/AppShell';
 import { authClient } from './lib/auth-client';
 import { AccountsPage } from './pages/AccountsPage';
+import { AiMcpPage } from './pages/AiMcpPage';
 import { ForgotPasswordPage, SignInPage, SignUpPage } from './pages/AuthPages';
 import { BillsCalendarPage } from './pages/BillsCalendarPage';
+import { BudgetsGoalsPage } from './pages/BudgetsGoalsPage';
 import { CardsPage } from './pages/CardsPage';
+import { InvestmentsPage } from './pages/InvestmentsPage';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { OverviewPage } from './pages/OverviewPage';
+import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SubscriptionsPage } from './pages/SubscriptionsPage';
 import { TransactionsPage } from './pages/TransactionsPage';
@@ -102,73 +106,25 @@ const subscriptionsRoute = createRoute({
 const investmentsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: '/investments',
-  component: () => (
-    <ModulePlaceholderPage
-      title="Investimentos & Cripto"
-      phase="Fase 4"
-      description="Renda fixa, B3, ativos no exterior e corretoras cripto (Binance e Mercado Bitcoin)."
-      highlights={[
-        'Rentabilidade comparada a CDI, IPCA, Ibovespa e S&P 500',
-        'Chaves somente leitura na Binance e Mercado Bitcoin (depois CCXT)',
-        'Preço médio, lucro/prejuízo e dividendos',
-        'Base para declaração de IR e controle de isenção',
-      ]}
-    />
-  ),
+  component: InvestmentsPage,
 });
 
 const budgetsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: '/budgets',
-  component: () => (
-    <ModulePlaceholderPage
-      title="Orçamentos & Metas"
-      phase="Fase 4"
-      description="Limites por categoria com rollover, alertas antecipados e metas de reserva."
-      highlights={[
-        'Método 50/30/20 ou envelopes por categoria',
-        'Metas vinculadas a contas com projeção de data',
-        'Alertas ao atingir 80% do orçamento',
-        'Fluxo de caixa projetado para 30, 60 e 90 dias',
-      ]}
-    />
-  ),
+  component: BudgetsGoalsPage,
 });
 
 const aiRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: '/ai',
-  component: () => (
-    <ModulePlaceholderPage
-      title="IA & Servidor MCP"
-      phase="Fase 5"
-      description="Chat financeiro rodando no Ollama da sua RTX 5060 Ti, com reforço opcional de GPT/Gemini e endpoint MCP."
-      highlights={[
-        'Consultas em linguagem natural com gráficos no chat',
-        'Leitura de faturas/recibos por foto ou PDF e lançamento por voz',
-        'Categorização automática em lote no homelab',
-        'Servidor MCP com OAuth 2.1 para Claude Desktop, ChatGPT e Cursor',
-      ]}
-    />
-  ),
+  component: AiMcpPage,
 });
 
 const reportsRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: '/reports',
-  component: () => (
-    <ModulePlaceholderPage
-      title="Relatórios & Planejamento"
-      phase="Fase 6"
-      description="Análises avançadas exclusivas da tela grande: Sankey, tabela dinâmica e cenários."
-      highlights={[
-        'Diagrama Sankey de entradas e saídas',
-        'Comparação Pessoal vs Empresa lado a lado',
-        'Simulador de cenários e orçamento anual',
-        'Exportação PDF/Excel para o contador',
-      ]}
-    />
-  ),
+  component: ReportsPage,
 });
 
 const routeTree = rootRoute.addChildren([

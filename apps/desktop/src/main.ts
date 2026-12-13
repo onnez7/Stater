@@ -1,0 +1,228 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  app,
+  BrowserWindow,
+  globalShortcut,
+  ipcMain,
+  Menu,
+  nativeImage,
+  shell,
+  Tray,
+} from 'electron';
+import { OfflineStore, watchStatementsFolder } from './offline-store';
+
+let mainWindow: BrowserWindow | null = null;
+let tray: Tray | null = null;
+let folderWatcher: { close: () => void } | null = null;
+let offlineStore: OfflineStore | null = null;
+
+function resolveWebEntry(): { mode: 'url'; target: string } | { mode: 'file'; target: string } {
+  const devUrl = process.env.STATER_WEB_URL?.trim();
+  if (devUrl) {
+    return { mode: 'url', target: devUrl };
+  }
+
+  const candidates = [
+    join(__dirname, '../web/index.html'),
+    join(__dirname, '../../web/dist/index.html'),
+  ];
+  for (const cand of candidates) {
+    if (existsSync(cand)) {
+      return { mode: 'file', target: cand };
+    }
+  }
+
+  return { mode: 'url', target: 'http://localhost:5173' };
+}
+
+function createStaterWindow(routePath = '/', title = 'Stater · Finanças'): BrowserWindow {
+  const win = new BrowserWindow({
+    width: 1360,
+    height: 860,
+    minWidth: 960,
+    minHeight: 640,
+    title,
+    backgroundColor: '#0B0B0C',
+    show: true,
+    webPreferences: {
+      preload: join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://') || url.startsWith('http://')) {
+      void shell.openExternal(url);
+    }
+    return { action: 'deny' };
+  });
+
+  const entry = resolveWebEntry();
+  const cleanRoute = routePath.startsWith('/') ? routePath : `/${routePath}`;
+  if (entry.mode === 'url') {
+    const base = entry.target.replace(/\/$/, '');
+    void win.loadURL(`${base}${cleanRoute === '/' ? '' : cleanRoute}`);
+  } else {
+    void win.loadFile(entry.target, cleanRoute === '/' ? undefined : { hash: cleanRoute });
+  }
+
+  return win;
+}
+
+function buildTrayMenu(netWorthText = 'Stater', upcomingText = 'Pronto') {
+  return Menu.buildFromTemplate([
+    { label: `Patrimônio: ${netWorthText}`, enabled: false },
+    { label: upcomingText, enabled: false },
+    { type: 'separator' },
+    {
+      label: 'Abrir Stater',
+      click: () => {
+        if (!mainWindow) {
+          mainWindow = createStaterWindow('/');
+        } else {
+          if (mainWindow.isMinimized()) mainWindow.restore();
+          mainWindow.show();
+          mainWindow.focus();
+        }
+      },
+    },
+    {
+      label: 'Novo lançamento rápido (Ctrl+Shift+L)',
+      click: () => {
+        if (!mainWindow) mainWindow = createStaterWindow('/transactions');
+        mainWindow.show();
+        mainWindow.focus();
+        mainWindow.webContents.send('stater:quick-action', 'new-transaction');
+      },
+    },
+    {
+      label: 'Nova janela · Relatórios',
+      click: () => {
+        createStaterWindow('/reports', 'Stater · Relatórios');
+      },
+    },
+    {
+      label: 'Verificar atualizações',
+      click: async () => {
+        await checkUpdatesSafe();
+      },
+    },
+    { type: 'separator' },
+    {
+      label: 'Sair',
+      click: () => app.quit(),
+    },
+  ]);
+}
+
+async function checkUpdatesSafe(): Promise<{ supported: boolean; message: string }> {
+  if (!app.isPackaged) {
+    return {
+      supported: false,
+      message: 'Auto-atualização ativa somente no instalador empacotado.',
+    };
+  }
+  try {
+    const mod = await import('electron-updater');
+    mod.autoUpdater.autoDownload = true;
+    await mod.autoUpdater.checkForUpdatesAndNotify();
+    return { supported: true, message: 'Verificação de atualização concluída.' };
+  } catch (err) {
+    return {
+      supported: false,
+      message: err instanceof Error ? err.message : 'Falha ao verificar atualizações.',
+    };
+  }
+}
+
+function registerIpcHandlers() {
+  ipcMain.handle('stater:open-window', (_evt, payload: unknown) => {
+    const opts = (payload ?? {}) as { routePath?: string; title?: string };
+    createStaterWindow(opts.routePath ?? '/reports', opts.title ?? 'Stater');
+  });
+
+  ipcMain.handle('stater:tray-summary', (_evt, payload: unknown) => {
+    const info = (payload ?? {}) as { netWorthText?: string; upcomingText?: string };
+    if (tray) {
+      tray.setToolTip(`Stater · ${info.netWorthText ?? ''}`);
+      tray.setContextMenu(
+        buildTrayMenu(info.netWorthText ?? 'Stater', info.upcomingText ?? 'Sincronizado'),
+      );
+    }
+  });
+
+  ipcMain.handle('stater:check-updates', () => checkUpdatesSafe());
+
+  ipcMain.handle('stater:offline-save-snapshot', (_evt, payload: unknown) => {
+    const p = payload as { key: string; dataJson: string };
+    offlineStore?.saveSnapshot(p.key, p.dataJson);
+  });
+
+  ipcMain.handle('stater:offline-load-snapshot', (_evt, payload: unknown) => {
+    const p = payload as { key: string };
+    return offlineStore?.loadSnapshot(p.key) ?? null;
+  });
+
+  ipcMain.handle('stater:set-watch-folder', (_evt, payload: unknown) => {
+    const p = payload as { folderPath: string };
+    folderWatcher?.close();
+    folderWatcher = watchStatementsFolder(p.folderPath, (event) => {
+      mainWindow?.webContents.send('stater:statement-file', event);
+    });
+    return { watching: p.folderPath };
+  });
+}
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+  });
+
+  void app.whenReady().then(() => {
+    offlineStore = new OfflineStore(join(app.getPath('userData'), 'stater-offline.json'));
+    registerIpcHandlers();
+
+    mainWindow = createStaterWindow('/');
+    mainWindow.on('closed', () => {
+      mainWindow = null;
+    });
+
+    tray = new Tray(nativeImage.createEmpty());
+    tray.setToolTip('Stater · Finanças');
+    tray.setContextMenu(buildTrayMenu());
+    tray.on('click', () => {
+      if (!mainWindow) mainWindow = createStaterWindow('/');
+      mainWindow.show();
+      mainWindow.focus();
+    });
+
+    globalShortcut.register('CommandOrControl+Shift+L', () => {
+      if (!mainWindow) mainWindow = createStaterWindow('/transactions');
+      mainWindow.show();
+      mainWindow.focus();
+      mainWindow.webContents.send('stater:quick-action', 'new-transaction');
+    });
+
+    void checkUpdatesSafe();
+  });
+
+  app.on('will-quit', () => {
+    globalShortcut.unregisterAll();
+    folderWatcher?.close();
+  });
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') {
+      app.quit();
+    }
+  });
+}

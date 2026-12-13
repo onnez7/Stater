@@ -5,6 +5,7 @@ import {
   bankConnectionAccountMap,
   creditCardProfile,
   financialAccount,
+  investmentPosition,
   rule,
   transaction,
   transactionTag,
@@ -524,6 +525,63 @@ async function runSyncPluggyConnection(
           balanceMinor: invTotalMinor,
           currency: invCurrency,
         });
+
+        for (const inv of investments) {
+          const posExtId = `pluggy-inv-pos:${inv.id}`;
+          const curr = normalizePluggyCurrency(inv.currencyCode);
+          const valMinor = toMinorUnits(inv.balance || 0, curr);
+          const ticker = (inv.code || inv.isin || inv.name || inv.id).slice(0, 32).toUpperCase();
+          const invTypeUpper = (inv.type || '').toUpperCase();
+          const assetClass =
+            invTypeUpper.includes('EQUITY') || invTypeUpper.includes('STOCK')
+              ? 'stock_br'
+              : invTypeUpper.includes('MUTUAL') || invTypeUpper.includes('FUND')
+                ? 'fund'
+                : 'fixed_income';
+
+          const [existingPos] = await db
+            .select({ id: investmentPosition.id })
+            .from(investmentPosition)
+            .where(
+              and(
+                eq(investmentPosition.spaceId, conn.spaceId),
+                eq(investmentPosition.externalId, posExtId),
+                isNull(investmentPosition.deletedAt),
+              ),
+            )
+            .limit(1);
+
+          if (!existingPos) {
+            await db.insert(investmentPosition).values({
+              id: randomUUID(),
+              spaceId: conn.spaceId,
+              accountId: invFinAccId,
+              source: 'pluggy',
+              externalId: posExtId,
+              assetClass,
+              ticker,
+              name: inv.name || ticker,
+              currency: curr,
+              country: 'BR',
+              quantity: 1,
+              averagePriceMinor: valMinor,
+              currentPriceMinor: valMinor,
+              currentValueMinor: valMinor,
+              priceUpdatedAt: new Date(),
+            });
+          } else {
+            await db
+              .update(investmentPosition)
+              .set({
+                accountId: invFinAccId,
+                currentPriceMinor: valMinor,
+                currentValueMinor: valMinor,
+                priceUpdatedAt: new Date(),
+                updatedAt: new Date(),
+              })
+              .where(eq(investmentPosition.id, existingPos.id));
+          }
+        }
 
         accountsSynced += 1;
       }

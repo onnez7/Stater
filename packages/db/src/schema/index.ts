@@ -3,3 +3,5 @@ export * from './app';
 export * from './finance';
 export * from './cards_bills';
 export * from './subscriptions';
+export * from './investments_budgets';
+export * from './ai_mcp';

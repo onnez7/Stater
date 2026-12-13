@@ -4,6 +4,7 @@ node_modules
 **/node_modules
 .turbo
 apps/mobile
+apps/desktop
 .env
 **/.env
 **/.env.*

@@ -5,6 +5,7 @@ import type { Currency } from '@stater/validators';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import {
+  Bot,
   CalendarDays,
   ChevronDown,
   CreditCard,
@@ -13,6 +14,8 @@ import {
   Plus,
   Repeat,
   Settings,
+  Target,
+  TrendingUp,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -118,10 +121,35 @@ export function OverviewScreen() {
           </View>
         </Pressable>
 
-        <Pressable onPress={() => router.push('/(tabs)/transactions')} style={styles.addBar}>
-          <Plus size={16} color={tokens.dark.textPrimary} />
-          <Text style={styles.addBarText}>Adicionar lançamento</Text>
-        </Pressable>
+        <View style={styles.quickRow}>
+          <Pressable onPress={() => router.push('/investments')} style={styles.quickCard}>
+            <TrendingUp size={16} color={tokens.dark.accent} />
+            <Text style={styles.quickLabel}>Investimentos</Text>
+            <Text style={styles.quickVal}>
+              {formatMoney(data?.investmentsTotalMinor ?? 0n, currency)}
+            </Text>
+          </Pressable>
+          <Pressable onPress={() => router.push('/budgets')} style={styles.quickCard}>
+            <Target size={16} color={tokens.dark.accent} />
+            <Text style={styles.quickLabel}>Orçamentos & Metas</Text>
+            <Text style={styles.quickVal}>
+              {(data?.budgetsAlertCount ?? 0) > 0
+                ? `${data?.budgetsAlertCount} alerta(s)`
+                : 'Em dia'}
+            </Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.quickRow}>
+          <Pressable onPress={() => router.push('/(tabs)/transactions')} style={[styles.addBar, { flex: 1 }]}>
+            <Plus size={16} color={tokens.dark.textPrimary} />
+            <Text style={styles.addBarText}>Lançar</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push('/ai')} style={[styles.addBar, { flex: 1 }]}>
+            <Bot size={16} color={tokens.dark.accent} />
+            <Text style={styles.addBarText}>Perguntar à IA</Text>
+          </Pressable>
+        </View>
 
         <Text style={styles.sectionTitle}>Últimos lançamentos</Text>
         <GlassCard>

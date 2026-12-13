@@ -69,6 +69,46 @@ const envSchema = z.object({
       .default('true')
       .transform((v) => v === 'true'),
   ),
+  BINANCE_API_URL: z.preprocess(
+    emptyToUndefined,
+    z.string().url().default('https://api.binance.com'),
+  ),
+  MERCADO_BITCOIN_API_URL: z.preprocess(
+    emptyToUndefined,
+    z.string().url().default('https://api.mercadobitcoin.net/api/v4'),
+  ),
+  WISE_API_URL: z.preprocess(
+    emptyToUndefined,
+    z.string().url().default('https://api.wise.com'),
+  ),
+  BRAPI_API_URL: z.preprocess(
+    emptyToUndefined,
+    z.string().url().default('https://brapi.dev/api'),
+  ),
+  BRAPI_TOKEN: z.preprocess(emptyToUndefined, z.string().optional()),
+  COINGECKO_API_URL: z.preprocess(
+    emptyToUndefined,
+    z.string().url().default('https://api.coingecko.com/api/v3'),
+  ),
+  OLLAMA_URL: z.preprocess(
+    emptyToUndefined,
+    z.string().url().default('http://localhost:11434'),
+  ),
+  OLLAMA_CHAT_MODEL: z.preprocess(emptyToUndefined, z.string().default('qwen3:14b')),
+  OLLAMA_FAST_MODEL: z.preprocess(emptyToUndefined, z.string().default('qwen3:8b')),
+  OLLAMA_VISION_MODEL: z.preprocess(emptyToUndefined, z.string().default('qwen2.5vl:7b')),
+  OLLAMA_EMBED_MODEL: z.preprocess(emptyToUndefined, z.string().default('nomic-embed-text')),
+  WHISPER_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
+  OPENAI_API_URL: z.preprocess(
+    emptyToUndefined,
+    z.string().url().default('https://api.openai.com/v1'),
+  ),
+  GEMINI_API_URL: z.preprocess(
+    emptyToUndefined,
+    z.string().url().default('https://generativelanguage.googleapis.com'),
+  ),
+  OPENAI_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+  GEMINI_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
 });
 
 export type ApiEnv = z.infer<typeof envSchema>;
