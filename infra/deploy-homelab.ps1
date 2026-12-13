@@ -13,7 +13,9 @@ $swTotal = [System.Diagnostics.Stopwatch]::StartNew()
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $RemoteTarget = "${User}@${HostIp}"
-$QuotedRemoteDir = "'" + ($RemoteDir -replace "'", "'`"'"`"'") + "'"
+$sq = [char]39
+$dq = [char]34
+$QuotedRemoteDir = $sq + ($RemoteDir -replace $sq, ($sq + $dq + $sq + $dq + $sq)) + $sq
 
 $askpassFile = $null
 $tmpBaseTar = $null
