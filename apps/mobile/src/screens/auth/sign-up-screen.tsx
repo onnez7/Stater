@@ -1,0 +1,164 @@
+import { useAuthProviders } from '@stater/shared-hooks';
+import { tokens } from '@stater/ui-tokens';
+import { Link, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { GlassCard } from '@/components/glass-card';
+import { authClient } from '@/lib/auth-client';
+
+export function SignUpScreen() {
+  const router = useRouter();
+  const { data: providers } = useAuthProviders();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSignUp() {
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await authClient.signUp.email(
+        { name, email, password },
+        inviteCode.trim() ? { headers: { 'x-invite-code': inviteCode.trim() } } : undefined,
+      );
+      if (res.error) {
+        setError(res.error.message ?? 'Não foi possível criar a conta');
+        return;
+      }
+      router.replace('/(tabs)');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao cadastrar');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.content}>
+        <Text style={styles.title}>Criar conta</Text>
+        <Text style={styles.subtitle}>Seu espaço Pessoal é criado automaticamente</Text>
+
+        <GlassCard style={styles.card}>
+          <Text style={styles.label}>Nome</Text>
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            placeholder="Seu nome"
+            placeholderTextColor={tokens.dark.textMuted}
+            style={styles.input}
+          />
+          <Text style={styles.label}>E-mail</Text>
+          <TextInput
+            value={email}
+            onChangeText={setEmail}
+            placeholder="voce@dominio.com"
+            placeholderTextColor={tokens.dark.textMuted}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            style={styles.input}
+          />
+          <Text style={styles.label}>Senha (mínimo 8 caracteres)</Text>
+          <TextInput
+            value={password}
+            onChangeText={setPassword}
+            placeholder="••••••••"
+            placeholderTextColor={tokens.dark.textMuted}
+            secureTextEntry
+            style={styles.input}
+          />
+          {providers?.inviteOnly ? (
+            <>
+              <Text style={styles.label}>Código de convite</Text>
+              <TextInput
+                value={inviteCode}
+                onChangeText={setInviteCode}
+                placeholder="ABCD1234"
+                placeholderTextColor={tokens.dark.textMuted}
+                autoCapitalize="characters"
+                style={styles.input}
+              />
+            </>
+          ) : null}
+
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+
+          <Pressable onPress={handleSignUp} disabled={loading} style={styles.primaryBtn}>
+            <Text style={styles.primaryText}>{loading ? 'Criando...' : 'Criar conta'}</Text>
+          </Pressable>
+        </GlassCard>
+
+        <Link href="/(auth)/sign-in" style={styles.link}>
+          Já tenho conta · Entrar
+        </Link>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: tokens.dark.canvas,
+    justifyContent: 'center',
+  },
+  content: {
+    padding: 20,
+    alignItems: 'center',
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: tokens.dark.textPrimary,
+  },
+  subtitle: {
+    marginTop: 4,
+    marginBottom: 20,
+    fontSize: 13,
+    color: tokens.dark.textSecondary,
+  },
+  card: {
+    width: '100%',
+  },
+  label: {
+    fontSize: 12,
+    color: tokens.dark.textSecondary,
+    marginBottom: 6,
+    marginTop: 10,
+  },
+  input: {
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: tokens.dark.borderGlassStrong,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    color: tokens.dark.textPrimary,
+  },
+  error: {
+    marginTop: 10,
+    fontSize: 12,
+    color: tokens.dark.danger,
+  },
+  primaryBtn: {
+    marginTop: 18,
+    backgroundColor: tokens.dark.accent,
+    borderRadius: 9999,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
+  primaryText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    fontSize: 15,
+  },
+  link: {
+    marginTop: 18,
+    color: '#FF8E52',
+    fontSize: 13,
+    fontWeight: '500',
+  },
+});

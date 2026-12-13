@@ -1,0 +1,72 @@
+export const tokens = {
+  dark: {
+    canvas: '#0B0B0C',
+    canvasElevated: '#121215',
+    canvasWarmGlow: 'rgba(255, 106, 26, 0.14)',
+    surfaceGlass: 'rgba(255, 255, 255, 0.06)',
+    surfaceGlassHover: 'rgba(255, 255, 255, 0.09)',
+    surfaceGlassStrong: 'rgba(255, 255, 255, 0.11)',
+    borderGlass: 'rgba(255, 255, 255, 0.08)',
+    borderGlassStrong: 'rgba(255, 255, 255, 0.15)',
+    accent: '#FF6A1A',
+    accentSoft: 'rgba(255, 106, 26, 0.18)',
+    textPrimary: '#F7F7F8',
+    textSecondary: '#A9ABB3',
+    textMuted: '#6D7078',
+    success: '#2BD97C',
+    warning: '#F5B841',
+    danger: '#FF5468',
+  },
+  light: {
+    canvas: '#F5F4F1',
+    canvasElevated: '#FFFFFF',
+    canvasWarmGlow: 'rgba(255, 106, 26, 0.10)',
+    surfaceGlass: 'rgba(255, 255, 255, 0.72)',
+    surfaceGlassHover: 'rgba(255, 255, 255, 0.88)',
+    surfaceGlassStrong: 'rgba(255, 255, 255, 0.94)',
+    borderGlass: 'rgba(18, 18, 21, 0.08)',
+    borderGlassStrong: 'rgba(18, 18, 21, 0.14)',
+    accent: '#FF6A1A',
+    accentSoft: 'rgba(255, 106, 26, 0.14)',
+    textPrimary: '#111114',
+    textSecondary: '#555862',
+    textMuted: '#8B8F9A',
+    success: '#17A35B',
+    warning: '#D18B15',
+    danger: '#DC354A',
+  },
+  radii: {
+    sm: 12,
+    md: 16,
+    card: 24,
+    cardLg: 28,
+    pill: 9999,
+  },
+  spacing: {
+    xs: 4,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 24,
+    xxl: 32,
+  },
+  blur: {
+    card: 32,
+    modal: 40,
+  },
+  typography: {
+    sansWeb: '"Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif',
+    mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+  },
+} as const;
+
+export const spaceAccentPresets = [
+  { name: 'Laranja Stater', hex: '#FF6A1A' },
+  { name: 'Azul Oceano', hex: '#2B6BFF' },
+  { name: 'Esmeralda', hex: '#19B86B' },
+  { name: 'Vinho', hex: '#9E1432' },
+  { name: 'Oliva', hex: '#4B6B16' },
+  { name: 'Violeta', hex: '#7A4BFF' },
+] as const;
+
+export type ThemeTokens = typeof tokens.dark | typeof tokens.light;

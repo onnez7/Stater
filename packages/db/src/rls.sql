@@ -1,0 +1,145 @@
+-- Idempotent Postgres setup for Stater (pgvector + RLS foundation)
+
+CREATE EXTENSION IF NOT EXISTS vector;
+
+ALTER TABLE IF EXISTS audit_log ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS audit_log_space_isolation ON audit_log;
+CREATE POLICY audit_log_space_isolation
+  ON audit_log
+  USING (
+    space_id IS NULL
+    OR current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS financial_account ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS financial_account_space_isolation ON financial_account;
+CREATE POLICY financial_account_space_isolation
+  ON financial_account
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS balance_snapshot ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS balance_snapshot_space_isolation ON balance_snapshot;
+CREATE POLICY balance_snapshot_space_isolation
+  ON balance_snapshot
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS category ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS category_space_isolation ON category;
+CREATE POLICY category_space_isolation
+  ON category
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS tag ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tag_space_isolation ON tag;
+CREATE POLICY tag_space_isolation
+  ON tag
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS "transaction" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS transaction_space_isolation ON "transaction";
+CREATE POLICY transaction_space_isolation
+  ON "transaction"
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS transaction_split ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS transaction_split_space_isolation ON transaction_split;
+CREATE POLICY transaction_split_space_isolation
+  ON transaction_split
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS rule ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rule_space_isolation ON rule;
+CREATE POLICY rule_space_isolation
+  ON rule
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS credit_card_profile ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS credit_card_profile_space_isolation ON credit_card_profile;
+CREATE POLICY credit_card_profile_space_isolation
+  ON credit_card_profile
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS installment_plan ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS installment_plan_space_isolation ON installment_plan;
+CREATE POLICY installment_plan_space_isolation
+  ON installment_plan
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS card_statement ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS card_statement_space_isolation ON card_statement;
+CREATE POLICY card_statement_space_isolation
+  ON card_statement
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS scheduled_bill ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS scheduled_bill_space_isolation ON scheduled_bill;
+CREATE POLICY scheduled_bill_space_isolation
+  ON scheduled_bill
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS bank_connection ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS bank_connection_space_isolation ON bank_connection;
+CREATE POLICY bank_connection_space_isolation
+  ON bank_connection
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );
+
+ALTER TABLE IF EXISTS notification_item ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS notification_item_space_isolation ON notification_item;
+CREATE POLICY notification_item_space_isolation
+  ON notification_item
+  USING (
+    current_setting('app.current_space_id', true) IS NULL
+    OR current_setting('app.current_space_id', true) = ''
+    OR space_id = current_setting('app.current_space_id', true)
+  );

@@ -1,0 +1,59 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { z } from 'zod';
+
+for (const candidate of ['.env', '../../.env']) {
+  const fullPath = resolve(process.cwd(), candidate);
+  if (existsSync(fullPath)) {
+    try {
+      process.loadEnvFile?.(fullPath);
+    } catch {
+      // Ignore unreadable env file
+    }
+  }
+}
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(3001),
+  DATABASE_URL: z
+    .string()
+    .min(1)
+    .default('postgresql://stater:stater_dev@localhost:5432/stater'),
+  REDIS_URL: z.string().min(1).default('redis://localhost:6379'),
+  BETTER_AUTH_SECRET: z
+    .string()
+    .min(32)
+    .default('stater-dev-secret-change-me-in-production-32bytes'),
+  BETTER_AUTH_URL: z.string().url().default('http://localhost:3001'),
+  APP_URL: z.string().url().default('http://localhost:5173'),
+  TRUSTED_ORIGINS: z
+    .string()
+    .default('http://localhost:5173,http://localhost:3001,http://localhost:8081,stater://'),
+  APP_ENCRYPTION_KEY: z
+    .string()
+    .regex(/^[0-9a-fA-F]{64}$/)
+    .default('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'),
+  INVITE_ONLY: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  REQUIRE_EMAIL_VERIFICATION: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  PASSKEY_RP_ID: z.string().default('localhost'),
+  PASSKEY_RP_NAME: z.string().default('Stater'),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  APPLE_CLIENT_ID: z.string().optional(),
+  APPLE_CLIENT_SECRET: z.string().optional(),
+});
+
+export type ApiEnv = z.infer<typeof envSchema>;
+
+export const env: ApiEnv = envSchema.parse(process.env);
+
+export const trustedOriginsList = env.TRUSTED_ORIGINS.split(',')
+  .map((item) => item.trim())
+  .filter(Boolean);

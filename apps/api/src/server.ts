@@ -1,0 +1,24 @@
+import { serve } from '@hono/node-server';
+import { closeDb } from './db';
+import { env } from './env';
+import { app } from './index';
+
+const server = serve(
+  {
+    fetch: app.fetch,
+    port: env.PORT,
+  },
+  (info) => {
+    console.log(`[stater-api] listening on http://localhost:${info.port}`);
+  },
+);
+
+const shutdown = async () => {
+  console.log('[stater-api] shutting down...');
+  server.close();
+  await closeDb();
+  process.exit(0);
+};
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

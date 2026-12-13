@@ -1,0 +1,972 @@
+import { useTRPC } from '@stater/api-client';
+import { useMe, usePrivacyMode, useSpaces } from '@stater/shared-hooks';
+import { spaceAccentPresets } from '@stater/ui-tokens';
+import type { AiProviderMode, Currency, LocalePreference, SpaceKind, ThemePreference } from '@stater/validators';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Check,
+  Copy,
+  Download,
+  KeyRound,
+  Link2,
+  Plus,
+  RefreshCw,
+  Shield,
+  Smartphone,
+  Trash2,
+  UserPlus,
+} from 'lucide-react';
+import QRCode from 'qrcode';
+import { useEffect, useState } from 'react';
+import { GlassButton, GlassCard, GlassInput, StatusPill } from '../components/ui/Glass';
+import { authClient } from '../lib/auth-client';
+
+type TabKey = 'profile' | 'security' | 'spaces' | 'connections' | 'invites';
+
+export function SettingsPage() {
+  const [tab, setTab] = useState<TabKey>('profile');
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1 className="text-3xl font-semibold tracking-tight">Configurações</h1>
+        <p className="mt-1 text-sm text-[var(--stater-text-secondary)]">
+          Preferências, autenticação, espaços pessoais/PJ e convites privados
+        </p>
+      </header>
+
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            { id: 'profile', label: 'Perfil & Preferências' },
+            { id: 'security', label: 'Segurança (2FA & Passkeys)' },
+            { id: 'spaces', label: 'Espaços & Membros' },
+            { id: 'connections', label: 'Conexões (Open Finance)' },
+            { id: 'invites', label: 'Convites privados' },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setTab(item.id)}
+            className={`cursor-pointer rounded-full px-4 py-2 text-sm transition ${
+              tab === item.id
+                ? 'bg-[#FF6A1A] font-medium text-white'
+                : 'border border-white/10 bg-white/[0.05] text-[var(--stater-text-secondary)] hover:bg-white/[0.09] hover:text-white'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'profile' ? <ProfileTab /> : null}
+      {tab === 'security' ? <SecurityTab /> : null}
+      {tab === 'spaces' ? <SpacesTab /> : null}
+      {tab === 'connections' ? <ConnectionsTab /> : null}
+      {tab === 'invites' ? <InvitesTab /> : null}
+    </div>
+  );
+}
+
+function ProfileTab() {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const { data: me } = useMe();
+  const { privacyMode, togglePrivacy } = usePrivacyMode();
+
+  const updatePrefs = useMutation(
+    trpc.me.updatePreferences.mutationOptions({
+      onSuccess: () => {
+        void queryClient.invalidateQueries({ queryKey: trpc.me.get.queryKey() });
+      },
+    }),
+  );
+
+  const exportQuery = useQuery({
+    ...trpc.me.exportData.queryOptions(),
+    enabled: false,
+  });
+
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const theme = me?.preferences.theme ?? 'dark';
+    document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+  }, [me?.preferences.theme]);
+
+  async function handleExportJson() {
+    const res = await exportQuery.refetch();
+    if (!res.data) return;
+    const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `stater-export-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function handleDeleteAccount(e: React.FormEvent) {
+    e.preventDefault();
+    setDeleteError(null);
+    const res = await authClient.deleteUser({
+      password: deletePassword,
+      callbackURL: '/sign-in',
+    });
+    if (res.error) {
+      setDeleteError(res.error.message ?? 'Não foi possível excluir a conta');
+      return;
+    }
+    window.location.href = '/sign-in';
+  }
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <GlassCard>
+        <h2 className="text-base font-semibold">Preferências gerais</h2>
+        <div className="mt-4 space-y-4">
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium text-[var(--stater-text-secondary)]">Tema</span>
+            <select
+              value={me?.preferences.theme ?? 'dark'}
+              onChange={(e) => updatePrefs.mutate({ theme: e.target.value as ThemePreference })}
+              className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+            >
+              <option value="dark">Escuro (padrão estilo Subo)</option>
+              <option value="light">Claro</option>
+              <option value="system">Sistema</option>
+            </select>
+          </label>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block space-y-1.5">
+              <span className="text-xs font-medium text-[var(--stater-text-secondary)]">Idioma</span>
+              <select
+                value={me?.preferences.locale ?? 'pt-BR'}
+                onChange={(e) => updatePrefs.mutate({ locale: e.target.value as LocalePreference })}
+                className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+              >
+                <option value="pt-BR">Português (BR)</option>
+                <option value="en-US">English (US)</option>
+              </select>
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs font-medium text-[var(--stater-text-secondary)]">
+                Moeda padrão
+              </span>
+              <select
+                value={me?.preferences.baseCurrency ?? 'BRL'}
+                onChange={(e) => updatePrefs.mutate({ baseCurrency: e.target.value as Currency })}
+                className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+              >
+                <option value="BRL">BRL (R$)</option>
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="GBP">GBP (£)</option>
+              </select>
+            </label>
+          </div>
+
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium text-[var(--stater-text-secondary)]">
+              Provedor de IA
+            </span>
+            <select
+              value={me?.preferences.aiProviderMode ?? 'local'}
+              onChange={(e) =>
+                updatePrefs.mutate({ aiProviderMode: e.target.value as AiProviderMode })
+              }
+              className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+            >
+              <option value="local">Somente local (Ollama na RTX 5060 Ti)</option>
+              <option value="hybrid">Local + nuvem quando necessário</option>
+              <option value="cloud">Nuvem (GPT / Gemini)</option>
+            </select>
+          </label>
+
+          <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
+            <div>
+              <div className="text-sm font-medium">Modo privacidade</div>
+              <div className="text-xs text-[var(--stater-text-muted)]">
+                Oculta saldos e valores na tela (R$ •••••)
+              </div>
+            </div>
+            <GlassButton type="button" onClick={togglePrivacy}>
+              {privacyMode ? 'Ativado' : 'Desativado'}
+            </GlassButton>
+          </div>
+        </div>
+      </GlassCard>
+
+      <GlassCard className="flex flex-col justify-between space-y-6">
+        <div>
+          <h2 className="text-base font-semibold">Seus dados (LGPD & App Store)</h2>
+          <p className="mt-1 text-xs text-[var(--stater-text-secondary)]">
+            Exporte todos os seus dados em JSON ou exclua sua conta permanentemente.
+          </p>
+          <div className="mt-4">
+            <GlassButton type="button" onClick={handleExportJson} disabled={exportQuery.isFetching}>
+              <Download className="h-4 w-4 text-[#FF6A1A]" />
+              {exportQuery.isFetching ? 'Exportando...' : 'Exportar meus dados (JSON)'}
+            </GlassButton>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#FF5468]/25 bg-[#FF5468]/10 p-4">
+          <div className="text-sm font-semibold text-[#FF8A98]">Zona de perigo</div>
+          <p className="mt-1 text-xs text-[var(--stater-text-secondary)]">
+            A exclusão remove permanentemente sua conta e seus dados pessoais.
+          </p>
+
+          {deleteConfirmOpen ? (
+            <form onSubmit={handleDeleteAccount} className="mt-3 space-y-3">
+              <GlassInput
+                label="Confirme sua senha"
+                type="password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                required
+              />
+              {deleteError ? <p className="text-xs text-[#FF5468]">{deleteError}</p> : null}
+              <div className="flex gap-2">
+                <GlassButton
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setDeleteConfirmOpen(false)}
+                >
+                  Cancelar
+                </GlassButton>
+                <GlassButton type="submit" variant="danger">
+                  Excluir definitivamente
+                </GlassButton>
+              </div>
+            </form>
+          ) : (
+            <GlassButton
+              type="button"
+              variant="danger"
+              className="mt-3"
+              onClick={() => setDeleteConfirmOpen(true)}
+            >
+              <Trash2 className="h-4 w-4" />
+              Excluir minha conta
+            </GlassButton>
+          )}
+        </div>
+      </GlassCard>
+    </div>
+  );
+}
+
+function SecurityTab() {
+  const { data: me, refetch: refetchMe } = useMe();
+  const [password, setPassword] = useState('');
+  const [totpUri, setTotpUri] = useState<string | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [backupCodes, setBackupCodes] = useState<string[]>([]);
+  const [verifyCode, setVerifyCode] = useState('');
+  const [secError, setSecError] = useState<string | null>(null);
+  const [passkeyName, setPasskeyName] = useState('Meu dispositivo');
+
+  const sessionsQuery = useQuery({
+    queryKey: ['auth-sessions'],
+    queryFn: async () => {
+      const res = await authClient.listSessions();
+      return res.data ?? [];
+    },
+  });
+
+  const passkeysQuery = useQuery({
+    queryKey: ['auth-passkeys'],
+    queryFn: async () => {
+      const res = await authClient.passkey.listUserPasskeys();
+      return res.data ?? [];
+    },
+  });
+
+  async function handleStart2FA(e: React.FormEvent) {
+    e.preventDefault();
+    setSecError(null);
+    const res = await authClient.twoFactor.enable({ password });
+    if (res.error) {
+      setSecError(res.error.message ?? 'Senha inválida');
+      return;
+    }
+    const data = res.data as { totpURI?: string; backupCodes?: string[] } | null;
+    if (data?.totpURI) {
+      setTotpUri(data.totpURI);
+      setBackupCodes(data.backupCodes ?? []);
+      const qr = await QRCode.toDataURL(data.totpURI);
+      setQrDataUrl(qr);
+    }
+  }
+
+  async function handleConfirm2FA(e: React.FormEvent) {
+    e.preventDefault();
+    setSecError(null);
+    const res = await authClient.twoFactor.verifyTotp({ code: verifyCode });
+    if (res.error) {
+      setSecError(res.error.message ?? 'Código inválido');
+      return;
+    }
+    setTotpUri(null);
+    setQrDataUrl(null);
+    setVerifyCode('');
+    setPassword('');
+    await refetchMe();
+  }
+
+  async function handleDisable2FA(e: React.FormEvent) {
+    e.preventDefault();
+    setSecError(null);
+    const res = await authClient.twoFactor.disable({ password });
+    if (res.error) {
+      setSecError(res.error.message ?? 'Não foi possível desativar');
+      return;
+    }
+    setPassword('');
+    await refetchMe();
+  }
+
+  async function handleAddPasskey() {
+    setSecError(null);
+    const res = await authClient.passkey.addPasskey({ name: passkeyName });
+    if (res?.error) {
+      setSecError(res.error.message ?? 'Falha ao registrar passkey');
+      return;
+    }
+    await passkeysQuery.refetch();
+  }
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <GlassCard className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-base font-semibold">
+            <Shield className="h-4 w-4 text-[#FF6A1A]" />
+            Autenticação 2FA (TOTP)
+          </div>
+          <StatusPill tone={me?.user.twoFactorEnabled ? 'success' : 'warning'}>
+            {me?.user.twoFactorEnabled ? 'Ativo' : 'Desativado'}
+          </StatusPill>
+        </div>
+
+        {me?.user.twoFactorEnabled ? (
+          <form onSubmit={handleDisable2FA} className="space-y-3">
+            <p className="text-xs text-[var(--stater-text-secondary)]">
+              2FA está ativo na sua conta. Para desativar, informe sua senha atual.
+            </p>
+            <GlassInput
+              label="Senha atual"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <GlassButton type="submit" variant="danger">
+              Desativar 2FA
+            </GlassButton>
+          </form>
+        ) : totpUri ? (
+          <form onSubmit={handleConfirm2FA} className="space-y-3">
+            <p className="text-xs text-[var(--stater-text-secondary)]">
+              Escaneie o QR code no seu autenticador (1Password, Apple Senhas, Google Authenticator) e digite o código gerado:
+            </p>
+            {qrDataUrl ? (
+              <img
+                src={qrDataUrl}
+                alt="QR Code 2FA"
+                className="h-44 w-44 rounded-2xl bg-white p-2"
+              />
+            ) : null}
+            {backupCodes.length > 0 ? (
+              <div className="rounded-2xl border border-white/10 bg-black/30 p-3">
+                <div className="text-xs font-medium text-[#FF8E52]">Códigos de recuperação:</div>
+                <div className="mt-1 grid grid-cols-2 gap-1 font-mono text-xs text-white/80">
+                  {backupCodes.map((code) => (
+                    <span key={code}>{code}</span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            <GlassInput
+              label="Código de 6 dígitos"
+              value={verifyCode}
+              onChange={(e) => setVerifyCode(e.target.value)}
+              maxLength={6}
+              required
+            />
+            <GlassButton type="submit" variant="primary">
+              Confirmar e ativar 2FA
+            </GlassButton>
+          </form>
+        ) : (
+          <form onSubmit={handleStart2FA} className="space-y-3">
+            <p className="text-xs text-[var(--stater-text-secondary)]">
+              Proteja seus dados financeiros exigindo um código temporário ao entrar.
+            </p>
+            <GlassInput
+              label="Sua senha"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <GlassButton type="submit" variant="primary">
+              Gerar QR Code 2FA
+            </GlassButton>
+          </form>
+        )}
+
+        {secError ? <p className="text-xs text-[#FF5468]">{secError}</p> : null}
+      </GlassCard>
+
+      <div className="space-y-4">
+        <GlassCard className="space-y-3">
+          <div className="flex items-center gap-2 text-base font-semibold">
+            <KeyRound className="h-4 w-4 text-[#FF6A1A]" />
+            Passkeys (Face ID / Touch ID / Windows Hello)
+          </div>
+          <div className="flex gap-2">
+            <GlassInput
+              placeholder="Nome do dispositivo"
+              value={passkeyName}
+              onChange={(e) => setPasskeyName(e.target.value)}
+              className="flex-1"
+            />
+            <GlassButton type="button" variant="primary" onClick={handleAddPasskey}>
+              <Plus className="h-4 w-4" />
+              Adicionar
+            </GlassButton>
+          </div>
+          <div className="space-y-2">
+            {(passkeysQuery.data ?? []).map((pk) => (
+              <div
+                key={pk.id}
+                className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm"
+              >
+                <span>{pk.name ?? 'Passkey'}</span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await authClient.passkey.deletePasskey({ id: pk.id });
+                    await passkeysQuery.refetch();
+                  }}
+                  className="cursor-pointer text-xs text-[#FF8A98] hover:underline"
+                >
+                  Remover
+                </button>
+              </div>
+            ))}
+          </div>
+        </GlassCard>
+
+        <GlassCard className="space-y-3">
+          <div className="flex items-center gap-2 text-base font-semibold">
+            <Smartphone className="h-4 w-4 text-[#FF6A1A]" />
+            Sessões ativas
+          </div>
+          <div className="space-y-2">
+            {(sessionsQuery.data ?? []).map((sess) => (
+              <div
+                key={sess.id}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs"
+              >
+                <div className="min-w-0">
+                  <div className="truncate font-medium text-white">
+                    {sess.userAgent ?? 'Sessão desconhecida'}
+                  </div>
+                  <div className="text-[var(--stater-text-muted)]">
+                    IP: {sess.ipAddress ?? 'local'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await authClient.revokeSession({ token: sess.token });
+                    await sessionsQuery.refetch();
+                  }}
+                  className="shrink-0 cursor-pointer text-[#FF8A98] hover:underline"
+                >
+                  Encerrar
+                </button>
+              </div>
+            ))}
+          </div>
+        </GlassCard>
+      </div>
+    </div>
+  );
+}
+
+function SpacesTab() {
+  const { spaces, activeSpace, switchSpace, createSpace } = useSpaces();
+  const [name, setName] = useState('');
+  const [kind, setKind] = useState<SpaceKind>('work');
+  const [currency, setCurrency] = useState<Currency>('BRL');
+  const [accentColor, setAccentColor] = useState<string>(spaceAccentPresets[1].hex);
+  const [cnpj, setCnpj] = useState('');
+
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault();
+    await createSpace({
+      name,
+      kind,
+      baseCurrency: currency,
+      accentColor,
+      cnpj: kind === 'business' ? cnpj : undefined,
+    });
+    setName('');
+    setCnpj('');
+  }
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <GlassCard className="space-y-3">
+        <h2 className="text-base font-semibold">Seus espaços (perfis)</h2>
+        <div className="space-y-2">
+          {spaces.map((space) => (
+            <div
+              key={space.id}
+              className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] p-3"
+            >
+              <div className="flex items-center gap-3">
+                <span
+                  className="h-4 w-4 rounded-full"
+                  style={{ backgroundColor: space.accentColor }}
+                />
+                <div>
+                  <div className="text-sm font-medium">{space.name}</div>
+                  <div className="text-xs text-[var(--stater-text-muted)]">
+                    {space.kind} · {space.baseCurrency} · papel: {space.role}
+                  </div>
+                </div>
+              </div>
+              {space.id === activeSpace?.id ? (
+                <StatusPill tone="success">Ativo</StatusPill>
+              ) : (
+                <GlassButton type="button" onClick={() => switchSpace(space.id)}>
+                  Ativar
+                </GlassButton>
+              )}
+            </div>
+          ))}
+        </div>
+      </GlassCard>
+
+      <GlassCard>
+        <h2 className="text-base font-semibold">Novo espaço</h2>
+        <form onSubmit={handleCreate} className="mt-4 space-y-3">
+          <GlassInput
+            label="Nome"
+            placeholder="Ex.: Trabalho ou Empresa"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <select
+              value={kind}
+              onChange={(e) => setKind(e.target.value as SpaceKind)}
+              className="rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+            >
+              <option value="personal">Pessoal</option>
+              <option value="work">Trabalho</option>
+              <option value="business">Empresa (PJ)</option>
+            </select>
+            <select
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value as Currency)}
+              className="rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+            >
+              <option value="BRL">BRL</option>
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+            </select>
+          </div>
+          {kind === 'business' ? (
+            <GlassInput
+              label="CNPJ (opcional)"
+              value={cnpj}
+              onChange={(e) => setCnpj(e.target.value)}
+            />
+          ) : null}
+          <div className="flex gap-2">
+            {spaceAccentPresets.map((p) => (
+              <button
+                key={p.hex}
+                type="button"
+                onClick={() => setAccentColor(p.hex)}
+                className={`h-7 w-7 cursor-pointer rounded-full border-2 ${
+                  accentColor === p.hex ? 'border-white' : 'border-transparent'
+                }`}
+                style={{ backgroundColor: p.hex }}
+              />
+            ))}
+          </div>
+          <GlassButton type="submit" variant="primary">
+            <Plus className="h-4 w-4" />
+            Criar espaço
+          </GlassButton>
+        </form>
+      </GlassCard>
+    </div>
+  );
+}
+
+function InvitesTab() {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const invitesQuery = useQuery(trpc.invites.list.queryOptions());
+
+  const createInvite = useMutation(
+    trpc.invites.create.mutationOptions({
+      onSuccess: () => {
+        void queryClient.invalidateQueries({ queryKey: trpc.invites.list.queryKey() });
+      },
+    }),
+  );
+
+  const revokeInvite = useMutation(
+    trpc.invites.revoke.mutationOptions({
+      onSuccess: () => {
+        void queryClient.invalidateQueries({ queryKey: trpc.invites.list.queryKey() });
+      },
+    }),
+  );
+
+  const [email, setEmail] = useState('');
+  const [maxUses, setMaxUses] = useState(1);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault();
+    await createInvite.mutateAsync({
+      email: email || undefined,
+      maxUses,
+      expiresInDays: 7,
+    });
+    setEmail('');
+  }
+
+  async function handleCopy(id: string, url: string) {
+    await navigator.clipboard.writeText(url);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  }
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <GlassCard>
+        <div className="flex items-center gap-2 text-base font-semibold">
+          <UserPlus className="h-4 w-4 text-[#FF6A1A]" />
+          Gerar link de convite
+        </div>
+        <p className="mt-1 text-xs text-[var(--stater-text-secondary)]">
+          Quando o modo privado (`INVITE_ONLY=true`) estiver ligado, apenas quem tiver um link válido consegue criar conta.
+        </p>
+        <form onSubmit={handleCreate} className="mt-4 space-y-3">
+          <GlassInput
+            label="Restringir a um e-mail (opcional)"
+            type="email"
+            placeholder="amigo@dominio.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <GlassInput
+            label="Quantidade máxima de usos"
+            type="number"
+            min={1}
+            max={50}
+            value={maxUses}
+            onChange={(e) => setMaxUses(Number(e.target.value) || 1)}
+          />
+          <GlassButton type="submit" variant="primary" disabled={createInvite.isPending}>
+            {createInvite.isPending ? 'Gerando...' : 'Criar link de convite'}
+          </GlassButton>
+        </form>
+      </GlassCard>
+
+      <GlassCard className="space-y-3">
+        <h2 className="text-base font-semibold">Convites criados</h2>
+        <div className="space-y-2">
+          {(invitesQuery.data ?? []).map((inv) => (
+            <div
+              key={inv.id}
+              className="flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs"
+            >
+              <div className="min-w-0">
+                <div className="font-mono font-semibold text-white">{inv.code}</div>
+                <div className="text-[var(--stater-text-muted)]">
+                  Usos: {inv.usedCount}/{inv.maxUses}
+                  {inv.email ? ` · ${inv.email}` : ''}
+                  {inv.revokedAt ? ' · revogado' : ''}
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {!inv.revokedAt ? (
+                  <>
+                    <GlassButton
+                      type="button"
+                      onClick={() => handleCopy(inv.id, inv.inviteUrl)}
+                    >
+                      {copiedId === inv.id ? (
+                        <Check className="h-3.5 w-3.5 text-[#2BD97C]" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </GlassButton>
+                    <GlassButton
+                      type="button"
+                      variant="danger"
+                      onClick={() => revokeInvite.mutate({ id: inv.id })}
+                    >
+                      Revogar
+                    </GlassButton>
+                  </>
+                ) : null}
+              </div>
+            </div>
+          ))}
+        </div>
+      </GlassCard>
+    </div>
+  );
+}
+
+function ConnectionsTab() {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const configQuery = useQuery(trpc.pluggy.getConfig.queryOptions());
+
+  const saveCreds = useMutation(
+    trpc.pluggy.saveCredentials.mutationOptions({
+      onSuccess: () => void queryClient.invalidateQueries(),
+    }),
+  );
+  const createConnectToken = useMutation(trpc.pluggy.createConnectToken.mutationOptions());
+  const attachItem = useMutation(
+    trpc.pluggy.attachItem.mutationOptions({
+      onSuccess: () => void queryClient.invalidateQueries(),
+    }),
+  );
+  const syncConn = useMutation(
+    trpc.pluggy.syncConnection.mutationOptions({
+      onSuccess: () => void queryClient.invalidateQueries(),
+    }),
+  );
+  const disconnectConn = useMutation(
+    trpc.pluggy.disconnect.mutationOptions({
+      onSuccess: () => void queryClient.invalidateQueries(),
+    }),
+  );
+
+  const [clientId, setClientId] = useState('');
+  const [clientSecret, setClientSecret] = useState('');
+  const [validateOnline, setValidateOnline] = useState(true);
+  const [itemIdInput, setItemIdInput] = useState('');
+  const [instNameInput, setInstNameInput] = useState('');
+  const [connectTokenResult, setConnectTokenResult] = useState<string | null>(null);
+  const [copiedWebhook, setCopiedWebhook] = useState(false);
+  const [connError, setConnError] = useState<string | null>(null);
+
+  async function handleSaveCreds(e: React.FormEvent) {
+    e.preventDefault();
+    setConnError(null);
+    try {
+      await saveCreds.mutateAsync({
+        clientId,
+        clientSecret,
+        testConnection: validateOnline,
+      });
+      setClientSecret('');
+    } catch (err) {
+      setConnError(err instanceof Error ? err.message : 'Falha ao salvar credenciais');
+    }
+  }
+
+  async function handleGenerateToken() {
+    setConnError(null);
+    try {
+      const res = await createConnectToken.mutateAsync();
+      setConnectTokenResult(res.accessToken);
+    } catch (err) {
+      setConnError(err instanceof Error ? err.message : 'Erro ao gerar Connect Token');
+    }
+  }
+
+  async function handleAttachItem(e: React.FormEvent) {
+    e.preventDefault();
+    setConnError(null);
+    try {
+      await attachItem.mutateAsync({
+        itemId: itemIdInput,
+        institutionName: instNameInput || undefined,
+      });
+      setItemIdInput('');
+      setInstNameInput('');
+    } catch (err) {
+      setConnError(err instanceof Error ? err.message : 'Erro ao vincular conexão Pluggy');
+    }
+  }
+
+  const cfg = configQuery.data;
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <GlassCard className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-base font-semibold">
+            <Link2 className="h-4 w-4 text-[#FF6A1A]" />
+            Credenciais pessoais da Pluggy
+          </div>
+          <StatusPill tone={cfg?.configured ? 'success' : 'warning'}>
+            {cfg?.configured ? 'Configurado' : 'Pendente'}
+          </StatusPill>
+        </div>
+
+        <p className="text-xs leading-relaxed text-[var(--stater-text-secondary)]">
+          No plano gratuito de uso pessoal da Pluggy, cada pessoa usa seu próprio{' '}
+          <code className="text-white">clientId</code> e <code className="text-white">clientSecret</code>.
+          Suas chaves são criptografadas com AES-256-GCM antes de ir para o banco.
+        </p>
+
+        <form onSubmit={handleSaveCreds} className="space-y-3">
+          <GlassInput
+            label="Pluggy Client ID"
+            placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+            value={clientId}
+            onChange={(e) => setClientId(e.target.value)}
+            required
+          />
+          <GlassInput
+            label="Pluggy Client Secret"
+            type="password"
+            placeholder="••••••••••••"
+            value={clientSecret}
+            onChange={(e) => setClientSecret(e.target.value)}
+            required
+          />
+          <label className="flex items-center gap-2 text-xs text-[var(--stater-text-secondary)]">
+            <input
+              type="checkbox"
+              checked={validateOnline}
+              onChange={(e) => setValidateOnline(e.target.checked)}
+            />
+            Validar autenticação na API da Pluggy ao salvar
+          </label>
+          <GlassButton type="submit" variant="primary" disabled={saveCreds.isPending}>
+            {saveCreds.isPending ? 'Salvando...' : 'Salvar credenciais criptografadas'}
+          </GlassButton>
+        </form>
+
+        {cfg?.webhookUrl ? (
+          <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs">
+            <div className="font-medium text-white">URL de Webhook (cole no painel da Pluggy):</div>
+            <div className="mt-1 flex items-center justify-between gap-2">
+              <code className="truncate text-[11px] text-[var(--stater-text-secondary)]">
+                {cfg.webhookUrl}
+              </code>
+              <GlassButton
+                type="button"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(cfg.webhookUrl!);
+                  setCopiedWebhook(true);
+                  setTimeout(() => setCopiedWebhook(false), 2000);
+                }}
+              >
+                {copiedWebhook ? <Check className="h-3.5 w-3.5 text-[#2BD97C]" /> : <Copy className="h-3.5 w-3.5" />}
+              </GlassButton>
+            </div>
+          </div>
+        ) : null}
+
+        {connError ? <p className="text-xs text-[#FF5468]">{connError}</p> : null}
+      </GlassCard>
+
+      <GlassCard className="space-y-4">
+        <h2 className="text-base font-semibold">Bancos conectados neste espaço</h2>
+
+        {cfg?.configured ? (
+          <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-[var(--stater-text-secondary)]">
+                Gere um Connect Token para abrir o Pluggy Connect ou vincule um Item ID:
+              </span>
+              <GlassButton type="button" onClick={handleGenerateToken}>
+                Gerar Connect Token
+              </GlassButton>
+            </div>
+
+            {connectTokenResult ? (
+              <div className="rounded-xl bg-black/40 p-2 font-mono text-[11px] text-[#2BD97C] break-all">
+                Token gerado: {connectTokenResult}
+              </div>
+            ) : null}
+
+            <form onSubmit={handleAttachItem} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+              <input
+                placeholder="Pluggy Item ID"
+                value={itemIdInput}
+                onChange={(e) => setItemIdInput(e.target.value)}
+                className="rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs text-white"
+                required
+              />
+              <input
+                placeholder="Nome do banco (opcional)"
+                value={instNameInput}
+                onChange={(e) => setInstNameInput(e.target.value)}
+                className="rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs text-white"
+              />
+              <GlassButton type="submit" variant="primary" disabled={attachItem.isPending}>
+                Vincular
+              </GlassButton>
+            </form>
+          </div>
+        ) : null}
+
+        <div className="space-y-2">
+          {(cfg?.connections ?? []).length === 0 ? (
+            <p className="text-xs text-[var(--stater-text-muted)]">
+              Nenhuma instituição conectada neste espaço ainda.
+            </p>
+          ) : (
+            (cfg?.connections ?? []).map((conn) => (
+              <div
+                key={conn.id}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs"
+              >
+                <div className="min-w-0">
+                  <div className="font-semibold text-white">{conn.institutionName}</div>
+                  <div className="text-[var(--stater-text-muted)]">
+                    Status: {conn.status} · Item: {conn.externalItemId.slice(0, 12)}...
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <GlassButton
+                    type="button"
+                    onClick={() => syncConn.mutate({ connectionId: conn.id, force: true })}
+                    disabled={syncConn.isPending}
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  </GlassButton>
+                  <GlassButton
+                    type="button"
+                    variant="danger"
+                    onClick={() => disconnectConn.mutate({ connectionId: conn.id })}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </GlassButton>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </GlassCard>
+    </div>
+  );
+}

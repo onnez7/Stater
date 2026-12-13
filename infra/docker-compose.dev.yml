@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: stater-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-stater}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stater_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-stater}
+    ports:
+      - '5432:5432'
+    volumes:
+      - stater_pg_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-stater} -d ${POSTGRES_DB:-stater}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: stater-redis-dev
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - stater_redis_dev:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rustfs:
+    image: rustfs/rustfs:latest
+    container_name: stater-rustfs-dev
+    restart: unless-stopped
+    command: ['/data']
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-stateradmin}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:-stater_s3_dev_123}
+      RUSTFS_ADDRESS: ':9000'
+      RUSTFS_CONSOLE_ADDRESS: ':9001'
+      RUSTFS_CONSOLE_ENABLE: 'true'
+      RUSTFS_OBS_LOGGER_LEVEL: error
+    ports:
+      - '9000:9000'
+      - '9001:9001'
+    volumes:
+      - stater_s3_dev:/data
+
+volumes:
+  stater_pg_dev:
+  stater_redis_dev:
+  stater_s3_dev:

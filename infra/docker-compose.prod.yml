@@ -1,0 +1,154 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: stater-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=3GB
+      - -c
+      - work_mem=32MB
+      - -c
+      - maintenance_work_mem=256MB
+    volumes:
+      - ${SSD_DATA_PATH:-/srv/ssd/stater}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - stater_internal
+
+  redis:
+    image: redis:7-alpine
+    container_name: stater-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - ${SSD_DATA_PATH:-/srv/ssd/stater}/redis:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - stater_internal
+
+  rustfs:
+    image: rustfs/rustfs:latest
+    container_name: stater-rustfs
+    restart: unless-stopped
+    command: ['/data']
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY}
+      RUSTFS_ADDRESS: ':9000'
+      RUSTFS_CONSOLE_ADDRESS: ':9001'
+      RUSTFS_CONSOLE_ENABLE: 'true'
+      RUSTFS_OBS_LOGGER_LEVEL: error
+    volumes:
+      - ${HDD_POOL_PATH:-/tank/stater}/s3:/data
+    networks:
+      - stater_internal
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    container_name: stater-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL}
+      APP_URL: ${APP_URL}
+      TRUSTED_ORIGINS: ${TRUSTED_ORIGINS}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY}
+      INVITE_ONLY: ${INVITE_ONLY:-true}
+      REQUIRE_EMAIL_VERIFICATION: ${REQUIRE_EMAIL_VERIFICATION:-false}
+      PASSKEY_RP_ID: ${PASSKEY_RP_ID}
+      PASSKEY_RP_NAME: ${PASSKEY_RP_NAME:-Stater}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      APPLE_CLIENT_ID: ${APPLE_CLIENT_ID:-}
+      APPLE_CLIENT_SECRET: ${APPLE_CLIENT_SECRET:-}
+    networks:
+      - stater_internal
+
+  worker:
+    build:
+      context: ..
+      dockerfile: apps/worker/Dockerfile
+    container_name: stater-worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY}
+    networks:
+      - stater_internal
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL}
+    container_name: stater-web
+    restart: unless-stopped
+    networks:
+      - stater_internal
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: stater-ollama
+    profiles: ['ai']
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: 15m
+    volumes:
+      - ${SSD_DATA_PATH:-/srv/ssd/stater}/ollama:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    networks:
+      - stater_internal
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: stater-cloudflared
+    profiles: ['tunnel']
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    networks:
+      - stater_internal
+
+networks:
+  stater_internal:
+    driver: bridge

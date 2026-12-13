@@ -1,0 +1,176 @@
+import { calculateNetWorthSummary, convertMoneyMinor } from '@stater/core';
+import { balanceSnapshot, category, financialAccount as account, transaction } from '@stater/db';
+import type { AccountClassification, AccountType, Currency, TransactionKind } from '@stater/validators';
+import { and, asc, desc, eq, gte, isNull, lte } from 'drizzle-orm';
+import {
+  getLatestRatesToBrl,
+  getSpaceBaseCurrency,
+  todayIsoDate,
+} from '../../lib/finance-helpers';
+import { createTRPCRouter, spaceProcedure } from '../init';
+
+export const overviewRouter = createTRPCRouter({
+  summary: spaceProcedure.query(async ({ ctx }) => {
+    const spaceCurrency = await getSpaceBaseCurrency(ctx.db, ctx.spaceId);
+    const { rates, lastUpdated: fxLastUpdated } = await getLatestRatesToBrl(ctx.db);
+
+    const accounts = await ctx.db
+      .select()
+      .from(account)
+      .where(
+        and(
+          eq(account.spaceId, ctx.spaceId),
+          isNull(account.deletedAt),
+          isNull(account.archivedAt),
+        ),
+      );
+
+    const netWorth = calculateNetWorthSummary(
+      accounts.map((a) => ({
+        id: a.id,
+        type: a.type as AccountType,
+        classification: a.classification as AccountClassification,
+        currency: a.currency as Currency,
+        balanceMinor: a.balanceMinor,
+        includeInNetWorth: a.includeInNetWorth,
+      })),
+      spaceCurrency,
+      rates,
+    );
+
+    const today = todayIsoDate();
+    const monthStart = `${today.slice(0, 7)}-01`;
+    const monthEnd = `${today.slice(0, 7)}-31`;
+
+    const [monthTxs, recentTxs, spaceCategories, snapshots] = await Promise.all([
+      ctx.db
+        .select()
+        .from(transaction)
+        .where(
+          and(
+            eq(transaction.spaceId, ctx.spaceId),
+            isNull(transaction.deletedAt),
+            gte(transaction.date, monthStart),
+            lte(transaction.date, monthEnd),
+          ),
+        ),
+      ctx.db
+        .select()
+        .from(transaction)
+        .where(and(eq(transaction.spaceId, ctx.spaceId), isNull(transaction.deletedAt)))
+        .orderBy(desc(transaction.date), desc(transaction.createdAt))
+        .limit(8),
+      ctx.db
+        .select()
+        .from(category)
+        .where(and(eq(category.spaceId, ctx.spaceId), isNull(category.deletedAt))),
+      ctx.db
+        .select()
+        .from(balanceSnapshot)
+        .where(eq(balanceSnapshot.spaceId, ctx.spaceId))
+        .orderBy(asc(balanceSnapshot.date)),
+    ]);
+
+    const categoryMap = new Map(spaceCategories.map((c) => [c.id, c]));
+    const accountMap = new Map(accounts.map((a) => [a.id, a]));
+
+    let monthlyIncomeMinor = 0n;
+    let monthlyExpenseMinor = 0n;
+    const spendingByCat = new Map<
+      string,
+      { categoryId: string | null; name: string; color: string; amountMinor: bigint }
+    >();
+
+    for (const tx of monthTxs) {
+      if (tx.kind === 'transfer') continue;
+      const converted = convertMoneyMinor(
+        tx.amountMinor,
+        tx.currency as Currency,
+        spaceCurrency,
+        rates,
+      );
+
+      if (tx.kind === 'income' || converted > 0n) {
+        monthlyIncomeMinor += converted > 0n ? converted : -converted;
+      } else {
+        const absExpense = converted < 0n ? -converted : converted;
+        monthlyExpenseMinor += absExpense;
+        const cat = tx.categoryId ? categoryMap.get(tx.categoryId) : undefined;
+        const key = cat?.id ?? '__uncategorized__';
+        const existing = spendingByCat.get(key) ?? {
+          categoryId: cat?.id ?? null,
+          name: cat?.name ?? 'Sem categoria',
+          color: cat?.color ?? '#6D7078',
+          amountMinor: 0n,
+        };
+        existing.amountMinor += absExpense;
+        spendingByCat.set(key, existing);
+      }
+    }
+
+    // Construcao da serie historica de patrimonio (ultimos 30 dias com snapshots + hoje)
+    const includedAccountIds = new Set(
+      accounts.filter((a) => a.includeInNetWorth).map((a) => a.id),
+    );
+    const snapshotDates = Array.from(
+      new Set([...snapshots.map((s) => s.date), today]),
+    )
+      .sort()
+      .slice(-30);
+
+    const latestPerAccount = new Map<string, { balanceMinor: bigint; currency: Currency }>();
+    let snapIdx = 0;
+    const netWorthHistory: Array<{ date: string; netWorthMinor: bigint }> = [];
+
+    for (const d of snapshotDates) {
+      while (snapIdx < snapshots.length && snapshots[snapIdx]!.date <= d) {
+        const s = snapshots[snapIdx]!;
+        if (includedAccountIds.has(s.accountId)) {
+          latestPerAccount.set(s.accountId, {
+            balanceMinor: s.balanceMinor,
+            currency: s.currency as Currency,
+          });
+        }
+        snapIdx += 1;
+      }
+
+      if (d === today) {
+        netWorthHistory.push({ date: d, netWorthMinor: netWorth.netWorthMinor });
+      } else {
+        let daySum = 0n;
+        for (const val of latestPerAccount.values()) {
+          daySum += convertMoneyMinor(val.balanceMinor, val.currency, spaceCurrency, rates);
+        }
+        netWorthHistory.push({ date: d, netWorthMinor: daySum });
+      }
+    }
+
+    return {
+      spaceCurrency,
+      fxLastUpdated,
+      netWorthMinor: netWorth.netWorthMinor,
+      totalAssetsMinor: netWorth.totalAssetsMinor,
+      totalLiabilitiesMinor: netWorth.totalLiabilitiesMinor,
+      monthlyIncomeMinor,
+      monthlyExpenseMinor,
+      monthlyNetMinor: monthlyIncomeMinor - monthlyExpenseMinor,
+      accountsCount: accounts.length,
+      transactionsThisMonthCount: monthTxs.length,
+      spendingByCategory: Array.from(spendingByCat.values())
+        .sort((a, b) => (a.amountMinor > b.amountMinor ? -1 : 1))
+        .slice(0, 6),
+      recentTransactions: recentTxs.map((t) => ({
+        id: t.id,
+        date: t.date,
+        description: t.description,
+        amountMinor: t.amountMinor,
+        currency: t.currency as Currency,
+        kind: t.kind as TransactionKind,
+        accountName: accountMap.get(t.accountId)?.name ?? 'Conta',
+        categoryName: t.categoryId ? categoryMap.get(t.categoryId)?.name ?? null : null,
+        categoryColor: t.categoryId ? categoryMap.get(t.categoryId)?.color ?? null : null,
+      })),
+      netWorthHistory,
+    };
+  }),
+});

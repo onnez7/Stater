@@ -1,0 +1,66 @@
+:root {
+  --stater-canvas: #0b0b0c;
+  --stater-canvas-elevated: #121215;
+  --stater-warm-glow: rgba(255, 106, 26, 0.14);
+  --stater-glass-bg: rgba(255, 255, 255, 0.06);
+  --stater-glass-bg-hover: rgba(255, 255, 255, 0.09);
+  --stater-glass-border: rgba(255, 255, 255, 0.08);
+  --stater-glass-border-strong: rgba(255, 255, 255, 0.16);
+  --stater-accent: #ff6a1a;
+  --stater-text-primary: #f7f7f8;
+  --stater-text-secondary: #a9abb3;
+  --stater-text-muted: #6d7078;
+}
+
+:root[data-theme='light'] {
+  --stater-canvas: #f5f4f1;
+  --stater-canvas-elevated: #ffffff;
+  --stater-warm-glow: rgba(255, 106, 26, 0.09);
+  --stater-glass-bg: rgba(255, 255, 255, 0.72);
+  --stater-glass-bg-hover: rgba(255, 255, 255, 0.88);
+  --stater-glass-border: rgba(18, 18, 21, 0.08);
+  --stater-glass-border-strong: rgba(18, 18, 21, 0.14);
+  --stater-accent: #ff6a1a;
+  --stater-text-primary: #111114;
+  --stater-text-secondary: #555862;
+  --stater-text-muted: #8b8f9a;
+}
+
+.canvas-warm-glow {
+  background-color: var(--stater-canvas);
+  background-image:
+    radial-gradient(62% 38% at 50% -6%, var(--stater-warm-glow) 0%, transparent 72%),
+    radial-gradient(38% 28% at 88% 8%, rgba(255, 106, 26, 0.07) 0%, transparent 70%);
+}
+
+.glass-card {
+  background: var(--stater-glass-bg);
+  border: 1px solid var(--stater-glass-border);
+  backdrop-filter: blur(32px) saturate(140%);
+  -webkit-backdrop-filter: blur(32px) saturate(140%);
+  border-radius: 24px;
+}
+
+.glass-card-lg {
+  background: var(--stater-glass-bg);
+  border: 1px solid var(--stater-glass-border);
+  backdrop-filter: blur(36px) saturate(145%);
+  -webkit-backdrop-filter: blur(36px) saturate(145%);
+  border-radius: 28px;
+}
+
+.glass-pill {
+  background: var(--stater-glass-bg);
+  border: 1px solid var(--stater-glass-border);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  border-radius: 9999px;
+}
+
+.brand-plus-lighter {
+  mix-blend-mode: plus-lighter;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
