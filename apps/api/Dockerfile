@@ -1,6 +1,8 @@
+# syntax=docker/dockerfile:1
 FROM node:22-alpine AS base
 RUN corepack enable && corepack prepare pnpm@10.12.1 --activate
 WORKDIR /app
+ENV PNPM_STORE_DIR=/pnpm/store
 
 FROM base AS deps
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml .npmrc ./
@@ -10,7 +12,8 @@ COPY packages/core/package.json ./packages/core/package.json
 COPY packages/db/package.json ./packages/db/package.json
 COPY packages/integrations/package.json ./packages/integrations/package.json
 COPY packages/validators/package.json ./packages/validators/package.json
-RUN pnpm install --filter @stater/api... --frozen-lockfile=false
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm install --filter @stater/api... --frozen-lockfile=false
 
 FROM deps AS build
 COPY tsconfig.base.json ./

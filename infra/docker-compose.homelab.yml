@@ -52,7 +52,7 @@ services:
   api:
     build:
       context: ..
-      dockerfile: apps/api/Dockerfile
+      dockerfile: infra/Dockerfile.api.prebuilt
     container_name: stater-api
     restart: unless-stopped
     depends_on:
@@ -84,7 +84,7 @@ services:
   worker:
     build:
       context: ..
-      dockerfile: apps/worker/Dockerfile
+      dockerfile: infra/Dockerfile.worker.prebuilt
     container_name: stater-worker
     restart: unless-stopped
     depends_on:
@@ -103,9 +103,7 @@ services:
   web:
     build:
       context: ..
-      dockerfile: apps/web/Dockerfile
-      args:
-        VITE_API_URL: ${VITE_API_URL:-}
+      dockerfile: infra/Dockerfile.web.prebuilt
     container_name: stater-web
     restart: unless-stopped
     depends_on:

@@ -1,0 +1,9 @@
+FROM stater-runtime-base:latest
+WORKDIR /app
+ENV NODE_ENV=production
+COPY tsconfig.base.json ./tsconfig.base.json
+COPY packages/db ./packages/db
+COPY apps/api/dist ./apps/api/dist
+COPY apps/api/package.json ./apps/api/package.json
+EXPOSE 3001
+CMD ["node", "apps/api/dist/server.js"]

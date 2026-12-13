@@ -1,0 +1,14 @@
+.git
+.github
+node_modules
+**/node_modules
+.turbo
+apps/mobile
+.env
+**/.env
+**/.env.*
+!infra/.env.example
+!.env.example
+*.log
+coverage
+.DS_Store
