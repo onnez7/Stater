@@ -12,6 +12,7 @@ COPY apps/api/src ./apps/api/src
 COPY packages/api-client ./packages/api-client
 COPY packages/core ./packages/core
 COPY packages/db ./packages/db
+COPY packages/integrations ./packages/integrations
 COPY packages/shared-hooks ./packages/shared-hooks
 COPY packages/ui-tokens ./packages/ui-tokens
 COPY packages/validators ./packages/validators
