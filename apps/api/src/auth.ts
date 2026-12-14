@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { DEFAULT_SPACES_PRESETS, slugifySpaceName } from '@stater/core';
 import { auditLog, member, organization, spaceSettings, userPreferences } from '@stater/db';
+import {
+  ResendClient,
+  buildResetPasswordEmailHtml,
+  buildVerificationEmailHtml,
+} from '@stater/integrations';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { organization as organizationPlugin, twoFactor } from 'better-auth/plugins';
@@ -40,6 +45,24 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: env.REQUIRE_EMAIL_VERIFICATION,
+    async sendResetPassword({ user, url }) {
+      const resend = new ResendClient(env.RESEND_API_KEY, env.EMAIL_FROM, env.RESEND_API_URL);
+      await resend.sendEmail({
+        to: user.email,
+        subject: 'Redefinição de senha · Stater',
+        html: buildResetPasswordEmailHtml({ name: user.name, url }),
+      });
+    },
+  },
+  emailVerification: {
+    async sendVerificationEmail({ user, url }) {
+      const resend = new ResendClient(env.RESEND_API_KEY, env.EMAIL_FROM, env.RESEND_API_URL);
+      await resend.sendEmail({
+        to: user.email,
+        subject: 'Confirme seu e-mail · Stater',
+        html: buildVerificationEmailHtml({ name: user.name, url }),
+      });
+    },
   },
   user: {
     deleteUser: {
@@ -74,7 +97,7 @@ export const auth = betterAuth({
               .insert(userPreferences)
               .values({
                 userId: createdUser.id,
-                theme: 'dark',
+                theme: 'orange',
                 locale: 'pt-BR',
                 privacyMode: false,
                 baseCurrency: defaultSpace.baseCurrency,

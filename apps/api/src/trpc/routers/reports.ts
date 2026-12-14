@@ -8,6 +8,7 @@ import {
   computeScenarioProjection,
   computeSpendingHeatmap,
   computeTreemapBreakdown,
+  computeYearInReview,
   convertMoneyMinor,
   normalizeSubscriptionMonthlyMinor,
 } from '@stater/core';
@@ -618,5 +619,111 @@ export const reportsRouter = createTRPCRouter({
         transactionsCount: exportTxs.length,
         csvContent,
       };
+    }),
+
+  yearInReview: spaceProcedure
+    .input(z.object({ year: z.number().int().min(2020).max(2040).optional() }).optional())
+    .query(async ({ ctx, input }) => {
+      const today = todayIsoDate();
+      const year = input?.year ?? Number(today.slice(0, 4));
+      const dateFrom = `${year}-01-01`;
+      const dateTo = `${year}-12-31`;
+
+      const spaceCurrency = await getSpaceBaseCurrency(ctx.db, ctx.spaceId);
+      const { rates } = await getLatestRatesToBrl(ctx.db);
+
+      const [accs, cats, txs, subs] = await Promise.all([
+        ctx.db
+          .select()
+          .from(financialAccount)
+          .where(
+            and(
+              eq(financialAccount.spaceId, ctx.spaceId),
+              isNull(financialAccount.deletedAt),
+              isNull(financialAccount.archivedAt),
+            ),
+          ),
+        ctx.db
+          .select()
+          .from(category)
+          .where(and(eq(category.spaceId, ctx.spaceId), isNull(category.deletedAt))),
+        ctx.db
+          .select()
+          .from(transaction)
+          .where(
+            and(
+              eq(transaction.spaceId, ctx.spaceId),
+              isNull(transaction.deletedAt),
+              gte(transaction.date, dateFrom),
+              lte(transaction.date, dateTo),
+            ),
+          )
+          .orderBy(asc(transaction.date)),
+        ctx.db
+          .select()
+          .from(subscription)
+          .where(
+            and(
+              eq(subscription.spaceId, ctx.spaceId),
+              isNull(subscription.deletedAt),
+              or(eq(subscription.status, 'active'), eq(subscription.status, 'trial')),
+            ),
+          ),
+      ]);
+
+      const activeAccSet = new Set(accs.map((a) => a.id));
+      const catMap = new Map(cats.map((c) => [c.id, c]));
+
+      const nw = calculateNetWorthSummary(
+        accs.map((a) => ({
+          id: a.id,
+          type: a.type as AccountType,
+          classification: a.classification as AccountClassification,
+          currency: a.currency as Currency,
+          balanceMinor: a.balanceMinor,
+          includeInNetWorth: a.includeInNetWorth,
+        })),
+        spaceCurrency,
+        rates,
+      );
+
+      let activeSubscriptionsAnnualMinor = 0n;
+      for (const s of subs) {
+        const eff = applyIofMinor(s.amountMinor, s.includeIof, s.iofRateBps);
+        const conv = convertMoneyMinor(eff, s.currency as Currency, spaceCurrency, rates);
+        activeSubscriptionsAnnualMinor +=
+          normalizeSubscriptionMonthlyMinor(conv, s.billingCycle as SubscriptionCycle) * 12n;
+      }
+
+      const mappedTxs = txs
+        .filter((tx) => activeAccSet.has(tx.accountId))
+        .map((tx) => {
+          const cat = tx.categoryId ? catMap.get(tx.categoryId) : undefined;
+          const conv = convertMoneyMinor(
+            tx.amountMinor,
+            tx.currency as Currency,
+            spaceCurrency,
+            rates,
+          );
+          return {
+            date: tx.date,
+            description: tx.description,
+            merchantName: tx.merchantName,
+            categoryName: cat?.name ?? 'Sem categoria',
+            categoryColor: cat?.iconColor ?? cat?.color ?? '#F26B21',
+            categoryIcon: cat?.icon ?? 'IconTag',
+            kind: tx.kind as 'income' | 'expense' | 'transfer',
+            amountMinor: conv,
+          };
+        });
+
+      return computeYearInReview({
+        year,
+        currency: spaceCurrency,
+        transactions: mappedTxs,
+        activeSubscriptionsAnnualMinor,
+        activeSubscriptionsCount: subs.length,
+        netWorthMinor: nw.netWorthMinor,
+      });
     }),
 });

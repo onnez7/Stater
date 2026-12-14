@@ -1,9 +1,8 @@
 import { useTRPC } from '@stater/api-client';
 import { useFormatMoney } from '@stater/shared-hooks';
-import { tokens } from '@stater/ui-tokens';
+import { IconRefresh, IconTrendingUp } from '@tabler/icons-react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { RefreshCw, TrendingUp } from 'lucide-react-native';
 import {
   Pressable,
   SafeAreaView,
@@ -13,12 +12,15 @@ import {
   View,
 } from 'react-native';
 import { GlassCard } from '@/components/glass-card';
+import { InstitutionLogo } from '@/components/institution-logo';
+import { useAppTheme } from '@/lib/theme';
 
 export function MobileInvestmentsScreen() {
   const router = useRouter();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const formatMoney = useFormatMoney();
+  const { palette } = useAppTheme();
 
   const portfolioQuery = useQuery(trpc.investments.portfolio.queryOptions());
   const connectionsQuery = useQuery(trpc.investments.listConnections.queryOptions());
@@ -31,43 +33,52 @@ export function MobileInvestmentsScreen() {
   const portfolio = portfolioQuery.data;
   const baseCurr = portfolio?.spaceCurrency ?? 'BRL';
   const positions = portfolio?.positions ?? [];
+  const investmentAccounts = portfolio?.investmentAccounts ?? [];
   const connections = connectionsQuery.data ?? [];
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: palette.surfacePage }]}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.headerRow}>
           <Pressable onPress={() => router.back()}>
-            <Text style={styles.backText}>Voltar</Text>
+            <Text style={[styles.backText, { color: palette.textAccent }]}>Voltar</Text>
           </Pressable>
           <Pressable
             onPress={() => refreshQuotes.mutate()}
             disabled={refreshQuotes.isPending}
-            style={styles.pillBtn}
+            style={[
+              styles.pillBtn,
+              { backgroundColor: palette.surfaceCard, borderColor: palette.borderDefault },
+            ]}
           >
-            <RefreshCw size={14} color="#FFF" />
-            <Text style={styles.pillBtnText}>
+            <IconRefresh size={14} color={palette.textPrimary} />
+            <Text style={[styles.pillBtnText, { color: palette.textPrimary }]}>
               {refreshQuotes.isPending ? 'Atualizando...' : 'Cotações'}
             </Text>
           </Pressable>
         </View>
 
-        <Text style={styles.title}>Investimentos & Cripto</Text>
+        <Text style={[styles.title, { color: palette.textPrimary }]}>Investimentos & Cripto</Text>
 
         <GlassCard>
-          <Text style={styles.muted}>Patrimônio investido</Text>
-          <Text style={styles.bigAmount}>
-            {formatMoney(portfolio?.totalValueMinor ?? 0n, baseCurr)}
+          <Text style={[styles.muted, { color: palette.textSecondary }]}>Patrimônio investido</Text>
+          <Text style={[styles.bigAmount, { color: palette.textPrimary }]}>
+            {formatMoney(
+              portfolio?.totalWithBrokerageCashMinor ?? portfolio?.totalValueMinor ?? 0n,
+              baseCurr,
+            )}
           </Text>
-          <View style={styles.splitRow}>
+          <View style={[styles.splitRow, { borderTopColor: palette.borderSubtle }]}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.mutedSmall}>Resultado</Text>
+              <Text style={[styles.mutedSmall, { color: palette.textMuted }]}>Resultado</Text>
               <Text
                 style={[
                   styles.subVal,
                   {
                     color:
-                      (portfolio?.unrealizedGainMinor ?? 0n) >= 0n ? '#2BD97C' : '#FF8A98',
+                      (portfolio?.unrealizedGainMinor ?? 0n) >= 0n
+                        ? palette.statusSuccess
+                        : palette.statusError,
                   },
                 ]}
               >
@@ -76,22 +87,57 @@ export function MobileInvestmentsScreen() {
               </Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.mutedSmall}>Cripto</Text>
-              <Text style={styles.subVal}>
+              <Text style={[styles.mutedSmall, { color: palette.textMuted }]}>Cripto</Text>
+              <Text style={[styles.subVal, { color: palette.textPrimary }]}>
                 {formatMoney(portfolio?.cryptoTotalMinor ?? 0n, baseCurr)}
               </Text>
             </View>
           </View>
         </GlassCard>
 
+        {investmentAccounts.length > 0 ? (
+          <GlassCard>
+            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+              Contas & Corretoras ({investmentAccounts.length})
+            </Text>
+            <View style={{ gap: 10, marginTop: 10 }}>
+              {investmentAccounts.map((acc) => (
+                <View key={acc.id} style={styles.rowBetween}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                    <InstitutionLogo
+                      name={acc.institution || acc.name}
+                      logoUrl={acc.logoUrl}
+                      color={acc.color}
+                      size={34}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.rowTitle, { color: palette.textPrimary }]} numberOfLines={1}>
+                        {acc.name}
+                      </Text>
+                      <Text style={[styles.mutedSmall, { color: palette.textMuted }]}>
+                        {acc.institution || 'Corretora'} · {acc.currency}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                    {formatMoney(acc.balanceMinor, acc.currency)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </GlassCard>
+        ) : null}
+
         {connections.length > 0 ? (
           <GlassCard>
-            <Text style={styles.sectionTitle}>Corretoras & Exterior</Text>
+            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+              Exchanges conectadas
+            </Text>
             <View style={{ gap: 8, marginTop: 8 }}>
               {connections.map((c) => (
                 <View key={c.id} style={styles.rowBetween}>
-                  <Text style={styles.rowTitle}>{c.label}</Text>
-                  <Text style={styles.mutedSmall}>
+                  <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>{c.label}</Text>
+                  <Text style={[styles.mutedSmall, { color: palette.textMuted }]}>
                     {c.readOnlyVerified ? 'Somente leitura ✓' : c.status}
                   </Text>
                 </View>
@@ -102,31 +148,35 @@ export function MobileInvestmentsScreen() {
 
         <GlassCard>
           <View style={styles.rowBetween}>
-            <Text style={styles.sectionTitle}>Carteira ({positions.length})</Text>
-            <TrendingUp size={15} color={tokens.dark.accent} />
+            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+              Carteira ({positions.length})
+            </Text>
+            <IconTrendingUp size={16} color={palette.actionPrimary} />
           </View>
           {positions.length === 0 ? (
-            <Text style={[styles.muted, { marginTop: 8 }]}>
-              Cadastre ativos ou conecte Binance / Mercado Bitcoin / Wise pelo app Web.
+            <Text style={[styles.muted, { color: palette.textSecondary, marginTop: 8 }]}>
+              Conecte BTG, C6, Avenue (Pluggy), Binance ou Mercado Bitcoin para ver seus ativos aqui.
             </Text>
           ) : (
             <View style={{ gap: 12, marginTop: 10 }}>
               {positions.map((pos) => (
                 <View key={pos.id} style={styles.rowBetween}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.rowTitle}>{pos.ticker}</Text>
-                    <Text style={styles.mutedSmall} numberOfLines={1}>
+                    <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
+                      {pos.ticker}
+                    </Text>
+                    <Text style={[styles.mutedSmall, { color: palette.textMuted }]} numberOfLines={1}>
                       {pos.name} · Qtd {pos.quantity}
                     </Text>
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={styles.rowTitle}>
+                    <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>
                       {formatMoney(pos.valueSpaceMinor, baseCurr)}
                     </Text>
                     <Text
                       style={[
                         styles.mutedSmall,
-                        { color: pos.gainPct >= 0 ? '#2BD97C' : '#FF8A98' },
+                        { color: pos.gainPct >= 0 ? palette.statusSuccess : palette.statusError },
                       ]}
                     >
                       {pos.gainPct >= 0 ? '+' : ''}
@@ -144,29 +194,26 @@ export function MobileInvestmentsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: tokens.dark.canvas },
+  container: { flex: 1 },
   scroll: { padding: 16, gap: 14, paddingBottom: 60 },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  backText: { color: tokens.dark.accent, fontSize: 15, fontWeight: '600' },
+  backText: { fontSize: 15, fontWeight: '600' },
   pillBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: tokens.dark.surfaceGlass,
     borderWidth: 1,
-    borderColor: tokens.dark.borderGlass,
     borderRadius: 9999,
     paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingVertical: 8,
   },
-  pillBtnText: { color: '#FFF', fontSize: 12, fontWeight: '600' },
-  title: { fontSize: 28, fontWeight: '700', color: tokens.dark.textPrimary },
-  muted: { color: tokens.dark.textSecondary, fontSize: 13 },
-  mutedSmall: { color: tokens.dark.textMuted, fontSize: 11 },
+  pillBtnText: { fontSize: 12, fontWeight: '600' },
+  title: { fontSize: 28, fontWeight: '700' },
+  muted: { fontSize: 13 },
+  mutedSmall: { fontSize: 11 },
   bigAmount: {
     fontSize: 30,
     fontWeight: '700',
-    color: tokens.dark.textPrimary,
     marginTop: 6,
     fontVariant: ['tabular-nums'],
   },
@@ -175,21 +222,14 @@ const styles = StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: tokens.dark.borderGlass,
   },
   subVal: {
-    color: tokens.dark.textPrimary,
     fontSize: 14,
     fontWeight: '600',
     marginTop: 2,
     fontVariant: ['tabular-nums'],
   },
-  sectionTitle: { color: tokens.dark.textPrimary, fontSize: 15, fontWeight: '600' },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  rowTitle: {
-    color: tokens.dark.textPrimary,
-    fontSize: 14,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
+  sectionTitle: { fontSize: 15, fontWeight: '600' },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  rowTitle: { fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
 });

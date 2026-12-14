@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { matchInstitutionByText } from '@stater/catalog';
 import { applyRulesToTransaction, toMinorUnits } from '@stater/core';
 import {
   bankConnection,
@@ -14,8 +15,10 @@ import {
 import {
   PluggyClient,
   mapPluggyAccountType,
+  mapPluggyInvestmentClass,
   mapPluggyTransaction,
   normalizePluggyCurrency,
+  resolvePluggyInvestmentValue,
   type PluggyAccount,
 } from '@stater/integrations';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
@@ -31,33 +34,12 @@ type SyncResult = {
 
 const inFlightSyncs = new Map<string, Promise<SyncResult>>();
 
-const KNOWN_BANKS: Array<{ patterns: string[]; name: string; color: string }> = [
-  { patterns: ['mercado pago', 'mercadopago'], name: 'Mercado Pago', color: '#009EE3' },
-  { patterns: ['banco inter', 'inter'], name: 'Banco Inter', color: '#FF7A00' },
-  { patterns: ['c6 bank', 'c6'], name: 'C6 Bank', color: '#242424' },
-  { patterns: ['nubank', 'nuconta', 'nu '], name: 'Nubank', color: '#820AD1' },
-  { patterns: ['itau', 'itaú'], name: 'Itaú', color: '#EC7000' },
-  { patterns: ['bradesco'], name: 'Bradesco', color: '#CC092F' },
-  { patterns: ['santander'], name: 'Santander', color: '#EC0000' },
-  { patterns: ['banco do brasil', 'bb '], name: 'Banco do Brasil', color: '#F8D117' },
-  { patterns: ['caixa', 'cef'], name: 'Caixa', color: '#005CA9' },
-  { patterns: ['btg'], name: 'BTG Pactual', color: '#001E62' },
-  { patterns: ['xp'], name: 'XP', color: '#1E1E24' },
-  { patterns: ['picpay'], name: 'PicPay', color: '#21C25E' },
-  { patterns: ['pagbank', 'pagseguro'], name: 'PagBank', color: '#00A868' },
-  { patterns: ['sicredi'], name: 'Sicredi', color: '#32A041' },
-  { patterns: ['sicoob'], name: 'Sicoob', color: '#003641' },
-  { patterns: ['neon'], name: 'Neon', color: '#00AEEF' },
-  { patterns: ['next'], name: 'Next', color: '#00FF5F' },
-  { patterns: ['nomad'], name: 'Nomad', color: '#FFBE00' },
-  { patterns: ['wise'], name: 'Wise', color: '#9FE870' },
-];
-
 function inferRealBankMeta(
   connectorName: string,
   connectorColor: string | undefined,
+  connectorLogo: string | undefined,
   accounts: PluggyAccount[],
-): { name: string; color: string; isInferred: boolean } {
+): { name: string; color: string; logoUrl: string | null; isInferred: boolean; isBrokerage: boolean } {
   const trimmed = connectorName.trim();
   const lower = trimmed.toLowerCase();
   const isGeneric =
@@ -68,10 +50,13 @@ function inferRealBankMeta(
     lower === 'instituicao pluggy';
 
   if (!isGeneric) {
+    const matched = matchInstitutionByText(trimmed);
     return {
-      name: trimmed,
-      color: connectorColor || '#FF6A1A',
+      name: matched?.name ?? trimmed,
+      color: matched?.primaryColor ?? connectorColor ?? '#F26B21',
+      logoUrl: connectorLogo || matched?.logoUrl || null,
       isInferred: false,
+      isBrokerage: matched?.isBrokerage ?? false,
     };
   }
 
@@ -83,16 +68,15 @@ function inferRealBankMeta(
   for (const acc of orderedAccounts) {
     const raw = (acc.marketingName || acc.name || '').trim();
     if (!raw) continue;
-    const cleaned = raw
-      .replace(/\s*\([^)]*\)\s*/g, ' ')
-      .replace(/\s*-\s*(conta|cart[aã]o|pré-paga|pre-paga|corrente|poupan[cç]a).*$/i, '')
-      .trim();
-    const lc = ` ${cleaned.toLowerCase()} `;
-
-    for (const bank of KNOWN_BANKS) {
-      if (bank.patterns.some((p) => lc.includes(p.trim()))) {
-        return { name: bank.name, color: bank.color, isInferred: true };
-      }
+    const matched = matchInstitutionByText(raw);
+    if (matched) {
+      return {
+        name: matched.name,
+        color: matched.primaryColor,
+        logoUrl: matched.logoUrl,
+        isInferred: true,
+        isBrokerage: matched.isBrokerage,
+      };
     }
   }
 
@@ -100,18 +84,29 @@ function inferRealBankMeta(
   if (fallbackRaw) {
     const cleaned = fallbackRaw.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
     if (cleaned) {
+      const matched = matchInstitutionByText(cleaned);
       return {
-        name: cleaned
-          .split(/\s+/)
-          .map((w) => (w.length <= 2 ? w.toUpperCase() : w[0]!.toUpperCase() + w.slice(1).toLowerCase()))
-          .join(' '),
-        color: connectorColor || '#FF6A1A',
+        name:
+          matched?.name ??
+          cleaned
+            .split(/\s+/)
+            .map((w) => (w.length <= 2 ? w.toUpperCase() : w[0]!.toUpperCase() + w.slice(1).toLowerCase()))
+            .join(' '),
+        color: matched?.primaryColor ?? connectorColor ?? '#F26B21',
+        logoUrl: matched?.logoUrl ?? null,
         isInferred: true,
+        isBrokerage: matched?.isBrokerage ?? false,
       };
     }
   }
 
-  return { name: trimmed || 'MeuPluggy', color: connectorColor || '#FF6A1A', isInferred: false };
+  return {
+    name: trimmed || 'MeuPluggy',
+    color: connectorColor || '#F26B21',
+    logoUrl: null,
+    isInferred: false,
+    isBrokerage: false,
+  };
 }
 
 function parseDayFromPluggyDate(raw: string | undefined, fallback: number): number {
@@ -196,6 +191,7 @@ async function runSyncPluggyConnection(
     const bankMeta = inferRealBankMeta(
       rawConnectorName,
       item.connector?.primaryColor,
+      item.connector?.imageUrl,
       pluggyAccounts,
     );
 
@@ -205,20 +201,31 @@ async function runSyncPluggyConnection(
       .where(and(eq(rule.spaceId, conn.spaceId), eq(rule.enabled, true)))
       .orderBy(asc(rule.priority));
 
+    let syncedInvestmentAccountId: string | null = null;
+
     for (const pAcc of pluggyAccounts) {
-      const mapped = mapPluggyAccountType(pAcc);
+      const baseAccName = (pAcc.marketingName || pAcc.name || 'Conta').trim();
+      const accCatalog = matchInstitutionByText(baseAccName);
+      const accInstitutionName = accCatalog?.name ?? bankMeta.name;
+      const accLogoUrl = accCatalog?.logoUrl ?? bankMeta.logoUrl;
+      const accColor = accCatalog?.primaryColor ?? bankMeta.color;
+      const accIsBrokerage = accCatalog?.isBrokerage ?? bankMeta.isBrokerage;
+
+      const mapped = mapPluggyAccountType(pAcc, {
+        institutionName: accInstitutionName,
+        isBrokerage: accIsBrokerage,
+      });
       const currency = normalizePluggyCurrency(pAcc.currencyCode);
       const signedBalance =
         mapped.classification === 'liability' && pAcc.balance > 0
           ? -toMinorUnits(pAcc.balance, currency)
           : toMinorUnits(pAcc.balance, currency);
 
-      const baseAccName = (pAcc.marketingName || pAcc.name || 'Conta').trim();
       const displayName =
-        bankMeta.name &&
+        accInstitutionName &&
         !bankMeta.isInferred &&
-        !baseAccName.toLowerCase().includes(bankMeta.name.toLowerCase())
-          ? `${bankMeta.name} - ${baseAccName}`
+        !baseAccName.toLowerCase().includes(accInstitutionName.toLowerCase())
+          ? `${accInstitutionName} - ${baseAccName}`
           : baseAccName;
 
       const [existingMap] = await db
@@ -290,8 +297,9 @@ async function runSyncPluggyConnection(
           classification: mapped.classification,
           currency,
           balanceMinor: signedBalance,
-          institution: bankMeta.name,
-          color: bankMeta.color,
+          institution: accInstitutionName,
+          logoUrl: accLogoUrl,
+          color: accColor,
           source: 'pluggy',
         });
 
@@ -308,12 +316,19 @@ async function runSyncPluggyConnection(
         await db
           .update(financialAccount)
           .set({
+            type: mapped.type,
+            classification: mapped.classification,
             balanceMinor: signedBalance,
-            institution: bankMeta.name,
-            color: bankMeta.color,
+            institution: accInstitutionName,
+            logoUrl: accLogoUrl,
+            color: accColor,
             updatedAt: new Date(),
           })
           .where(eq(financialAccount.id, finAccId));
+      }
+
+      if (mapped.type === 'investment' && !syncedInvestmentAccountId) {
+        syncedInvestmentAccountId = finAccId;
       }
 
       if (mapped.type === 'credit_card') {
@@ -467,7 +482,8 @@ async function runSyncPluggyConnection(
         const invCurrency = normalizePluggyCurrency(investments[0]?.currencyCode);
         let invTotalMinor = 0n;
         for (const inv of investments) {
-          invTotalMinor += toMinorUnits(inv.balance || 0, normalizePluggyCurrency(inv.currencyCode));
+          const val = resolvePluggyInvestmentValue(inv);
+          invTotalMinor += toMinorUnits(val, normalizePluggyCurrency(inv.currencyCode));
         }
 
         const invAccountName = `${bankMeta.name} - Investimentos`;
@@ -483,8 +499,18 @@ async function runSyncPluggyConnection(
           )
           .limit(1);
 
-        let invFinAccId = existingInvMap?.financialAccountId;
-        if (!invFinAccId) {
+        let invFinAccId = syncedInvestmentAccountId ?? existingInvMap?.financialAccountId;
+        const reusedSyncedAccount = Boolean(invFinAccId && invFinAccId === syncedInvestmentAccountId);
+        if (reusedSyncedAccount && invFinAccId) {
+          // Reuse brokerage account (e.g. BTG Investimentos / Avenue) instead of duplicating
+          await db
+            .update(financialAccount)
+            .set({
+              ...(invTotalMinor > 0n ? { balanceMinor: invTotalMinor } : {}),
+              updatedAt: new Date(),
+            })
+            .where(eq(financialAccount.id, invFinAccId));
+        } else if (!invFinAccId) {
           invFinAccId = randomUUID();
           await db.insert(financialAccount).values({
             id: invFinAccId,
@@ -495,6 +521,7 @@ async function runSyncPluggyConnection(
             currency: invCurrency,
             balanceMinor: invTotalMinor,
             institution: bankMeta.name,
+            logoUrl: bankMeta.logoUrl,
             color: bankMeta.color,
             source: 'pluggy',
           });
@@ -513,6 +540,7 @@ async function runSyncPluggyConnection(
             .set({
               balanceMinor: invTotalMinor,
               institution: bankMeta.name,
+              logoUrl: bankMeta.logoUrl,
               color: bankMeta.color,
               updatedAt: new Date(),
             })
@@ -529,15 +557,27 @@ async function runSyncPluggyConnection(
         for (const inv of investments) {
           const posExtId = `pluggy-inv-pos:${inv.id}`;
           const curr = normalizePluggyCurrency(inv.currencyCode);
-          const valMinor = toMinorUnits(inv.balance || 0, curr);
+          const resolvedVal = resolvePluggyInvestmentValue(inv);
+          const valMinor = toMinorUnits(resolvedVal, curr);
+          const qty = typeof inv.quantity === 'number' && inv.quantity > 0 ? inv.quantity : 1;
+          const unitPriceNum =
+            typeof inv.value === 'number' && inv.value > 0
+              ? inv.value
+              : qty > 0
+                ? resolvedVal / qty
+                : resolvedVal;
+          const unitPriceMinor = toMinorUnits(unitPriceNum, curr);
+          const avgPriceNum =
+            typeof inv.amountOriginal === 'number' && inv.amountOriginal > 0 && qty > 0
+              ? inv.amountOriginal / qty
+              : unitPriceNum;
+          const avgPriceMinor = toMinorUnits(avgPriceNum, curr);
+
           const ticker = (inv.code || inv.isin || inv.name || inv.id).slice(0, 32).toUpperCase();
-          const invTypeUpper = (inv.type || '').toUpperCase();
-          const assetClass =
-            invTypeUpper.includes('EQUITY') || invTypeUpper.includes('STOCK')
-              ? 'stock_br'
-              : invTypeUpper.includes('MUTUAL') || invTypeUpper.includes('FUND')
-                ? 'fund'
-                : 'fixed_income';
+          const { assetClass, country } = mapPluggyInvestmentClass(
+            inv,
+            inv.institution?.name ?? bankMeta.name,
+          );
 
           const [existingPos] = await db
             .select({ id: investmentPosition.id })
@@ -562,10 +602,10 @@ async function runSyncPluggyConnection(
               ticker,
               name: inv.name || ticker,
               currency: curr,
-              country: 'BR',
-              quantity: 1,
-              averagePriceMinor: valMinor,
-              currentPriceMinor: valMinor,
+              country,
+              quantity: qty,
+              averagePriceMinor: avgPriceMinor,
+              currentPriceMinor: unitPriceMinor,
               currentValueMinor: valMinor,
               priceUpdatedAt: new Date(),
             });
@@ -574,7 +614,11 @@ async function runSyncPluggyConnection(
               .update(investmentPosition)
               .set({
                 accountId: invFinAccId,
-                currentPriceMinor: valMinor,
+                assetClass,
+                country,
+                quantity: qty,
+                averagePriceMinor: avgPriceMinor,
+                currentPriceMinor: unitPriceMinor,
                 currentValueMinor: valMinor,
                 priceUpdatedAt: new Date(),
                 updatedAt: new Date(),
@@ -583,7 +627,9 @@ async function runSyncPluggyConnection(
           }
         }
 
-        accountsSynced += 1;
+        if (!reusedSyncedAccount) {
+          accountsSynced += 1;
+        }
       }
     }
 
@@ -592,7 +638,7 @@ async function runSyncPluggyConnection(
       .set({
         status: item.status === 'LOGIN_ERROR' ? 'login_error' : 'connected',
         institutionName: bankMeta.name,
-        institutionLogo: bankMeta.isInferred ? null : (item.connector?.imageUrl ?? conn.institutionLogo),
+        institutionLogo: bankMeta.logoUrl ?? conn.institutionLogo,
         lastSyncedAt: new Date(),
         lastError: item.error?.message ?? null,
         updatedAt: new Date(),

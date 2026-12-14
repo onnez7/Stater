@@ -14,7 +14,7 @@ import { BillsCalendarPage } from './pages/BillsCalendarPage';
 import { BudgetsGoalsPage } from './pages/BudgetsGoalsPage';
 import { CardsPage } from './pages/CardsPage';
 import { InvestmentsPage } from './pages/InvestmentsPage';
-import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
+import { PrivacyPolicyPage, TermsOfServicePage } from './pages/LegalPages';
 import { OverviewPage } from './pages/OverviewPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -48,6 +48,18 @@ const forgotPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/forgot-password',
   component: ForgotPasswordPage,
+});
+
+const privacyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/privacy',
+  component: PrivacyPolicyPage,
+});
+
+const termsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/terms',
+  component: TermsOfServicePage,
 });
 
 const protectedLayoutRoute = createRoute({
@@ -131,6 +143,8 @@ const routeTree = rootRoute.addChildren([
   signInRoute,
   signUpRoute,
   forgotPasswordRoute,
+  privacyRoute,
+  termsRoute,
   protectedLayoutRoute.addChildren([
     indexRoute,
     settingsRoute,

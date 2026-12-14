@@ -3,6 +3,7 @@ import { toMinorUnits } from '@stater/core';
 import { useFormatMoney } from '@stater/shared-hooks';
 import type { Currency } from '@stater/validators';
 import { useQuery } from '@tanstack/react-query';
+import { IconSparkles } from '@tabler/icons-react';
 import {
   Building2,
   Calculator,
@@ -16,9 +17,10 @@ import {
   Table2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { CategoryIcon } from '../components/ui/CategoryIconPicker';
 import { GlassButton, GlassCard, GlassInput, StatusPill } from '../components/ui/Glass';
 
-type ReportTab = 'flow' | 'pivot' | 'compare' | 'scenarios' | 'accountant';
+type ReportTab = 'flow' | 'pivot' | 'compare' | 'scenarios' | 'accountant' | 'retrospective';
 
 function SankeySvgChart({
   sankey,
@@ -215,10 +217,14 @@ export function ReportsPage() {
   const today = new Date().toISOString().slice(0, 10);
   const [dateFrom, setDateFrom] = useState(`${today.slice(0, 7)}-01`);
   const [dateTo, setDateTo] = useState(today);
+  const [reviewYear, setReviewYear] = useState(() => Number(today.slice(0, 4)));
 
   const advQuery = useQuery(trpc.reports.advanced.queryOptions({ months }));
   const compareQuery = useQuery(trpc.reports.compareSpaces.queryOptions({ months: 3 }));
   const accQuery = useQuery(trpc.reports.accountantExport.queryOptions({ dateFrom, dateTo }));
+  const reviewQuery = useQuery(
+    trpc.reports.yearInReview.queryOptions({ year: reviewYear }),
+  );
 
   const baseCurr = (advQuery.data?.spaceCurrency ?? 'BRL') as Currency;
 
@@ -302,6 +308,7 @@ export function ReportsPage() {
             { key: 'compare', label: 'Comparar Espaços', icon: Layers },
             { key: 'scenarios', label: 'Planejamento & Cenários', icon: Calculator },
             { key: 'accountant', label: 'Contador & Exportação', icon: FileSpreadsheet },
+            { key: 'retrospective', label: 'Retrospectiva', icon: IconSparkles },
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -313,8 +320,8 @@ export function ReportsPage() {
               onClick={() => setTab(item.key)}
               className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-sm transition ${
                 active
-                  ? 'border-[#FF6A1A]/60 bg-[#FF6A1A]/20 font-medium text-white'
-                  : 'border-white/10 bg-white/[0.05] text-[var(--stater-text-secondary)] hover:bg-white/[0.09]'
+                  ? 'border-transparent bg-[var(--action-primary)] font-medium text-[var(--text-on-accent)]'
+                  : 'border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)]'
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -835,6 +842,164 @@ export function ReportsPage() {
                 </table>
               </div>
             </GlassCard>
+          ) : null}
+        </div>
+      ) : null}
+
+      {tab === 'retrospective' ? (
+        <div className="space-y-4">
+          <div className="surface-hero flex flex-wrap items-center justify-between gap-4 p-6">
+            <div>
+              <div
+                className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider"
+                style={{ color: 'var(--hero-text-secondary)' }}
+              >
+                <IconSparkles size={15} />
+                Retrospectiva Financeira · {reviewYear}
+              </div>
+              <h2
+                className="mt-1 text-2xl font-semibold sm:text-3xl"
+                style={{ color: 'var(--hero-text-primary)' }}
+              >
+                {reviewQuery.data
+                  ? `${reviewQuery.data.transactionsCount} lançamentos · taxa de poupança de ${reviewQuery.data.savingsRatePct}%`
+                  : 'Carregando retrospectiva...'}
+              </h2>
+            </div>
+            <div className="flex items-center gap-2">
+              {[reviewYear - 1, reviewYear, reviewYear + 1].map((yr) => (
+                <button
+                  key={yr}
+                  type="button"
+                  onClick={() => setReviewYear(yr)}
+                  className="cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition"
+                  style={
+                    yr === reviewYear
+                      ? {
+                          backgroundColor: 'var(--action-primary)',
+                          color: 'var(--text-on-accent)',
+                        }
+                      : {
+                          backgroundColor: 'rgba(128,128,128,0.2)',
+                          color: 'var(--hero-text-primary)',
+                        }
+                  }
+                >
+                  {yr}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {reviewQuery.data ? (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <GlassCard>
+                  <div className="text-xs text-[var(--text-muted)]">Receitas em {reviewYear}</div>
+                  <div className="tabular-nums mt-1 text-xl font-semibold text-[var(--status-success)]">
+                    {formatMoney(reviewQuery.data.totalIncomeMinor, reviewQuery.data.currency)}
+                  </div>
+                </GlassCard>
+                <GlassCard>
+                  <div className="text-xs text-[var(--text-muted)]">Despesas em {reviewYear}</div>
+                  <div className="tabular-nums mt-1 text-xl font-semibold text-[var(--text-primary)]">
+                    {formatMoney(reviewQuery.data.totalExpenseMinor, reviewQuery.data.currency)}
+                  </div>
+                </GlassCard>
+                <GlassCard>
+                  <div className="text-xs text-[var(--text-muted)]">Saldo acumulado</div>
+                  <div className="tabular-nums mt-1 text-xl font-semibold text-[var(--text-accent)]">
+                    {formatMoney(reviewQuery.data.netSavingsMinor, reviewQuery.data.currency)}
+                  </div>
+                </GlassCard>
+                <GlassCard>
+                  <div className="text-xs text-[var(--text-muted)]">
+                    Assinaturas ({reviewQuery.data.activeSubscriptionsCount} ativas / ano)
+                  </div>
+                  <div className="tabular-nums mt-1 text-xl font-semibold text-[var(--text-primary)]">
+                    {formatMoney(
+                      reviewQuery.data.activeSubscriptionsAnnualMinor,
+                      reviewQuery.data.currency,
+                    )}
+                  </div>
+                </GlassCard>
+              </div>
+
+              <div className="grid gap-4 lg:grid-cols-2">
+                <GlassCard className="space-y-3">
+                  <h3 className="text-sm font-semibold">Top 5 Categorias do Ano</h3>
+                  {reviewQuery.data.topCategories.length === 0 ? (
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Nenhuma despesa registrada em {reviewYear}.
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {reviewQuery.data.topCategories.map((cat) => (
+                        <div key={cat.categoryName} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="flex items-center gap-2">
+                              <span
+                                className="flex h-6 w-6 items-center justify-center rounded-[8px]"
+                                style={{ backgroundColor: `${cat.color}22` }}
+                              >
+                                <CategoryIcon name={cat.icon} color={cat.color} size={14} />
+                              </span>
+                              <span className="font-medium text-[var(--text-primary)]">
+                                {cat.categoryName}
+                              </span>
+                            </span>
+                            <span className="tabular-nums text-[var(--text-secondary)]">
+                              {formatMoney(cat.amountMinor, reviewQuery.data!.currency)} ({cat.sharePct}%)
+                            </span>
+                          </div>
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-elevated)]">
+                            <div
+                              className="h-full rounded-full"
+                              style={{ width: `${Math.max(4, cat.sharePct)}%`, backgroundColor: cat.color }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </GlassCard>
+
+                <GlassCard className="space-y-3">
+                  <h3 className="text-sm font-semibold">Destaques & Top Estabelecimentos</h3>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="rounded-[14px] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3 text-xs">
+                      <div className="text-[var(--text-muted)]">Melhor mês de economia</div>
+                      <div className="mt-1 font-semibold text-[var(--status-success)]">
+                        {reviewQuery.data.bestSavingMonth
+                          ? `${reviewQuery.data.bestSavingMonth.month} · ${formatMoney(reviewQuery.data.bestSavingMonth.netMinor, reviewQuery.data.currency)}`
+                          : '—'}
+                      </div>
+                    </div>
+                    <div className="rounded-[14px] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3 text-xs">
+                      <div className="text-[var(--text-muted)]">Maior despesa única</div>
+                      <div className="mt-1 truncate font-semibold text-[var(--text-primary)]">
+                        {reviewQuery.data.biggestExpense
+                          ? `${reviewQuery.data.biggestExpense.description} · ${formatMoney(reviewQuery.data.biggestExpense.amountMinor, reviewQuery.data.currency)}`
+                          : '—'}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="divide-y divide-[var(--border-subtle)] text-xs">
+                    {reviewQuery.data.topMerchants.map((m) => (
+                      <div key={m.merchant} className="flex items-center justify-between py-2">
+                        <span className="truncate font-medium text-[var(--text-primary)]">
+                          {m.merchant}{' '}
+                          <span className="text-[var(--text-muted)]">({m.count}x)</span>
+                        </span>
+                        <span className="tabular-nums font-semibold text-[var(--text-primary)]">
+                          {formatMoney(m.amountMinor, reviewQuery.data!.currency)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </GlassCard>
+              </div>
+            </>
           ) : null}
         </div>
       ) : null}

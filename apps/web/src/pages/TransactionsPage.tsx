@@ -1,6 +1,6 @@
 import { useTRPC } from '@stater/api-client';
 import { toMinorUnits } from '@stater/core';
-import { useFormatMoney, useSpaces } from '@stater/shared-hooks';
+import { useFormatMoney, usePrivacyMode, useSpaces } from '@stater/shared-hooks';
 import type { TransactionKind } from '@stater/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -22,12 +22,16 @@ import {
   RulesModal,
   TransferModal,
 } from '../components/transactions/TransactionModals';
+import { CategoryIcon } from '../components/ui/CategoryIconPicker';
 import { GlassButton, GlassCard, GlassInput, StatusPill } from '../components/ui/Glass';
+import { InstitutionLogo } from '../components/ui/InstitutionLogo';
+import { MoneyText } from '../components/ui/MoneyText';
 
 export function TransactionsPage() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { activeSpace } = useSpaces();
+  const { privacyMode } = usePrivacyMode();
   const formatMoney = useFormatMoney();
 
   const [search, setSearch] = useState('');
@@ -361,51 +365,82 @@ export function TransactionsPage() {
                       ) : null}
                     </td>
                     {visibleCols.account ? (
-                      <td className="px-3 py-3 text-xs text-[var(--stater-text-secondary)]">
-                        {item.accountName}
+                      <td className="px-3 py-3 text-xs text-[var(--text-secondary)]">
+                        <span className="inline-flex items-center gap-2">
+                          <InstitutionLogo
+                            name={item.accountName}
+                            logoUrl={item.accountLogoUrl}
+                            color={item.accountColor}
+                            size="sm"
+                            className="h-6 w-6 rounded-[7px]"
+                          />
+                          <span className="truncate">{item.accountName}</span>
+                        </span>
                       </td>
                     ) : null}
                     {visibleCols.category ? (
                       <td className="px-3 py-3 text-xs" onClick={(e) => e.stopPropagation()}>
-                        <select
-                          value={item.categoryId ?? ''}
-                          onChange={(e) =>
-                            updateTx.mutate({
-                              id: item.id,
-                              categoryId: e.target.value || null,
-                            })
-                          }
-                          className="max-w-[160px] cursor-pointer rounded-full border border-white/10 bg-[#1B1B20] px-2.5 py-1 text-xs text-white focus:border-[#FF6A1A]/60 focus:outline-none"
-                        >
-                          <option value="">Sem categoria</option>
-                          {(categoriesQuery.data ?? []).map((cat) => (
-                            <option key={cat.id} value={cat.id}>
-                              {cat.name}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="flex items-center gap-1.5">
+                          {item.categoryIcon ? (
+                            <span
+                              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px]"
+                              style={{
+                                backgroundColor: `${item.categoryIconColor || item.categoryColor || '#2A2A2A'}22`,
+                              }}
+                            >
+                              <CategoryIcon
+                                name={item.categoryIcon}
+                                color={item.categoryIconColor || item.categoryColor || undefined}
+                                size={13}
+                              />
+                            </span>
+                          ) : null}
+                          <select
+                            value={item.categoryId ?? ''}
+                            onChange={(e) =>
+                              updateTx.mutate({
+                                id: item.id,
+                                categoryId: e.target.value || null,
+                              })
+                            }
+                            className="max-w-[155px] cursor-pointer rounded-full border border-[var(--border-default)] bg-[var(--surface-elevated)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--action-primary)] focus:outline-none"
+                          >
+                            <option value="">Sem categoria</option>
+                            {(categoriesQuery.data ?? []).map((cat) => (
+                              <option key={cat.id} value={cat.id}>
+                                {cat.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </td>
                     ) : null}
                     {visibleCols.kind ? (
-                      <td className="px-3 py-3 text-xs text-[var(--stater-text-muted)]">
+                      <td className="px-3 py-3 text-xs text-[var(--text-muted)]">
                         {item.kind}
                       </td>
                     ) : null}
                     {visibleCols.notes ? (
-                      <td className="max-w-[160px] truncate px-3 py-3 text-xs text-[var(--stater-text-muted)]">
+                      <td className="max-w-[160px] truncate px-3 py-3 text-xs text-[var(--text-muted)]">
                         {item.notes ?? '—'}
                       </td>
                     ) : null}
-                    <td
-                      className={`tabular-nums whitespace-nowrap px-4 py-3 text-right font-semibold ${
-                        item.kind === 'transfer'
-                          ? 'text-[var(--stater-text-secondary)]'
-                          : item.amountMinor >= 0n
-                            ? 'text-[#2BD97C]'
-                            : 'text-white'
-                      }`}
-                    >
-                      {formatMoney(item.amountMinor, item.currency)}
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                      {item.kind === 'transfer' ? (
+                        <MoneyText
+                          minorAmount={item.amountMinor}
+                          currency={item.currency}
+                          hidden={privacyMode}
+                          className="font-medium text-[var(--text-secondary)]"
+                        />
+                      ) : (
+                        <MoneyText
+                          minorAmount={item.amountMinor}
+                          currency={item.currency}
+                          hidden={privacyMode}
+                          transaction
+                        />
+                      )}
                     </td>
                   </tr>
                 ))}

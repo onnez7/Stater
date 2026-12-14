@@ -77,10 +77,6 @@ const envSchema = z.object({
     emptyToUndefined,
     z.string().url().default('https://api.mercadobitcoin.net/api/v4'),
   ),
-  WISE_API_URL: z.preprocess(
-    emptyToUndefined,
-    z.string().url().default('https://api.wise.com'),
-  ),
   BRAPI_API_URL: z.preprocess(
     emptyToUndefined,
     z.string().url().default('https://brapi.dev/api'),
@@ -89,6 +85,15 @@ const envSchema = z.object({
   COINGECKO_API_URL: z.preprocess(
     emptyToUndefined,
     z.string().url().default('https://api.coingecko.com/api/v3'),
+  ),
+  RESEND_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+  RESEND_API_URL: z.preprocess(
+    emptyToUndefined,
+    z.string().url().default('https://api.resend.com'),
+  ),
+  EMAIL_FROM: z.preprocess(
+    emptyToUndefined,
+    z.string().default('Stater <noreply@stater.app>'),
   ),
   OLLAMA_URL: z.preprocess(
     emptyToUndefined,

@@ -19,6 +19,7 @@
     "db:generate": "pnpm --filter @stater/db db:generate",
     "db:migrate": "pnpm --filter @stater/db db:migrate",
     "db:push": "pnpm --filter @stater/db db:push",
+    "db:seed:demo": "pnpm --filter @stater/db db:seed:demo",
     "db:studio": "pnpm --filter @stater/db db:studio"
   },
   "devDependencies": {

@@ -15,6 +15,19 @@ contextBridge.exposeInMainWorld('staterDesktop', {
     ipcRenderer.invoke('stater:offline-load-snapshot', { key }),
   setWatchFolder: (folderPath: string) =>
     ipcRenderer.invoke('stater:set-watch-folder', { folderPath }),
+  windowMinimize: () => ipcRenderer.invoke('stater:window-minimize'),
+  windowToggleMaximize: () => ipcRenderer.invoke('stater:window-toggle-maximize'),
+  windowIsMaximized: () => ipcRenderer.invoke('stater:window-is-maximized'),
+  windowClose: () => ipcRenderer.invoke('stater:window-close'),
+  setThemeBackground: (backgroundColor: string) =>
+    ipcRenderer.invoke('stater:set-theme-background', { backgroundColor }),
+  onMaximizedChange: (cb: (maximized: boolean) => void) => {
+    const handler = (_evt: unknown, maximized: unknown) => {
+      cb(Boolean(maximized));
+    };
+    ipcRenderer.on('stater:window-maximized', handler);
+    return () => ipcRenderer.removeListener('stater:window-maximized', handler);
+  },
   onQuickAction: (cb: (action: string) => void) => {
     const handler = (_evt: unknown, action: unknown) => {
       if (typeof action === 'string') cb(action);

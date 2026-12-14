@@ -117,7 +117,14 @@ export const overviewRouter = createTRPCRouter({
     let monthlyExpenseMinor = 0n;
     const spendingByCat = new Map<
       string,
-      { categoryId: string | null; name: string; color: string; amountMinor: bigint }
+      {
+        categoryId: string | null;
+        name: string;
+        color: string;
+        icon: string;
+        iconColor: string;
+        amountMinor: bigint;
+      }
     >();
 
     for (const tx of monthTxs) {
@@ -140,6 +147,8 @@ export const overviewRouter = createTRPCRouter({
           categoryId: cat?.id ?? null,
           name: cat?.name ?? 'Sem categoria',
           color: cat?.color ?? '#6D7078',
+          icon: cat?.icon ?? 'IconTag',
+          iconColor: cat?.iconColor ?? cat?.color ?? '#6D7078',
           amountMinor: 0n,
         };
         existing.amountMinor += absExpense;
@@ -242,18 +251,122 @@ export const overviewRouter = createTRPCRouter({
       spendingByCategory: Array.from(spendingByCat.values())
         .sort((a, b) => (a.amountMinor > b.amountMinor ? -1 : 1))
         .slice(0, 6),
-      recentTransactions: recentTxs.map((t) => ({
-        id: t.id,
-        date: t.date,
-        description: t.description,
-        amountMinor: t.amountMinor,
-        currency: t.currency as Currency,
-        kind: t.kind as TransactionKind,
-        accountName: accountMap.get(t.accountId)?.name ?? 'Conta',
-        categoryName: t.categoryId ? categoryMap.get(t.categoryId)?.name ?? null : null,
-        categoryColor: t.categoryId ? categoryMap.get(t.categoryId)?.color ?? null : null,
-      })),
+      recentTransactions: recentTxs.map((t) => {
+        const acc = accountMap.get(t.accountId);
+        const cat = t.categoryId ? categoryMap.get(t.categoryId) : undefined;
+        return {
+          id: t.id,
+          date: t.date,
+          description: t.description,
+          amountMinor: t.amountMinor,
+          currency: t.currency as Currency,
+          kind: t.kind as TransactionKind,
+          accountName: acc?.name ?? 'Conta',
+          accountLogoUrl: acc?.logoUrl ?? null,
+          accountColor: acc?.color ?? '#F26B21',
+          categoryName: cat?.name ?? null,
+          categoryColor: cat?.color ?? null,
+          categoryIcon: cat?.icon ?? null,
+          categoryIconColor: cat?.iconColor ?? cat?.color ?? null,
+        };
+      }),
       netWorthHistory,
+    };
+  }),
+
+  widgetSnapshot: spaceProcedure.query(async ({ ctx }) => {
+    const spaceCurrency = await getSpaceBaseCurrency(ctx.db, ctx.spaceId);
+    const { rates } = await getLatestRatesToBrl(ctx.db);
+    const today = todayIsoDate();
+    const monthStart = `${today.slice(0, 7)}-01`;
+    const monthEnd = `${today.slice(0, 7)}-31`;
+
+    const [accounts, monthTxs, activeSubs] = await Promise.all([
+      ctx.db
+        .select()
+        .from(account)
+        .where(
+          and(
+            eq(account.spaceId, ctx.spaceId),
+            isNull(account.deletedAt),
+            isNull(account.archivedAt),
+          ),
+        ),
+      ctx.db
+        .select()
+        .from(transaction)
+        .where(
+          and(
+            eq(transaction.spaceId, ctx.spaceId),
+            isNull(transaction.deletedAt),
+            gte(transaction.date, monthStart),
+            lte(transaction.date, monthEnd),
+          ),
+        ),
+      ctx.db
+        .select()
+        .from(subscription)
+        .where(
+          and(
+            eq(subscription.spaceId, ctx.spaceId),
+            isNull(subscription.deletedAt),
+            or(eq(subscription.status, 'active'), eq(subscription.status, 'trial')),
+          ),
+        )
+        .orderBy(asc(subscription.nextRenewalDate)),
+    ]);
+
+    const nw = calculateNetWorthSummary(
+      accounts.map((a) => ({
+        id: a.id,
+        type: a.type as AccountType,
+        classification: a.classification as AccountClassification,
+        currency: a.currency as Currency,
+        balanceMinor: a.balanceMinor,
+        includeInNetWorth: a.includeInNetWorth,
+      })),
+      spaceCurrency,
+      rates,
+    );
+
+    let monthlyExpenseMinor = 0n;
+    for (const tx of monthTxs) {
+      if (tx.kind === 'transfer' || tx.kind === 'income') continue;
+      const conv = convertMoneyMinor(tx.amountMinor, tx.currency as Currency, spaceCurrency, rates);
+      monthlyExpenseMinor += conv < 0n ? -conv : conv;
+    }
+
+    let monthlySubscriptionsMinor = 0n;
+    const upcoming = activeSubs.slice(0, 3).map((s) => {
+      const eff = applyIofMinor(s.amountMinor, s.includeIof, s.iofRateBps);
+      const conv = convertMoneyMinor(eff, s.currency as Currency, spaceCurrency, rates);
+      return {
+        id: s.id,
+        name: s.name,
+        nextRenewalDate: s.nextRenewalDate,
+        brandColor: s.brandColor,
+        amountMinor: conv.toString(),
+        currency: spaceCurrency,
+      };
+    });
+
+    for (const s of activeSubs) {
+      const eff = applyIofMinor(s.amountMinor, s.includeIof, s.iofRateBps);
+      const conv = convertMoneyMinor(eff, s.currency as Currency, spaceCurrency, rates);
+      monthlySubscriptionsMinor += normalizeSubscriptionMonthlyMinor(
+        conv,
+        s.billingCycle as SubscriptionCycle,
+      );
+    }
+
+    return {
+      currency: spaceCurrency,
+      netWorthMinor: nw.netWorthMinor.toString(),
+      monthlyExpenseMinor: monthlyExpenseMinor.toString(),
+      monthlySubscriptionsMinor: monthlySubscriptionsMinor.toString(),
+      activeSubscriptionsCount: activeSubs.length,
+      upcomingSubscriptions: upcoming,
+      updatedAt: new Date().toISOString(),
     };
   }),
 });

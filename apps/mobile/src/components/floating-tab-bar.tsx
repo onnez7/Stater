@@ -1,15 +1,20 @@
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { tokens } from '@stater/ui-tokens';
+import {
+  IconArrowsLeftRight,
+  IconBuildingBank,
+  IconLayoutGrid,
+  IconSparkles,
+} from '@tabler/icons-react-native';
 import { BlurView } from 'expo-blur';
-import { ArrowLeftRight, Landmark, LayoutGrid, Sparkles } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAppTheme } from '@/lib/theme';
 
-const ICONS: Record<string, typeof LayoutGrid> = {
-  index: LayoutGrid,
-  transactions: ArrowLeftRight,
-  accounts: Landmark,
-  insights: Sparkles,
+const ICONS = {
+  index: IconLayoutGrid,
+  transactions: IconArrowsLeftRight,
+  accounts: IconBuildingBank,
+  insights: IconSparkles,
 };
 
 const LABELS: Record<string, string> = {
@@ -21,20 +26,35 @@ const LABELS: Record<string, string> = {
 
 export function FloatingTabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const { palette } = useAppTheme();
 
   return (
     <View style={[styles.container, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-      <View style={styles.pill}>
-        <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
+      <View
+        style={[
+          styles.pill,
+          {
+            backgroundColor: palette.surfaceNav,
+            borderColor: palette.borderDefault,
+          },
+        ]}
+      >
+        <BlurView
+          intensity={24}
+          tint={palette.id === 'lime-soft' ? 'light' : 'dark'}
+          style={StyleSheet.absoluteFill}
+        />
         <View style={styles.row}>
           {state.routes.map((route, index) => {
             const focused = state.index === index;
-            const Icon = ICONS[route.name] ?? LayoutGrid;
+            const Icon = ICONS[route.name as keyof typeof ICONS] ?? IconLayoutGrid;
             const label = LABELS[route.name] ?? route.name;
 
             return (
               <Pressable
                 key={route.key}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: focused }}
                 onPress={() => {
                   const event = navigation.emit({
                     type: 'tabPress',
@@ -45,13 +65,24 @@ export function FloatingTabBar({ state, navigation }: BottomTabBarProps) {
                     navigation.navigate(route.name);
                   }
                 }}
-                style={[styles.tabButton, focused && styles.tabButtonActive]}
+                style={[
+                  styles.tabButton,
+                  focused && { backgroundColor: palette.accentSoft },
+                ]}
               >
                 <Icon
-                  size={18}
-                  color={focused ? tokens.dark.accent : tokens.dark.textSecondary}
+                  size={20}
+                  strokeWidth={focused ? 2 : 1.75}
+                  color={focused ? palette.actionPrimary : palette.navTextInactive}
                 />
-                <Text style={[styles.label, focused && styles.labelActive]} numberOfLines={1}>
+                <Text
+                  style={[
+                    styles.label,
+                    { color: focused ? palette.navTextActive : palette.navTextInactive },
+                    focused && styles.labelActive,
+                  ]}
+                  numberOfLines={1}
+                >
                   {label}
                 </Text>
               </Pressable>
@@ -75,9 +106,7 @@ const styles = StyleSheet.create({
     width: '100%',
     borderRadius: 9999,
     overflow: 'hidden',
-    backgroundColor: 'rgba(18, 18, 21, 0.78)',
     borderWidth: 1,
-    borderColor: tokens.dark.borderGlassStrong,
   },
   row: {
     flexDirection: 'row',
@@ -86,22 +115,18 @@ const styles = StyleSheet.create({
   },
   tabButton: {
     flex: 1,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 8,
     borderRadius: 9999,
     gap: 3,
   },
-  tabButtonActive: {
-    backgroundColor: 'rgba(255, 255, 255, 0.10)',
-  },
   label: {
     fontSize: 10,
-    color: tokens.dark.textSecondary,
     fontWeight: '500',
   },
   labelActive: {
-    color: tokens.dark.textPrimary,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });

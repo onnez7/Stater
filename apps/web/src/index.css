@@ -5,7 +5,13 @@
   html,
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
-    color: var(--stater-text-primary);
-    background-color: var(--stater-canvas);
+    color: var(--text-primary);
+    background-color: var(--surface-page);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  select option {
+    background-color: var(--surface-card);
+    color: var(--text-primary);
   }
 }

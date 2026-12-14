@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { appInvite, auditLog } from '@stater/db';
+import { ResendClient, buildInviteEmailHtml } from '@stater/integrations';
 import { createInviteSchema } from '@stater/validators';
 import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -48,9 +49,30 @@ export const invitesRouter = createTRPCRouter({
       metadata: { maxUses: input.maxUses, restrictedEmail: Boolean(input.email) },
     });
 
+    const inviteUrl = `${env.APP_URL}/sign-up?invite=${code}`;
+    let emailSent = false;
+    if (input.email) {
+      const resend = new ResendClient(env.RESEND_API_KEY, env.EMAIL_FROM, env.RESEND_API_URL);
+      try {
+        const sent = await resend.sendEmail({
+          to: input.email,
+          subject: `${ctx.user.name} convidou você para o Stater`,
+          html: buildInviteEmailHtml({
+            inviterName: ctx.user.name,
+            inviteUrl,
+            code,
+          }),
+        });
+        emailSent = sent.delivered;
+      } catch (err) {
+        console.warn('[stater-invites] Resend invite email failed:', err);
+      }
+    }
+
     return {
       ...created!,
-      inviteUrl: `${env.APP_URL}/sign-up?invite=${code}`,
+      inviteUrl,
+      emailSent,
     };
   }),
 

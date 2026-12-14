@@ -6,6 +6,9 @@ declare module 'electron' {
     minHeight?: number;
     title?: string;
     backgroundColor?: string;
+    frame?: boolean;
+    titleBarStyle?: 'default' | 'hidden' | 'hiddenInset' | 'customButtonsOnHover';
+    autoHideMenuBar?: boolean;
     show?: boolean;
     webPreferences?: {
       preload?: string;
@@ -18,10 +21,17 @@ declare module 'electron' {
   export class BrowserWindow {
     constructor(options?: BrowserWindowConstructorOptions);
     static getAllWindows(): BrowserWindow[];
+    static fromWebContents(webContents: unknown): BrowserWindow | null;
     loadURL(url: string): Promise<void>;
     loadFile(filePath: string, options?: { hash?: string; search?: string }): Promise<void>;
     show(): void;
     focus(): void;
+    minimize(): void;
+    maximize(): void;
+    unmaximize(): void;
+    isMaximized(): boolean;
+    close(): void;
+    setBackgroundColor(backgroundColor: string): void;
     isMinimized(): boolean;
     restore(): void;
     on(event: string, listener: (...args: unknown[]) => void): this;
@@ -59,8 +69,15 @@ declare module 'electron' {
     requestSingleInstanceLock(): boolean;
   };
 
+  export interface IpcMainInvokeEvent {
+    sender: unknown;
+  }
+
   export const ipcMain: {
-    handle(channel: string, listener: (event: unknown, ...args: unknown[]) => unknown): void;
+    handle(
+      channel: string,
+      listener: (event: IpcMainInvokeEvent, ...args: unknown[]) => unknown,
+    ): void;
   };
 
   export const ipcRenderer: {

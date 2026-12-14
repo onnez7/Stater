@@ -7,6 +7,12 @@ export interface StaterDesktopBridge {
   checkForUpdates: () => Promise<{ supported: boolean; message: string }>;
   offlineSaveSnapshot: (key: string, dataJson: string) => Promise<void>;
   offlineLoadSnapshot: (key: string) => Promise<string | null>;
+  windowMinimize?: () => Promise<void>;
+  windowToggleMaximize?: () => Promise<boolean>;
+  windowIsMaximized?: () => Promise<boolean>;
+  windowClose?: () => Promise<void>;
+  setThemeBackground?: (backgroundColor: string) => Promise<void>;
+  onMaximizedChange?: (cb: (maximized: boolean) => void) => () => void;
 }
 
 export function getStaterDesktop(): StaterDesktopBridge | null {

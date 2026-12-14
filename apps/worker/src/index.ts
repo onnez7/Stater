@@ -28,8 +28,15 @@ import {
   subscription,
   transaction,
   transactionEmbedding,
+  user,
+  userPreferences,
 } from '@stater/db';
-import { OllamaClient, sendExpoPushNotifications } from '@stater/integrations';
+import {
+  buildWeeklyDigestEmailHtml,
+  OllamaClient,
+  ResendClient,
+  sendExpoPushNotifications,
+} from '@stater/integrations';
 import { Queue, Worker } from 'bullmq';
 import { and, desc, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import IORedis from 'ioredis';
@@ -608,6 +615,139 @@ async function processTransactionEmbeddingsSync() {
   return { indexedCount };
 }
 
+async function processWeeklyEmailDigests() {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.EMAIL_FROM ?? 'Stater <no-reply@stater.app>';
+  const resend = new ResendClient(apiKey, from, process.env.RESEND_API_URL);
+
+  if (!resend.isConfigured) {
+    return { skipped: true, reason: 'RESEND_API_KEY not configured' };
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const periodKey = getIsoWeekKey(today);
+  const start7 = addDaysIso(today, -7);
+
+  const optedIn = await db
+    .select({
+      userId: user.id,
+      email: user.email,
+      name: user.name,
+    })
+    .from(user)
+    .innerJoin(userPreferences, eq(user.id, userPreferences.userId))
+    .where(eq(userPreferences.emailDigestEnabled, true));
+
+  let sentCount = 0;
+
+  for (const recipient of optedIn) {
+    const dedupId = `weekly-digest:${recipient.userId}:${periodKey}`;
+    const alreadySent = await db
+      .select({ id: notificationItem.id })
+      .from(notificationItem)
+      .where(
+        and(
+          eq(notificationItem.userId, recipient.userId),
+          eq(notificationItem.entityType, 'email_digest'),
+          eq(notificationItem.entityId, dedupId),
+        ),
+      )
+      .limit(1);
+
+    if (alreadySent.length > 0) continue;
+
+    const membership = await db
+      .select({
+        spaceId: organization.id,
+        spaceName: organization.name,
+        baseCurrency: spaceSettings.baseCurrency,
+      })
+      .from(member)
+      .innerJoin(organization, eq(member.organizationId, organization.id))
+      .leftJoin(spaceSettings, eq(organization.id, spaceSettings.organizationId))
+      .where(eq(member.userId, recipient.userId))
+      .limit(1);
+
+    const sp = membership[0];
+    if (!sp) continue;
+
+    const currency = (sp.baseCurrency ?? 'BRL') as 'BRL' | 'USD' | 'EUR' | 'GBP' | 'BTC';
+
+    const [txs, subs, insights] = await Promise.all([
+      db
+        .select({
+          amountMinor: transaction.amountMinor,
+          kind: transaction.kind,
+        })
+        .from(transaction)
+        .where(
+          and(
+            eq(transaction.spaceId, sp.spaceId),
+            isNull(transaction.deletedAt),
+            gte(transaction.date, start7),
+          ),
+        ),
+      db
+        .select({ id: subscription.id })
+        .from(subscription)
+        .where(
+          and(
+            eq(subscription.spaceId, sp.spaceId),
+            isNull(subscription.deletedAt),
+            or(eq(subscription.status, 'active'), eq(subscription.status, 'trial')),
+          ),
+        ),
+      db
+        .select({ title: aiInsight.title })
+        .from(aiInsight)
+        .where(and(eq(aiInsight.spaceId, sp.spaceId), eq(aiInsight.periodKey, periodKey)))
+        .limit(4),
+    ]);
+
+    let income = 0n;
+    let expense = 0n;
+    for (const t of txs) {
+      if (t.kind === 'transfer') continue;
+      if (t.kind === 'income' || t.amountMinor > 0n) {
+        income += t.amountMinor > 0n ? t.amountMinor : -t.amountMinor;
+      } else {
+        expense += t.amountMinor < 0n ? -t.amountMinor : t.amountMinor;
+      }
+    }
+
+    const html = buildWeeklyDigestEmailHtml({
+      userName: recipient.name ?? 'Usuário',
+      spaceName: sp.spaceName,
+      netWorthFormatted: formatMoney(income - expense, currency),
+      weekExpensesFormatted: formatMoney(expense, currency),
+      upcomingCount: subs.length,
+      insights: insights.map((i) => i.title),
+    });
+
+    const result = await resend.sendEmail({
+      to: recipient.email,
+      subject: `Stater · Resumo semanal (${periodKey}) — ${sp.spaceName}`,
+      html,
+    });
+
+    if (result.delivered) {
+      await db.insert(notificationItem).values({
+        id: randomUUID(),
+        spaceId: sp.spaceId,
+        userId: recipient.userId,
+        type: 'info',
+        title: `Resumo semanal enviado (${periodKey})`,
+        body: `Enviado para ${recipient.email}`,
+        entityType: 'email_digest',
+        entityId: dedupId,
+      });
+      sentCount += 1;
+    }
+  }
+
+  return { sentCount };
+}
+
 const worker = new Worker(
   'maintenance',
   async (job) => {
@@ -635,6 +775,9 @@ const worker = new Worker(
     }
     if (job.name === 'ai-embeddings-sync') {
       return processTransactionEmbeddingsSync();
+    }
+    if (job.name === 'weekly-email-digest') {
+      return processWeeklyEmailDigests();
     }
     return { ignored: job.name };
   },
@@ -686,7 +829,12 @@ async function start() {
     { every: 6 * 60 * 60 * 1000 },
     { name: 'ai-embeddings-sync', data: {} },
   );
-  console.log('[stater-worker] BullMQ worker running (maintenance + fx-sync + reminders + pluggy + ai)');
+  await maintenanceQueue.upsertJobScheduler(
+    'weekly-email-digest',
+    { every: 24 * 60 * 60 * 1000 },
+    { name: 'weekly-email-digest', data: {} },
+  );
+  console.log('[stater-worker] BullMQ worker running (maintenance + fx-sync + reminders + pluggy + ai + email)');
 }
 
 const shutdown = async () => {

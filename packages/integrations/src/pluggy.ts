@@ -97,8 +97,20 @@ export interface PluggyInvestment {
   code?: string;
   isin?: string;
   type?: string;
+  subtype?: string;
+  quantity?: number;
+  value?: number;
+  amount?: number;
+  amountOriginal?: number;
+  amountProfit?: number;
+  annualRate?: number;
+  dueDate?: string;
   balance: number;
   currencyCode?: string;
+  institution?: {
+    name?: string;
+    number?: string;
+  } | null;
 }
 
 export interface PluggyTransaction {
@@ -386,17 +398,102 @@ export class PluggyClient {
   }
 }
 
-export function mapPluggyAccountType(acc: PluggyAccount): {
+const INVESTMENT_ACCOUNT_NAME_RE =
+  /\b(invest|investimentos?|corretora|brokerage|home\s*broker|previd[eê]ncia|tesouro|renda\s*fixa|carteira|avenue|nuinvest|easynvest|clear|warren|genial|toro|[aá]gora)\b/i;
+
+export function mapPluggyAccountType(
+  acc: PluggyAccount,
+  opts: { institutionName?: string; isBrokerage?: boolean } = {},
+): {
   type: AccountType;
   classification: AccountClassification;
 } {
-  if (acc.type === 'CREDIT' || acc.subtype === 'CREDIT_CARD') {
+  const subtype = (acc.subtype ?? '').toUpperCase();
+  if (acc.type === 'CREDIT' || subtype === 'CREDIT_CARD') {
     return { type: 'credit_card', classification: 'liability' };
   }
-  if (acc.subtype === 'SAVINGS_ACCOUNT') {
+
+  const label = `${acc.marketingName ?? ''} ${acc.name ?? ''}`.trim();
+  const isBankingExplicit = /\bbanking\b|\bconta\s*corrente\b|\bchecking\b|\bpr[eé]-?paga\b/i.test(
+    label,
+  );
+
+  if (
+    subtype.includes('INVESTMENT') ||
+    INVESTMENT_ACCOUNT_NAME_RE.test(label) ||
+    (opts.isBrokerage && !isBankingExplicit)
+  ) {
+    return { type: 'investment', classification: 'asset' };
+  }
+
+  if (subtype === 'SAVINGS_ACCOUNT') {
     return { type: 'savings', classification: 'asset' };
   }
   return { type: 'checking', classification: 'asset' };
+}
+
+export function resolvePluggyInvestmentValue(inv: PluggyInvestment): number {
+  if (typeof inv.balance === 'number' && Number.isFinite(inv.balance) && inv.balance > 0) {
+    return inv.balance;
+  }
+  if (typeof inv.amount === 'number' && Number.isFinite(inv.amount) && inv.amount > 0) {
+    return inv.amount;
+  }
+  if (
+    typeof inv.quantity === 'number' &&
+    typeof inv.value === 'number' &&
+    inv.quantity > 0 &&
+    inv.value > 0
+  ) {
+    return inv.quantity * inv.value;
+  }
+  if (typeof inv.amountOriginal === 'number' && inv.amountOriginal > 0) {
+    return inv.amountOriginal;
+  }
+  return Math.max(0, Number(inv.balance) || 0);
+}
+
+export function mapPluggyInvestmentClass(
+  inv: PluggyInvestment,
+  institutionName?: string,
+): {
+  assetClass: 'fixed_income' | 'stock_br' | 'fii' | 'stock_us' | 'etf' | 'fund' | 'crypto' | 'other';
+  country: 'BR' | 'US' | 'EU' | 'GLOBAL';
+} {
+  const combined = `${inv.type ?? ''} ${inv.subtype ?? ''} ${inv.name ?? ''}`.toUpperCase();
+  const curr = normalizePluggyCurrency(inv.currencyCode);
+  const isUsInst =
+    curr === 'USD' || /\b(avenue|nomad|interactive brokers|ibkr)\b/i.test(institutionName ?? '');
+
+  if (combined.includes('CRYPTO') || combined.includes('BITCOIN') || combined.includes('ETHEREUM')) {
+    return { assetClass: 'crypto', country: 'GLOBAL' };
+  }
+  if (combined.includes('REAL_ESTATE') || /\bFII\b/.test(combined)) {
+    return { assetClass: 'fii', country: 'BR' };
+  }
+  if (combined.includes('ETF')) {
+    return { assetClass: 'etf', country: isUsInst ? 'US' : 'BR' };
+  }
+  if (combined.includes('EQUITY') || combined.includes('STOCK') || combined.includes('BDR')) {
+    return { assetClass: isUsInst ? 'stock_us' : 'stock_br', country: isUsInst ? 'US' : 'BR' };
+  }
+  if (combined.includes('MUTUAL') || combined.includes('FUND') || combined.includes('FUNDO')) {
+    return { assetClass: 'fund', country: isUsInst ? 'US' : 'BR' };
+  }
+  if (
+    combined.includes('FIXED') ||
+    combined.includes('CDB') ||
+    combined.includes('LCI') ||
+    combined.includes('LCA') ||
+    combined.includes('TREASURY') ||
+    combined.includes('TESOURO') ||
+    combined.includes('DEBENTURE') ||
+    combined.includes('COE') ||
+    combined.includes('SECURITY')
+  ) {
+    return { assetClass: 'fixed_income', country: isUsInst ? 'US' : 'BR' };
+  }
+  return { assetClass: isUsInst ? 'stock_us' : 'fixed_income', country: isUsInst ? 'US' : 'BR' };
 }
 
 export function normalizePluggyCurrency(code?: string): Currency {

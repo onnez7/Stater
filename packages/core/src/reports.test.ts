@@ -6,6 +6,7 @@ import {
   computeScenarioProjection,
   computeSpendingHeatmap,
   computeTreemapBreakdown,
+  computeYearInReview,
 } from './reports';
 
 describe('Fase 6 reports & scenario engine', () => {
@@ -109,5 +110,60 @@ describe('Fase 6 reports & scenario engine', () => {
     expect(csv.startsWith('\uFEFF')).toBe(true);
     expect(csv).toContain('12.345.678/0001-99');
     expect(csv).toContain('Nota Fiscal 101');
+  });
+
+  it('computes year in review totals, top categories, merchants and best month', () => {
+    const review = computeYearInReview({
+      year: 2026,
+      currency: 'BRL',
+      netWorthMinor: 5_000_000n,
+      activeSubscriptionsAnnualMinor: 120_000n,
+      activeSubscriptionsCount: 3,
+      transactions: [
+        {
+          date: '2026-01-05',
+          description: 'Salário Jan',
+          categoryName: 'Salário',
+          kind: 'income',
+          amountMinor: 1_000_000n,
+        },
+        {
+          date: '2026-01-12',
+          description: 'Supermercado X',
+          merchantName: 'Supermercado X',
+          categoryName: 'Mercado',
+          categoryColor: '#F26B21',
+          kind: 'expense',
+          amountMinor: -200_000n,
+        },
+        {
+          date: '2026-02-10',
+          description: 'Passagem Aérea',
+          merchantName: 'Latam',
+          categoryName: 'Viagem',
+          categoryColor: '#2F7BE0',
+          kind: 'expense',
+          amountMinor: -350_000n,
+        },
+        {
+          date: '2025-12-20',
+          description: 'Ano anterior ignorado',
+          categoryName: 'Outros',
+          kind: 'expense',
+          amountMinor: -900_000n,
+        },
+      ],
+    });
+
+    expect(review.totalIncomeMinor).toBe(1_000_000n);
+    expect(review.totalExpenseMinor).toBe(550_000n);
+    expect(review.netSavingsMinor).toBe(450_000n);
+    expect(review.savingsRatePct).toBe(45);
+    expect(review.transactionsCount).toBe(3);
+    expect(review.bestSavingMonth?.month).toBe('2026-01');
+    expect(review.highestSpendMonth?.month).toBe('2026-02');
+    expect(review.biggestExpense?.description).toBe('Passagem Aérea');
+    expect(review.topCategories[0]?.categoryName).toBe('Viagem');
+    expect(review.topMerchants[0]?.merchant).toBe('Latam');
   });
 });

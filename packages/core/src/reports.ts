@@ -386,3 +386,196 @@ export function buildAccountantCsv(input: {
 
   return lines.join('\r\n');
 }
+
+export interface YearInReviewInput {
+  year: number;
+  currency: Currency;
+  transactions: Array<{
+    date: string;
+    description: string;
+    merchantName?: string | null;
+    categoryName: string;
+    categoryColor?: string;
+    categoryIcon?: string;
+    kind: 'income' | 'expense' | 'transfer';
+    amountMinor: bigint;
+  }>;
+  activeSubscriptionsAnnualMinor: bigint;
+  activeSubscriptionsCount: number;
+  netWorthMinor: bigint;
+}
+
+export interface YearInReviewResult {
+  year: number;
+  currency: Currency;
+  totalIncomeMinor: bigint;
+  totalExpenseMinor: bigint;
+  netSavingsMinor: bigint;
+  savingsRatePct: number;
+  transactionsCount: number;
+  netWorthMinor: bigint;
+  activeSubscriptionsAnnualMinor: bigint;
+  activeSubscriptionsCount: number;
+  bestSavingMonth: { month: string; netMinor: bigint } | null;
+  highestSpendMonth: { month: string; expenseMinor: bigint } | null;
+  biggestExpense: {
+    date: string;
+    description: string;
+    categoryName: string;
+    amountMinor: bigint;
+  } | null;
+  monthlySeries: Array<{
+    month: string;
+    incomeMinor: bigint;
+    expenseMinor: bigint;
+    netMinor: bigint;
+  }>;
+  topCategories: Array<{
+    categoryName: string;
+    color: string;
+    icon: string;
+    amountMinor: bigint;
+    sharePct: number;
+  }>;
+  topMerchants: Array<{
+    merchant: string;
+    count: number;
+    amountMinor: bigint;
+  }>;
+}
+
+export function computeYearInReview(input: YearInReviewInput): YearInReviewResult {
+  const yearPrefix = `${input.year}-`;
+  const months = Array.from(
+    { length: 12 },
+    (_, i) => `${input.year}-${String(i + 1).padStart(2, '0')}`,
+  );
+  const monthMap = new Map<string, { incomeMinor: bigint; expenseMinor: bigint }>();
+  for (const m of months) {
+    monthMap.set(m, { incomeMinor: 0n, expenseMinor: 0n });
+  }
+
+  let totalIncomeMinor = 0n;
+  let totalExpenseMinor = 0n;
+  let transactionsCount = 0;
+
+  const catMap = new Map<
+    string,
+    { categoryName: string; color: string; icon: string; amountMinor: bigint }
+  >();
+  const merchantMap = new Map<string, { merchant: string; count: number; amountMinor: bigint }>();
+  let biggestExpense: YearInReviewResult['biggestExpense'] = null;
+
+  for (const tx of input.transactions) {
+    if (!tx.date.startsWith(yearPrefix) || tx.kind === 'transfer') continue;
+    const ym = tx.date.slice(0, 7);
+    const bucket = monthMap.get(ym);
+    if (!bucket) continue;
+    transactionsCount += 1;
+
+    if (tx.kind === 'income' || tx.amountMinor > 0n) {
+      const abs = tx.amountMinor > 0n ? tx.amountMinor : -tx.amountMinor;
+      totalIncomeMinor += abs;
+      bucket.incomeMinor += abs;
+    } else {
+      const abs = tx.amountMinor < 0n ? -tx.amountMinor : tx.amountMinor;
+      totalExpenseMinor += abs;
+      bucket.expenseMinor += abs;
+
+      const catEntry = catMap.get(tx.categoryName) ?? {
+        categoryName: tx.categoryName,
+        color: tx.categoryColor || '#F26B21',
+        icon: tx.categoryIcon || 'IconTag',
+        amountMinor: 0n,
+      };
+      catEntry.amountMinor += abs;
+      catMap.set(tx.categoryName, catEntry);
+
+      const merchantLabel = (tx.merchantName || tx.description || 'Outros').trim();
+      const mKey = merchantLabel.toLowerCase();
+      const mEntry = merchantMap.get(mKey) ?? {
+        merchant: merchantLabel,
+        count: 0,
+        amountMinor: 0n,
+      };
+      mEntry.count += 1;
+      mEntry.amountMinor += abs;
+      merchantMap.set(mKey, mEntry);
+
+      if (!biggestExpense || abs > biggestExpense.amountMinor) {
+        biggestExpense = {
+          date: tx.date,
+          description: tx.description,
+          categoryName: tx.categoryName,
+          amountMinor: abs,
+        };
+      }
+    }
+  }
+
+  const netSavingsMinor = totalIncomeMinor - totalExpenseMinor;
+  const savingsRatePct =
+    totalIncomeMinor > 0n
+      ? Number(((Number(netSavingsMinor) / Number(totalIncomeMinor)) * 100).toFixed(1))
+      : 0;
+
+  const monthlySeries = months.map((m) => {
+    const b = monthMap.get(m)!;
+    return {
+      month: m,
+      incomeMinor: b.incomeMinor,
+      expenseMinor: b.expenseMinor,
+      netMinor: b.incomeMinor - b.expenseMinor,
+    };
+  });
+
+  let bestSavingMonth: YearInReviewResult['bestSavingMonth'] = null;
+  let highestSpendMonth: YearInReviewResult['highestSpendMonth'] = null;
+  for (const row of monthlySeries) {
+    if (row.incomeMinor > 0n || row.expenseMinor > 0n) {
+      if (!bestSavingMonth || row.netMinor > bestSavingMonth.netMinor) {
+        bestSavingMonth = { month: row.month, netMinor: row.netMinor };
+      }
+      if (
+        row.expenseMinor > 0n &&
+        (!highestSpendMonth || row.expenseMinor > highestSpendMonth.expenseMinor)
+      ) {
+        highestSpendMonth = { month: row.month, expenseMinor: row.expenseMinor };
+      }
+    }
+  }
+
+  const topCategories = Array.from(catMap.values())
+    .sort((a, b) => (b.amountMinor > a.amountMinor ? 1 : b.amountMinor < a.amountMinor ? -1 : 0))
+    .slice(0, 5)
+    .map((c) => ({
+      ...c,
+      sharePct:
+        totalExpenseMinor > 0n
+          ? Number(((Number(c.amountMinor) / Number(totalExpenseMinor)) * 100).toFixed(1))
+          : 0,
+    }));
+
+  const topMerchants = Array.from(merchantMap.values())
+    .sort((a, b) => (b.amountMinor > a.amountMinor ? 1 : b.amountMinor < a.amountMinor ? -1 : 0))
+    .slice(0, 5);
+
+  return {
+    year: input.year,
+    currency: input.currency,
+    totalIncomeMinor,
+    totalExpenseMinor,
+    netSavingsMinor,
+    savingsRatePct,
+    transactionsCount,
+    netWorthMinor: input.netWorthMinor,
+    activeSubscriptionsAnnualMinor: input.activeSubscriptionsAnnualMinor,
+    activeSubscriptionsCount: input.activeSubscriptionsCount,
+    bestSavingMonth,
+    highestSpendMonth,
+    biggestExpense,
+    monthlySeries,
+    topCategories,
+    topMerchants,
+  };
+}

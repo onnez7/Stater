@@ -5,25 +5,30 @@ import type { Currency, DashboardWidgetConfig } from '@stater/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import {
-  ArrowDown,
-  ArrowDownLeft,
-  ArrowLeftRight,
-  ArrowUp,
-  ArrowUpRight,
-  Columns2,
-  Eye,
-  EyeOff,
-  GripVertical,
-  Landmark,
-  Maximize2,
-  Plus,
-  Repeat,
-  RotateCcw,
-  SlidersHorizontal,
-  TrendingUp,
-} from 'lucide-react';
+  IconAdjustmentsHorizontal,
+  IconArrowDown,
+  IconArrowDownLeft,
+  IconArrowUp,
+  IconArrowUpRight,
+  IconArrowsLeftRight,
+  IconBuildingBank,
+  IconChartPie,
+  IconColumns2,
+  IconEye,
+  IconEyeOff,
+  IconGripVertical,
+  IconMaximize,
+  IconPlus,
+  IconRepeat,
+  IconRotateClockwise,
+  IconSparkles,
+  IconTrendingUp,
+} from '@tabler/icons-react';
 import { useEffect, useMemo, useState } from 'react';
+import { CategoryIcon } from '../components/ui/CategoryIconPicker';
 import { GlassButton, GlassCard, StatusPill } from '../components/ui/Glass';
+import { InstitutionLogo } from '../components/ui/InstitutionLogo';
+import { MoneyText } from '../components/ui/MoneyText';
 import { getStaterDesktop } from '../lib/desktop-bridge';
 
 const WIDGET_LABELS: Record<DashboardWidgetConfig['id'], string> = {
@@ -83,8 +88,8 @@ function NetWorthChart({
       <svg viewBox={`0 0 ${width} ${height}`} className="h-40 w-full overflow-visible">
         <defs>
           <linearGradient id="staterNetWorthGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#FF6A1A" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#FF6A1A" stopOpacity="0.0" />
+            <stop offset="0%" stopColor="var(--action-primary)" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="var(--action-primary)" stopOpacity="0.0" />
           </linearGradient>
         </defs>
         {areaPath ? <path d={areaPath} fill="url(#staterNetWorthGrad)" /> : null}
@@ -92,7 +97,7 @@ function NetWorthChart({
           <path
             d={linePath}
             fill="none"
-            stroke="#FF6A1A"
+            stroke="var(--action-primary)"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -104,7 +109,7 @@ function NetWorthChart({
             cx={pt.x}
             cy={pt.y}
             r={idx === coords.length - 1 ? 4 : 2}
-            fill="#FF6A1A"
+            fill="var(--action-primary)"
           />
         ))}
       </svg>
@@ -217,48 +222,139 @@ export function OverviewPage() {
   function renderWidgetContent(id: DashboardWidgetConfig['id']) {
     if (id === 'net_worth') {
       return (
-        <GlassCard large className="h-full">
-          <div className="flex items-start justify-between">
+        <div className="surface-hero h-full p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
             <div>
-              <span className="text-xs font-medium uppercase tracking-wider text-[var(--stater-text-secondary)]">
+              <span
+                className="text-xs font-medium uppercase tracking-wider"
+                style={{ color: 'var(--hero-text-secondary)' }}
+              >
                 Patrimônio líquido · {currency}
               </span>
-              <div className="tabular-nums mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">
-                {formatMoney(data?.netWorthMinor ?? 0n, currency)}
+              <div
+                className="mt-2 text-4xl font-semibold sm:text-5xl"
+                style={{ color: 'var(--hero-text-primary)' }}
+              >
+                <MoneyText
+                  minorAmount={data?.netWorthMinor ?? 0n}
+                  currency={currency}
+                  hidden={privacyMode}
+                  hero
+                />
               </div>
             </div>
-            <StatusPill tone="success">
+            <span
+              className="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium"
+              style={{
+                backgroundColor: 'rgba(128,128,128,0.18)',
+                color: 'var(--hero-text-primary)',
+              }}
+            >
               {data?.accountsCount ?? 0} {data?.accountsCount === 1 ? 'conta' : 'contas'}
-            </StatusPill>
+            </span>
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/[0.08] pt-4 sm:grid-cols-4">
+          <div
+            className="mt-5 grid grid-cols-2 gap-3 border-t pt-4 sm:grid-cols-4"
+            style={{ borderColor: 'rgba(128,128,128,0.22)' }}
+          >
             <div>
-              <div className="text-xs text-[var(--stater-text-muted)]">Ativos</div>
-              <div className="tabular-nums mt-1 text-base font-medium text-[#2BD97C]">
-                {formatMoney(data?.totalAssetsMinor ?? 0n, currency)}
+              <div className="text-xs" style={{ color: 'var(--hero-text-secondary)' }}>
+                Ativos
+              </div>
+              <div className="mt-1 text-base font-semibold" style={{ color: 'var(--hero-text-primary)' }}>
+                <MoneyText
+                  minorAmount={data?.totalAssetsMinor ?? 0n}
+                  currency={currency}
+                  hidden={privacyMode}
+                />
               </div>
             </div>
             <div>
-              <div className="text-xs text-[var(--stater-text-muted)]">Passivos</div>
-              <div className="tabular-nums mt-1 text-base font-medium text-[#FF8A98]">
-                {formatMoney(data?.totalLiabilitiesMinor ?? 0n, currency)}
+              <div className="text-xs" style={{ color: 'var(--hero-text-secondary)' }}>
+                Passivos
+              </div>
+              <div className="mt-1 text-base font-semibold" style={{ color: 'var(--hero-text-primary)' }}>
+                <MoneyText
+                  minorAmount={data?.totalLiabilitiesMinor ?? 0n}
+                  currency={currency}
+                  hidden={privacyMode}
+                />
               </div>
             </div>
             <div>
-              <div className="text-xs text-[var(--stater-text-muted)]">Receitas do mês</div>
-              <div className="tabular-nums mt-1 text-base font-medium">
-                {formatMoney(data?.monthlyIncomeMinor ?? 0n, currency)}
+              <div className="text-xs" style={{ color: 'var(--hero-text-secondary)' }}>
+                Receitas do mês
+              </div>
+              <div className="mt-1 text-base font-semibold" style={{ color: 'var(--hero-text-primary)' }}>
+                <MoneyText
+                  minorAmount={data?.monthlyIncomeMinor ?? 0n}
+                  currency={currency}
+                  hidden={privacyMode}
+                />
               </div>
             </div>
             <div>
-              <div className="text-xs text-[var(--stater-text-muted)]">Gastos do mês</div>
-              <div className="tabular-nums mt-1 text-base font-medium">
-                {formatMoney(data?.monthlyExpenseMinor ?? 0n, currency)}
+              <div className="text-xs" style={{ color: 'var(--hero-text-secondary)' }}>
+                Gastos do mês
+              </div>
+              <div className="mt-1 text-base font-semibold" style={{ color: 'var(--hero-text-primary)' }}>
+                <MoneyText
+                  minorAmount={data?.monthlyExpenseMinor ?? 0n}
+                  currency={currency}
+                  hidden={privacyMode}
+                />
               </div>
             </div>
           </div>
-        </GlassCard>
+
+          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Link
+              to="/transactions"
+              className="flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] px-3 py-2 text-xs font-medium transition hover:opacity-90"
+              style={{
+                backgroundColor: 'var(--action-primary)',
+                color: 'var(--text-on-accent)',
+              }}
+            >
+              <IconPlus size={16} />
+              Novo lançamento
+            </Link>
+            <Link
+              to="/accounts"
+              className="flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] px-3 py-2 text-xs font-medium transition hover:opacity-85"
+              style={{
+                backgroundColor: 'rgba(128,128,128,0.18)',
+                color: 'var(--hero-text-primary)',
+              }}
+            >
+              <IconBuildingBank size={16} />
+              Contas & Bancos
+            </Link>
+            <Link
+              to="/investments"
+              className="flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] px-3 py-2 text-xs font-medium transition hover:opacity-85"
+              style={{
+                backgroundColor: 'rgba(128,128,128,0.18)',
+                color: 'var(--hero-text-primary)',
+              }}
+            >
+              <IconTrendingUp size={16} />
+              Investimentos
+            </Link>
+            <Link
+              to="/reports"
+              className="flex min-h-[44px] items-center justify-center gap-2 rounded-[14px] px-3 py-2 text-xs font-medium transition hover:opacity-85"
+              style={{
+                backgroundColor: 'rgba(128,128,128,0.18)',
+                color: 'var(--hero-text-primary)',
+              }}
+            >
+              <IconSparkles size={16} />
+              Retrospectiva
+            </Link>
+          </div>
+        </div>
       );
     }
 
@@ -266,11 +362,11 @@ export function OverviewPage() {
       return (
         <GlassCard large className="flex h-full flex-col justify-between">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-semibold">
-              <TrendingUp className="h-4 w-4 text-[#FF6A1A]" />
+            <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+              <IconTrendingUp size={18} className="text-[var(--text-accent)]" />
               Evolução do patrimônio
             </div>
-            <span className="text-xs text-[var(--stater-text-muted)]">
+            <span className="tabular-nums text-xs text-[var(--text-muted)]">
               Saldo do mês: {formatMoney(data?.monthlyNetMinor ?? 0n, currency)}
             </span>
           </div>
@@ -286,25 +382,25 @@ export function OverviewPage() {
         <GlassCard className="h-full space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-semibold">
-              <Repeat className="h-4 w-4 text-[#FF6A1A]" />
+              <IconRepeat size={18} className="text-[var(--text-accent)]" />
               Assinaturas & Orçamentos
             </div>
-            <Link to="/subscriptions" className="text-xs text-[#FF8E52] hover:underline">
+            <Link to="/subscriptions" className="text-xs text-[var(--text-accent)] hover:underline">
               Gerenciar
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
-              <div className="text-[11px] text-[var(--stater-text-muted)]">
+            <div className="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3">
+              <div className="text-[11px] text-[var(--text-muted)]">
                 Assinaturas ({data?.activeSubscriptionsCount ?? 0} ativas)
               </div>
-              <div className="tabular-nums mt-1 text-lg font-semibold">
+              <div className="tabular-nums mt-1 text-lg font-semibold text-[var(--text-primary)]">
                 {formatMoney(data?.monthlySubscriptionsMinor ?? 0n, currency)}/mês
               </div>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
-              <div className="text-[11px] text-[var(--stater-text-muted)]">Orçamentos em alerta</div>
-              <div className="mt-1 text-lg font-semibold">
+            <div className="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3">
+              <div className="text-[11px] text-[var(--text-muted)]">Orçamentos em alerta</div>
+              <div className="mt-1 text-lg font-semibold text-[var(--text-primary)]">
                 {(data?.budgetsAlertCount ?? 0) > 0
                   ? `${data?.budgetsAlertCount} alerta(s)`
                   : 'Em dia'}
@@ -320,23 +416,23 @@ export function OverviewPage() {
         <GlassCard className="h-full space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-semibold">
-              <TrendingUp className="h-4 w-4 text-[#2BD97C]" />
+              <IconTrendingUp size={18} className="text-[var(--status-success)]" />
               Investimentos & Cripto
             </div>
-            <Link to="/investments" className="text-xs text-[#FF8E52] hover:underline">
+            <Link to="/investments" className="text-xs text-[var(--text-accent)] hover:underline">
               Abrir carteira
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
-              <div className="text-[11px] text-[var(--stater-text-muted)]">Total investido</div>
-              <div className="tabular-nums mt-1 text-lg font-semibold text-[#2BD97C]">
+            <div className="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3">
+              <div className="text-[11px] text-[var(--text-muted)]">Total investido</div>
+              <div className="tabular-nums mt-1 text-lg font-semibold text-[var(--status-success)]">
                 {formatMoney(data?.investmentsTotalMinor ?? 0n, currency)}
               </div>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
-              <div className="text-[11px] text-[var(--stater-text-muted)]">Criptomoedas</div>
-              <div className="tabular-nums mt-1 text-lg font-semibold">
+            <div className="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3">
+              <div className="text-[11px] text-[var(--text-muted)]">Criptomoedas</div>
+              <div className="tabular-nums mt-1 text-lg font-semibold text-[var(--text-primary)]">
                 {formatMoney(data?.cryptoTotalMinor ?? 0n, currency)}
               </div>
             </div>
@@ -349,8 +445,11 @@ export function OverviewPage() {
       return (
         <GlassCard className="h-full">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">Gastos por categoria (mês)</h2>
-            <Link to="/transactions" className="text-xs text-[#FF8E52] hover:underline">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <IconChartPie size={18} className="text-[var(--text-accent)]" />
+              Gastos por categoria (mês)
+            </h2>
+            <Link to="/transactions" className="text-xs text-[var(--text-accent)] hover:underline">
               Ver todos
             </Link>
           </div>
@@ -361,24 +460,27 @@ export function OverviewPage() {
                   maxCatMinor > 0n
                     ? Math.max(6, Math.round((Number(cat.amountMinor) / Number(maxCatMinor)) * 100))
                     : 0;
+                const iconColor = cat.iconColor || cat.color;
                 return (
-                  <div key={cat.name} className="space-y-1">
+                  <div key={cat.name} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="flex items-center gap-2">
                         <span
-                          className="h-2.5 w-2.5 rounded-full"
-                          style={{ backgroundColor: cat.color }}
-                        />
-                        {cat.name}
+                          className="flex h-6 w-6 items-center justify-center rounded-[8px]"
+                          style={{ backgroundColor: `${iconColor}20` }}
+                        >
+                          <CategoryIcon name={cat.icon} color={iconColor} size={14} />
+                        </span>
+                        <span className="font-medium text-[var(--text-primary)]">{cat.name}</span>
                       </span>
-                      <span className="tabular-nums font-medium">
+                      <span className="tabular-nums font-semibold text-[var(--text-primary)]">
                         {formatMoney(cat.amountMinor, currency)}
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-elevated)]">
                       <div
                         className="h-full rounded-full"
-                        style={{ width: `${pct}%`, backgroundColor: cat.color }}
+                        style={{ width: `${pct}%`, backgroundColor: iconColor }}
                       />
                     </div>
                   </div>
@@ -386,7 +488,7 @@ export function OverviewPage() {
               })}
             </div>
           ) : (
-            <p className="mt-6 text-xs text-[var(--stater-text-muted)]">
+            <p className="mt-6 text-xs text-[var(--text-muted)]">
               Nenhuma despesa registrada neste mês ainda.
             </p>
           )}
@@ -398,51 +500,81 @@ export function OverviewPage() {
       <GlassCard className="h-full">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Últimos lançamentos</h2>
-          <Link to="/transactions" className="text-xs text-[#FF8E52] hover:underline">
+          <Link to="/transactions" className="text-xs text-[var(--text-accent)] hover:underline">
             Abrir tabela completa
           </Link>
         </div>
 
         {data && data.recentTransactions.length > 0 ? (
-          <div className="mt-3 divide-y divide-white/[0.07]">
+          <div className="mt-3 divide-y divide-[var(--border-subtle)]">
             {data.recentTransactions.map((tx) => (
               <div key={tx.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.06]">
-                    {tx.kind === 'transfer' ? (
-                      <ArrowLeftRight className="h-4 w-4 text-[var(--stater-text-secondary)]" />
-                    ) : tx.amountMinor >= 0n ? (
-                      <ArrowDownLeft className="h-4 w-4 text-[#2BD97C]" />
-                    ) : (
-                      <ArrowUpRight className="h-4 w-4 text-[#FF8A98]" />
-                    )}
-                  </div>
+                  {tx.categoryIcon ? (
+                    <div
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px]"
+                      style={{
+                        backgroundColor: `${tx.categoryIconColor || tx.categoryColor || '#2A2A2A'}20`,
+                      }}
+                    >
+                      <CategoryIcon
+                        name={tx.categoryIcon}
+                        color={tx.categoryIconColor || tx.categoryColor || undefined}
+                        size={18}
+                      />
+                    </div>
+                  ) : tx.accountLogoUrl ? (
+                    <InstitutionLogo
+                      name={tx.accountName}
+                      logoUrl={tx.accountLogoUrl}
+                      color={tx.accountColor}
+                      size="sm"
+                    />
+                  ) : (
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-elevated)]">
+                      {tx.kind === 'transfer' ? (
+                        <IconArrowsLeftRight size={16} className="text-[var(--text-secondary)]" />
+                      ) : tx.amountMinor >= 0n ? (
+                        <IconArrowDownLeft size={16} className="text-[var(--status-success)]" />
+                      ) : (
+                        <IconArrowUpRight size={16} className="text-[var(--text-secondary)]" />
+                      )}
+                    </div>
+                  )}
                   <div className="min-w-0">
-                    <div className="truncate font-medium">{tx.description}</div>
-                    <div className="text-xs text-[var(--stater-text-muted)]">
+                    <div className="truncate font-medium text-[var(--text-primary)]">
+                      {tx.description}
+                    </div>
+                    <div className="text-xs text-[var(--text-muted)]">
                       {tx.date} · {tx.accountName}
                       {tx.categoryName ? ` · ${tx.categoryName}` : ''}
                     </div>
                   </div>
                 </div>
 
-                <div
-                  className={`tabular-nums shrink-0 font-semibold ${
-                    tx.kind === 'transfer'
-                      ? 'text-[var(--stater-text-secondary)]'
-                      : tx.amountMinor >= 0n
-                        ? 'text-[#2BD97C]'
-                        : 'text-[var(--stater-text-primary)]'
-                  }`}
-                >
-                  {formatMoney(tx.amountMinor, tx.currency)}
+                <div className="shrink-0 text-sm">
+                  {tx.kind === 'transfer' ? (
+                    <MoneyText
+                      minorAmount={tx.amountMinor}
+                      currency={tx.currency}
+                      hidden={privacyMode}
+                      className="font-medium text-[var(--text-secondary)]"
+                    />
+                  ) : (
+                    <MoneyText
+                      minorAmount={tx.amountMinor}
+                      currency={tx.currency}
+                      hidden={privacyMode}
+                      transaction
+                    />
+                  )}
                 </div>
               </div>
             ))}
           </div>
         ) : (
           <div className="mt-6 flex flex-col items-start gap-3">
-            <p className="text-xs text-[var(--stater-text-muted)]">
+            <p className="text-xs text-[var(--text-muted)]">
               Comece criando uma conta e lançando ou importando seu extrato CSV/OFX.
             </p>
             <Link to="/accounts">
@@ -473,7 +605,7 @@ export function OverviewPage() {
             variant={customizing ? 'primary' : 'secondary'}
             onClick={() => setCustomizing((v) => !v)}
           >
-            <SlidersHorizontal className="h-4 w-4" />
+            <IconAdjustmentsHorizontal size={16} />
             {customizing ? 'Concluir layout' : 'Personalizar'}
           </GlassButton>
           {customizing ? (
@@ -482,19 +614,19 @@ export function OverviewPage() {
               variant="ghost"
               onClick={() => commitLayout(DEFAULT_DASHBOARD_LAYOUT)}
             >
-              <RotateCcw className="h-4 w-4" />
+              <IconRotateClockwise size={16} />
               Restaurar padrão
             </GlassButton>
           ) : null}
           <Link to="/accounts">
             <GlassButton variant="secondary">
-              <Landmark className="h-4 w-4 text-[#FF6A1A]" />
+              <IconBuildingBank size={16} className="text-[var(--text-accent)]" />
               Contas ({data?.accountsCount ?? 0})
             </GlassButton>
           </Link>
           <Link to="/transactions">
             <GlassButton variant="primary">
-              <Plus className="h-4 w-4" />
+              <IconPlus size={16} />
               Lançar / Importar
             </GlassButton>
           </Link>
@@ -502,8 +634,8 @@ export function OverviewPage() {
       </header>
 
       {customizing ? (
-        <GlassCard className="border-[#FF6A1A]/35 bg-[#FF6A1A]/10">
-          <div className="text-xs font-medium text-white">
+        <GlassCard className="border-[var(--action-primary)]/35 bg-[var(--accent-soft)]">
+          <div className="text-xs font-medium text-[var(--text-primary)]">
             Arraste os cartões para reordenar, altere entre largura inteira/meia ou oculte blocos. O layout é salvo no seu perfil.
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -520,11 +652,11 @@ export function OverviewPage() {
                 }
                 className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition ${
                   w.visible
-                    ? 'border-[#2BD97C]/40 bg-[#2BD97C]/15 text-white'
-                    : 'border-white/10 bg-white/[0.04] text-[var(--stater-text-muted)]'
+                    ? 'border-[var(--status-success)]/40 bg-[var(--status-success)]/15 text-[var(--text-primary)]'
+                    : 'border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--text-muted)]'
                 }`}
               >
-                {w.visible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                {w.visible ? <IconEye size={13} /> : <IconEyeOff size={13} />}
                 {WIDGET_LABELS[w.id]}
               </button>
             ))}
@@ -554,9 +686,9 @@ export function OverviewPage() {
               }`}
             >
               {customizing ? (
-                <div className="mb-1.5 flex items-center justify-between rounded-xl border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs">
-                  <span className="flex items-center gap-1.5 font-medium text-white">
-                    <GripVertical className="h-3.5 w-3.5 text-[#FF6A1A]" />
+                <div className="mb-1.5 flex items-center justify-between rounded-[12px] border border-[var(--border-default)] bg-[var(--surface-card)] px-3 py-1.5 text-xs">
+                  <span className="flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
+                    <IconGripVertical size={14} className="text-[var(--text-accent)]" />
                     {WIDGET_LABELS[w.id]}
                   </span>
                   <div className="flex items-center gap-1">
@@ -564,19 +696,19 @@ export function OverviewPage() {
                       type="button"
                       onClick={() => moveWidget(w.id, -1)}
                       disabled={idx === 0}
-                      className="cursor-pointer rounded p-1 hover:bg-white/10 disabled:opacity-30"
+                      className="cursor-pointer rounded p-1 hover:bg-[var(--surface-elevated)] disabled:opacity-30"
                       title="Mover para cima"
                     >
-                      <ArrowUp className="h-3.5 w-3.5" />
+                      <IconArrowUp size={14} />
                     </button>
                     <button
                       type="button"
                       onClick={() => moveWidget(w.id, 1)}
                       disabled={idx === layout.length - 1}
-                      className="cursor-pointer rounded p-1 hover:bg-white/10 disabled:opacity-30"
+                      className="cursor-pointer rounded p-1 hover:bg-[var(--surface-elevated)] disabled:opacity-30"
                       title="Mover para baixo"
                     >
-                      <ArrowDown className="h-3.5 w-3.5" />
+                      <IconArrowDown size={14} />
                     </button>
                     <button
                       type="button"
@@ -589,13 +721,13 @@ export function OverviewPage() {
                           ),
                         )
                       }
-                      className="cursor-pointer rounded p-1 hover:bg-white/10"
+                      className="cursor-pointer rounded p-1 hover:bg-[var(--surface-elevated)]"
                       title={w.span === 'full' ? 'Meia largura' : 'Largura inteira'}
                     >
                       {w.span === 'full' ? (
-                        <Columns2 className="h-3.5 w-3.5" />
+                        <IconColumns2 size={14} />
                       ) : (
-                        <Maximize2 className="h-3.5 w-3.5" />
+                        <IconMaximize size={14} />
                       )}
                     </button>
                   </div>

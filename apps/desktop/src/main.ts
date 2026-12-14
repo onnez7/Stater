@@ -43,7 +43,10 @@ function createStaterWindow(routePath = '/', title = 'Stater · Finanças'): Bro
     minWidth: 960,
     minHeight: 640,
     title,
-    backgroundColor: '#0B0B0C',
+    backgroundColor: '#121212',
+    frame: false,
+    titleBarStyle: 'hidden',
+    autoHideMenuBar: true,
     show: true,
     webPreferences: {
       preload: join(__dirname, 'preload.js'),
@@ -52,6 +55,14 @@ function createStaterWindow(routePath = '/', title = 'Stater · Finanças'): Bro
       sandbox: true,
     },
   });
+
+  const emitMaxState = () => {
+    win.webContents.send('stater:window-maximized', win.isMaximized());
+  };
+  win.on('maximize', emitMaxState);
+  win.on('unmaximize', emitMaxState);
+  win.on('enter-full-screen', emitMaxState);
+  win.on('leave-full-screen', emitMaxState);
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://') || url.startsWith('http://')) {
@@ -173,6 +184,40 @@ function registerIpcHandlers() {
       mainWindow?.webContents.send('stater:statement-file', event);
     });
     return { watching: p.folderPath };
+  });
+
+  ipcMain.handle('stater:window-minimize', (evt) => {
+    const win = BrowserWindow.fromWebContents(evt.sender) ?? mainWindow;
+    win?.minimize();
+  });
+
+  ipcMain.handle('stater:window-toggle-maximize', (evt) => {
+    const win = BrowserWindow.fromWebContents(evt.sender) ?? mainWindow;
+    if (!win) return false;
+    if (win.isMaximized()) {
+      win.unmaximize();
+      return false;
+    }
+    win.maximize();
+    return true;
+  });
+
+  ipcMain.handle('stater:window-is-maximized', (evt) => {
+    const win = BrowserWindow.fromWebContents(evt.sender) ?? mainWindow;
+    return win ? win.isMaximized() : false;
+  });
+
+  ipcMain.handle('stater:window-close', (evt) => {
+    const win = BrowserWindow.fromWebContents(evt.sender) ?? mainWindow;
+    win?.close();
+  });
+
+  ipcMain.handle('stater:set-theme-background', (evt, payload: unknown) => {
+    const p = (payload ?? {}) as { backgroundColor?: string };
+    const win = BrowserWindow.fromWebContents(evt.sender) ?? mainWindow;
+    if (win && p.backgroundColor && /^#[0-9a-fA-F]{6}$/.test(p.backgroundColor)) {
+      win.setBackgroundColor(p.backgroundColor);
+    }
   });
 }
 

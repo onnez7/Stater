@@ -10,19 +10,19 @@ import type {
 } from '@stater/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  AlertTriangle,
-  ArrowUpRight,
-  Coins,
-  FileSpreadsheet,
-  Globe2,
-  Landmark,
-  Plus,
-  RefreshCw,
-  ShieldCheck,
-  Trash2,
-  TrendingUp,
-  X,
-} from 'lucide-react';
+  IconAlertTriangle,
+  IconArrowUpRight,
+  IconBuildingBank,
+  IconCoins,
+  IconFileSpreadsheet,
+  IconPlus,
+  IconRefresh,
+  IconShieldCheck,
+  IconTrash,
+  IconTrendingUp,
+  IconX,
+} from '@tabler/icons-react';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import {
   GlassButton,
@@ -30,6 +30,7 @@ import {
   GlassInput,
   StatusPill,
 } from '../components/ui/Glass';
+import { InstitutionLogo } from '../components/ui/InstitutionLogo';
 
 const ASSET_CLASS_LABELS: Record<AssetClass, string> = {
   fixed_income: 'Renda Fixa',
@@ -136,6 +137,7 @@ export function InvestmentsPage() {
   const portfolio = portfolioQuery.data;
   const baseCurr = portfolio?.spaceCurrency ?? 'BRL';
   const positions = portfolio?.positions ?? [];
+  const investmentAccounts = portfolio?.investmentAccounts ?? [];
   const txs = txsQuery.data ?? [];
   const connections = connectionsQuery.data ?? [];
 
@@ -221,8 +223,8 @@ export function InvestmentsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Investimentos, Cripto & Exterior</h1>
-          <p className="text-sm text-[var(--stater-text-secondary)]">
-            Ações B3/US, FIIs, Renda Fixa, Binance, Mercado Bitcoin, Wise e apoio ao IR.
+          <p className="text-sm text-[var(--text-secondary)]">
+            Ações B3/US, FIIs, Renda Fixa, BTG, C6, Avenue (Pluggy), Binance, Mercado Bitcoin e apoio ao IR.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -233,7 +235,7 @@ export function InvestmentsPage() {
             }}
             disabled={refreshQuotes.isPending}
           >
-            <RefreshCw className="h-4 w-4" />
+            <IconRefresh size={16} />
             {refreshQuotes.isPending ? 'Atualizando...' : 'Atualizar cotações'}
           </GlassButton>
           {positions.length > 0 ? (
@@ -243,27 +245,27 @@ export function InvestmentsPage() {
                 setTradeOpen(true);
               }}
             >
-              <ArrowUpRight className="h-4 w-4" />
+              <IconArrowUpRight size={16} />
               Lançar operação
             </GlassButton>
           ) : null}
           <GlassButton variant="primary" onClick={() => setNewPosOpen(true)}>
-            <Plus className="h-4 w-4" />
+            <IconPlus size={16} />
             Novo ativo
           </GlassButton>
         </div>
       </div>
 
       {banner ? (
-        <div className="flex items-center justify-between rounded-2xl border border-[#2BD97C]/30 bg-[#2BD97C]/10 px-4 py-2.5 text-xs text-[#2BD97C]">
+        <div className="flex items-center justify-between rounded-[16px] border border-[var(--status-success)]/30 bg-[var(--status-success)]/10 px-4 py-2.5 text-xs text-[var(--status-success)]">
           <span>{banner}</span>
           <button type="button" onClick={() => setBanner(null)} className="cursor-pointer">
-            <X className="h-3.5 w-3.5" />
+            <IconX size={14} />
           </button>
         </div>
       ) : null}
       {errorMsg ? (
-        <div className="rounded-2xl border border-[#FF5468]/30 bg-[#FF5468]/10 px-4 py-2.5 text-xs text-[#FF8A98]">
+        <div className="rounded-[16px] border border-[var(--status-error)]/30 bg-[var(--status-error)]/10 px-4 py-2.5 text-xs text-[var(--status-error)]">
           {errorMsg}
         </div>
       ) : null}
@@ -271,57 +273,63 @@ export function InvestmentsPage() {
       {/* Bento Summary */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <GlassCard>
-          <div className="text-xs text-[var(--stater-text-muted)]">Patrimônio investido</div>
+          <div className="text-xs text-[var(--text-muted)]">Patrimônio investido</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums">
-            {formatMoney(portfolio?.totalValueMinor ?? 0n, baseCurr)}
+            {formatMoney(
+              portfolio?.totalWithBrokerageCashMinor ?? portfolio?.totalValueMinor ?? 0n,
+              baseCurr,
+            )}
           </div>
-          <div className="mt-1 text-xs text-[var(--stater-text-secondary)]">
-            Custo: {formatMoney(portfolio?.totalCostMinor ?? 0n, baseCurr)}
+          <div className="mt-1 text-xs text-[var(--text-secondary)]">
+            Posições: {formatMoney(portfolio?.totalValueMinor ?? 0n, baseCurr)} · Custo:{' '}
+            {formatMoney(portfolio?.totalCostMinor ?? 0n, baseCurr)}
           </div>
         </GlassCard>
 
         <GlassCard>
-          <div className="text-xs text-[var(--stater-text-muted)]">Resultado não realizado</div>
+          <div className="text-xs text-[var(--text-muted)]">Resultado não realizado</div>
           <div
             className={`mt-1 text-2xl font-semibold tabular-nums ${
-              (portfolio?.unrealizedGainMinor ?? 0n) >= 0n ? 'text-[#2BD97C]' : 'text-[#FF8A98]'
+              (portfolio?.unrealizedGainMinor ?? 0n) >= 0n
+                ? 'text-[var(--status-success)]'
+                : 'text-[var(--status-error)]'
             }`}
           >
             {formatMoney(portfolio?.unrealizedGainMinor ?? 0n, baseCurr)}
           </div>
-          <div className="mt-1 text-xs text-[var(--stater-text-secondary)]">
+          <div className="mt-1 text-xs text-[var(--text-secondary)]">
             {(portfolio?.unrealizedGainPct ?? 0) >= 0 ? '+' : ''}
             {portfolio?.unrealizedGainPct ?? 0}% sobre o custo
           </div>
         </GlassCard>
 
         <GlassCard>
-          <div className="text-xs text-[var(--stater-text-muted)]">Cripto & Exterior</div>
-          <div className="mt-1 text-2xl font-semibold tabular-nums text-amber-400">
+          <div className="text-xs text-[var(--text-muted)]">Cripto & Exterior</div>
+          <div className="mt-1 text-2xl font-semibold tabular-nums text-[var(--status-warning)]">
             {formatMoney(portfolio?.cryptoTotalMinor ?? 0n, baseCurr)}
           </div>
-          <div className="mt-1 text-xs text-[var(--stater-text-secondary)]">
-            {connections.length} conexão(ões) ativa(s)
+          <div className="mt-1 text-xs text-[var(--text-secondary)]">
+            {investmentAccounts.length} conta(s) · {connections.length} exchange(s)
           </div>
         </GlassCard>
 
         <GlassCard>
-          <div className="text-xs text-[var(--stater-text-muted)]">Proventos & Earn (12m)</div>
-          <div className="mt-1 text-2xl font-semibold tabular-nums text-[#2BD97C]">
+          <div className="text-xs text-[var(--text-muted)]">Proventos & Earn (12m)</div>
+          <div className="mt-1 text-2xl font-semibold tabular-nums text-[var(--status-success)]">
             {formatMoney(portfolio?.dividends12mMinor ?? 0n, baseCurr)}
           </div>
-          <div className="mt-1 text-xs text-[var(--stater-text-secondary)]">
+          <div className="mt-1 text-xs text-[var(--text-secondary)]">
             Dividendos, JCP e Staking
           </div>
         </GlassCard>
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-1.5 rounded-full border border-white/10 bg-white/[0.04] p-1 w-fit">
+      <div className="flex w-fit flex-wrap gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-card)] p-1">
         {(
           [
             { id: 'portfolio', label: 'Carteira' },
-            { id: 'connections', label: 'Corretoras & Exterior' },
+            { id: 'connections', label: 'Corretoras & Cripto' },
             { id: 'dividends', label: 'Proventos & Operações' },
             { id: 'ir', label: 'Apoio ao IR' },
           ] as const
@@ -332,8 +340,8 @@ export function InvestmentsPage() {
             onClick={() => setTab(item.id)}
             className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-medium transition ${
               tab === item.id
-                ? 'bg-[#FF6A1A] text-white'
-                : 'text-[var(--stater-text-secondary)] hover:text-white'
+                ? 'bg-[var(--action-primary)] text-[var(--text-on-accent)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             {item.label}
@@ -343,6 +351,55 @@ export function InvestmentsPage() {
 
       {tab === 'portfolio' ? (
         <div className="space-y-4">
+          {investmentAccounts.length > 0 ? (
+            <GlassCard className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold">
+                  Contas & Corretoras Conectadas ({investmentAccounts.length})
+                </h2>
+                <Link to="/settings" className="text-xs text-[var(--text-accent)] hover:underline">
+                  Gerenciar Pluggy / Open Finance
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {investmentAccounts.map((acc) => (
+                  <div
+                    key={acc.id}
+                    className="flex items-center justify-between gap-3 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <InstitutionLogo
+                        name={acc.institution || acc.name}
+                        logoUrl={acc.logoUrl}
+                        color={acc.color}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                          {acc.name}
+                        </div>
+                        <div className="truncate text-[11px] text-[var(--text-muted)]">
+                          {acc.institution || (acc.type === 'crypto' ? 'Cripto' : 'Corretora')} ·{' '}
+                          {acc.currency}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-right tabular-nums">
+                      <div className="text-xs font-semibold text-[var(--text-primary)]">
+                        {formatMoney(acc.balanceMinor, acc.currency)}
+                      </div>
+                      {acc.currency !== baseCurr ? (
+                        <div className="text-[10px] text-[var(--text-muted)]">
+                          ≈ {formatMoney(acc.balanceSpaceMinor, baseCurr)}
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </GlassCard>
+          ) : null}
+
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             {/* Allocation */}
             <GlassCard className="lg:col-span-6 space-y-3">
@@ -379,7 +436,7 @@ export function InvestmentsPage() {
             {/* Benchmarks */}
             <GlassCard className="lg:col-span-6 space-y-3">
               <h2 className="flex items-center gap-2 text-sm font-semibold">
-                <TrendingUp className="h-4 w-4 text-[#FF6A1A]" />
+                <IconTrendingUp size={16} className="text-[var(--text-accent)]" />
                 Rentabilidade comparada a benchmarks
               </h2>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -432,9 +489,23 @@ export function InvestmentsPage() {
                     {positions.map((pos) => (
                       <tr key={pos.id}>
                         <td className="py-2.5 pr-4">
-                          <div className="font-semibold text-white">{pos.ticker}</div>
-                          <div className="text-[11px] text-[var(--stater-text-muted)]">
-                            {pos.name} · {pos.source}
+                          <div className="flex items-center gap-2.5">
+                            {pos.institution || pos.institutionLogo ? (
+                              <InstitutionLogo
+                                name={pos.institution || pos.accountName || pos.ticker}
+                                logoUrl={pos.institutionLogo}
+                                size="sm"
+                              />
+                            ) : null}
+                            <div>
+                              <div className="font-semibold text-[var(--text-primary)]">
+                                {pos.ticker}
+                              </div>
+                              <div className="text-[11px] text-[var(--text-muted)]">
+                                {pos.name}
+                                {pos.accountName ? ` · ${pos.accountName}` : ` · ${pos.source}`}
+                              </div>
+                            </div>
                           </div>
                         </td>
                         <td className="py-2.5 pr-4">
@@ -474,9 +545,9 @@ export function InvestmentsPage() {
                             <button
                               type="button"
                               onClick={() => deletePos.mutate({ id: pos.id })}
-                              className="cursor-pointer rounded-full p-1.5 text-[#FF8A98] hover:bg-[#FF5468]/20"
+                              className="cursor-pointer rounded-full p-1.5 text-[var(--status-error)] hover:bg-[var(--status-error)]/15"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <IconTrash size={14} />
                             </button>
                           </div>
                         </td>
@@ -494,11 +565,11 @@ export function InvestmentsPage() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <GlassCard className="space-y-3">
-              <div className="flex items-center gap-2 font-semibold">
-                <Coins className="h-4 w-4 text-[#F3BA2F]" />
+              <div className="flex items-center gap-2.5 font-semibold">
+                <InstitutionLogo name="Binance" size="sm" />
                 Binance
               </div>
-              <p className="text-xs text-[var(--stater-text-secondary)]">
+              <p className="text-xs text-[var(--text-secondary)]">
                 Importa Spot + Simple Earn com verificação automática de chave somente leitura (sem
                 saque).
               </p>
@@ -510,16 +581,17 @@ export function InvestmentsPage() {
                   setConnLabel('Binance');
                 }}
               >
+                <IconCoins size={15} />
                 Conectar Binance
               </GlassButton>
             </GlassCard>
 
             <GlassCard className="space-y-3">
-              <div className="flex items-center gap-2 font-semibold">
-                <Landmark className="h-4 w-4 text-[#E94F37]" />
+              <div className="flex items-center gap-2.5 font-semibold">
+                <InstitutionLogo name="Mercado Bitcoin" size="sm" />
                 Mercado Bitcoin (v4)
               </div>
-              <p className="text-xs text-[var(--stater-text-secondary)]">
+              <p className="text-xs text-[var(--text-secondary)]">
                 Lê saldos em cripto e BRL direto da API v4 oficial e atualiza cotações em reais.
               </p>
               <GlassButton
@@ -530,28 +602,23 @@ export function InvestmentsPage() {
                   setConnLabel('Mercado Bitcoin');
                 }}
               >
+                <IconBuildingBank size={15} />
                 Conectar Mercado Bitcoin
               </GlassButton>
             </GlassCard>
 
             <GlassCard className="space-y-3">
-              <div className="flex items-center gap-2 font-semibold">
-                <Globe2 className="h-4 w-4 text-[#9FE870]" />
-                Wise (USD / EUR / GBP)
+              <div className="flex items-center gap-2.5 font-semibold">
+                <InstitutionLogo name="BTG Pactual" size="sm" />
+                BTG, C6, Avenue, XP & Wise
               </div>
-              <p className="text-xs text-[var(--stater-text-secondary)]">
-                Sincroniza suas contas multi-moeda no exterior usando seu API Token pessoal.
+              <p className="text-xs text-[var(--text-secondary)]">
+                Conecte bancos, corretoras no Brasil e contas no exterior (Avenue, Wise) via Pluggy
+                Open Finance em Configurações.
               </p>
-              <GlassButton
-                variant="primary"
-                onClick={() => {
-                  setErrorMsg(null);
-                  setConnProvider('wise');
-                  setConnLabel('Wise');
-                }}
-              >
-                Conectar Wise
-              </GlassButton>
+              <Link to="/settings">
+                <GlassButton variant="secondary">Abrir Conexões Pluggy</GlassButton>
+              </Link>
             </GlassCard>
           </div>
 
@@ -587,14 +654,14 @@ export function InvestmentsPage() {
                         onClick={() => syncExchange.mutate({ id: conn.id })}
                         disabled={syncExchange.isPending}
                       >
-                        <RefreshCw className="h-3.5 w-3.5" />
+                        <IconRefresh size={14} />
                         Sincronizar
                       </GlassButton>
                       <GlassButton
                         variant="danger"
                         onClick={() => disconnectExchange.mutate({ id: conn.id })}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <IconTrash size={14} />
                       </GlassButton>
                     </div>
                   </div>
@@ -651,7 +718,7 @@ export function InvestmentsPage() {
         <div className="space-y-4">
           <GlassCard className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-sm font-semibold">
-              <FileSpreadsheet className="h-4 w-4 text-[#FF6A1A]" />
+              <IconFileSpreadsheet size={18} className="text-[var(--text-accent)]" />
               Apoio ao Imposto de Renda · Ano-base
             </div>
             <input
@@ -715,8 +782,8 @@ export function InvestmentsPage() {
                       {formatMoney(m.dividendsBrlMinor, 'BRL')}
                     </div>
                     {m.exceedsStockBrExemption || m.exceedsCryptoExemption ? (
-                      <div className="mt-1.5 flex items-center gap-1.5 text-amber-300">
-                        <AlertTriangle className="h-3.5 w-3.5" />
+                      <div className="mt-1.5 flex items-center gap-1.5 text-[var(--status-warning)]">
+                        <IconAlertTriangle size={14} />
                         {m.exceedsStockBrExemption
                           ? 'Vendas de ações BR acima de R$ 20.000/mês. '
                           : ''}
@@ -905,24 +972,22 @@ export function InvestmentsPage() {
         </div>
       ) : null}
 
-      {/* Connect Exchange / Wise Modal */}
+      {/* Connect Exchange Modal */}
       {connProvider ? (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
           onClick={() => setConnProvider(null)}
         >
           <div className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <GlassCard large className="space-y-4 bg-[#131317]/95">
+            <GlassCard large className="space-y-4">
               <div className="flex items-center gap-2 text-lg font-semibold">
-                <ShieldCheck className="h-5 w-5 text-[#2BD97C]" />
+                <IconShieldCheck size={20} className="text-[var(--status-success)]" />
                 Conectar {connLabel || connProvider}
               </div>
-              <p className="text-xs text-[var(--stater-text-secondary)]">
+              <p className="text-xs text-[var(--text-secondary)]">
                 {connProvider === 'binance'
                   ? 'Use uma chave API somente leitura (sem permissão de saque ou trade).'
-                  : connProvider === 'mercado_bitcoin'
-                    ? 'Informe o Login e Password gerados na API v4 do Mercado Bitcoin.'
-                    : 'Cole o API Token pessoal somente leitura gerado na sua conta Wise.'}
+                  : 'Informe o Login e Password gerados na API v4 do Mercado Bitcoin.'}
               </p>
               <form onSubmit={handleConnectExchange} className="space-y-3">
                 <GlassInput
@@ -931,26 +996,18 @@ export function InvestmentsPage() {
                   onChange={(e) => setConnLabel(e.target.value)}
                 />
                 <GlassInput
-                  label={
-                    connProvider === 'wise'
-                      ? 'Wise API Token'
-                      : connProvider === 'mercado_bitcoin'
-                        ? 'Login (API v4)'
-                        : 'API Key'
-                  }
+                  label={connProvider === 'mercado_bitcoin' ? 'Login (API v4)' : 'API Key'}
                   value={connKey}
                   onChange={(e) => setConnKey(e.target.value)}
                   required
                 />
-                {connProvider !== 'wise' ? (
-                  <GlassInput
-                    label={connProvider === 'mercado_bitcoin' ? 'Password (API v4)' : 'API Secret'}
-                    type="password"
-                    value={connSecret}
-                    onChange={(e) => setConnSecret(e.target.value)}
-                    required
-                  />
-                ) : null}
+                <GlassInput
+                  label={connProvider === 'mercado_bitcoin' ? 'Password (API v4)' : 'API Secret'}
+                  type="password"
+                  value={connSecret}
+                  onChange={(e) => setConnSecret(e.target.value)}
+                  required
+                />
                 <div className="flex justify-end gap-2">
                   <GlassButton
                     type="button"

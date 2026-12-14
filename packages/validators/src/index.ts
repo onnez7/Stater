@@ -9,7 +9,16 @@ export type Currency = z.infer<typeof currencySchema>;
 export const spaceRoleSchema = z.enum(['owner', 'admin', 'editor', 'viewer']);
 export type SpaceRole = z.infer<typeof spaceRoleSchema>;
 
-export const themeSchema = z.enum(['dark', 'light', 'system']);
+export const themeSchema = z.enum([
+  'orange',
+  'lime-neon',
+  'lime-soft',
+  'light-blue',
+  'red',
+  'dark',
+  'light',
+  'system',
+]);
 export type ThemePreference = z.infer<typeof themeSchema>;
 
 export const localeSchema = z.enum(['pt-BR', 'en-US']);
@@ -66,8 +75,23 @@ export const userPreferencesSchema = z.object({
   privacyMode: z.boolean().optional(),
   baseCurrency: currencySchema.optional(),
   aiProviderMode: aiProviderModeSchema.optional(),
+  emailDigestEnabled: z.boolean().optional(),
+  emailAlertsEnabled: z.boolean().optional(),
 });
 export type UpdateUserPreferencesInput = z.infer<typeof userPreferencesSchema>;
+
+export const updateUserAvatarSchema = z.object({
+  image: z
+    .string()
+    .trim()
+    .max(600_000, 'Imagem muito grande (máx. ~450 KB)')
+    .refine(
+      (v) => v === '' || v.startsWith('https://') || v.startsWith('http://') || v.startsWith('data:image/'),
+      'Informe uma URL válida ou imagem',
+    )
+    .nullable(),
+});
+export type UpdateUserAvatarInput = z.infer<typeof updateUserAvatarSchema>;
 
 export const createInviteSchema = z.object({
   email: z
@@ -134,7 +158,8 @@ export const createAccountSchema = z.object({
   currency: currencySchema.default('BRL'),
   balanceMinor: minorAmountSchema.default(0n),
   institution: z.string().trim().max(64).optional().nullable(),
-  color: hexColorSchema.default('#FF6A1A'),
+  logoUrl: z.string().trim().max(600_000).optional().nullable(),
+  color: hexColorSchema.default('#F26B21'),
   includeInNetWorth: z.boolean().default(true),
 });
 export type CreateAccountInput = z.infer<typeof createAccountSchema>;
@@ -145,6 +170,7 @@ export const updateAccountSchema = z.object({
   type: accountTypeSchema.optional(),
   classification: accountClassificationSchema.optional(),
   institution: z.string().trim().max(64).optional().nullable(),
+  logoUrl: z.string().trim().max(600_000).optional().nullable(),
   color: hexColorSchema.optional(),
   includeInNetWorth: z.boolean().optional(),
 });
@@ -165,15 +191,17 @@ export const createCategorySchema = z.object({
   name: z.string().trim().min(2).max(48),
   kind: categoryKindSchema.default('expense'),
   parentId: z.string().min(1).optional().nullable(),
-  icon: z.string().trim().min(1).max(32).default('tag'),
-  color: hexColorSchema.default('#FF6A1A'),
+  icon: z.string().trim().min(1).max(48).default('IconTag'),
+  iconColor: hexColorSchema.optional().nullable(),
+  color: hexColorSchema.default('#F26B21'),
 });
 export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
 
 export const updateCategorySchema = z.object({
   id: z.string().min(1),
   name: z.string().trim().min(2).max(48).optional(),
-  icon: z.string().trim().min(1).max(32).optional(),
+  icon: z.string().trim().min(1).max(48).optional(),
+  iconColor: hexColorSchema.optional().nullable(),
   color: hexColorSchema.optional(),
 });
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>;
@@ -582,7 +610,7 @@ export type AssetClass = z.infer<typeof assetClassSchema>;
 export const assetCountrySchema = z.enum(['BR', 'US', 'EU', 'GLOBAL']);
 export type AssetCountry = z.infer<typeof assetCountrySchema>;
 
-export const exchangeProviderSchema = z.enum(['binance', 'mercado_bitcoin', 'wise']);
+export const exchangeProviderSchema = z.enum(['binance', 'mercado_bitcoin']);
 export type ExchangeProvider = z.infer<typeof exchangeProviderSchema>;
 
 export const investmentTxTypeSchema = z.enum([

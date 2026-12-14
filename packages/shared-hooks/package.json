@@ -15,6 +15,7 @@
   "dependencies": {
     "@stater/api-client": "workspace:*",
     "@stater/core": "workspace:*",
+    "@stater/ui-tokens": "workspace:*",
     "@stater/validators": "workspace:*",
     "@tanstack/react-query": "^5.76.1"
   },

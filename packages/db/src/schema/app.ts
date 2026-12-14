@@ -30,11 +30,13 @@ export const userPreferences = pgTable('user_preferences', {
   userId: text('user_id')
     .primaryKey()
     .references(() => user.id, { onDelete: 'cascade' }),
-  theme: text('theme').notNull().default('dark'),
+  theme: text('theme').notNull().default('orange'),
   locale: text('locale').notNull().default('pt-BR'),
   privacyMode: boolean('privacy_mode').notNull().default(false),
   baseCurrency: text('base_currency').notNull().default('BRL'),
   aiProviderMode: text('ai_provider_mode').notNull().default('local'),
+  emailDigestEnabled: boolean('email_digest_enabled').notNull().default(false),
+  emailAlertsEnabled: boolean('email_alerts_enabled').notNull().default(true),
   dashboardLayout: jsonb('dashboard_layout').$type<DashboardWidgetRecord[] | null>(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

@@ -13,6 +13,7 @@ import type {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Play, Plus, Trash2, Upload } from 'lucide-react';
 import { useState } from 'react';
+import { CategoryIcon, CategoryIconPicker } from '../ui/CategoryIconPicker';
 import { GlassButton, GlassCard, GlassInput, StatusPill } from '../ui/Glass';
 
 export function NewTransactionModal({
@@ -757,6 +758,11 @@ export function CategoriesTagsModal({ open, onClose }: { open: boolean; onClose:
       onSuccess: () => void queryClient.invalidateQueries(),
     }),
   );
+  const updateCat = useMutation(
+    trpc.categories.update.mutationOptions({
+      onSuccess: () => void queryClient.invalidateQueries(),
+    }),
+  );
   const deleteCat = useMutation(
     trpc.categories.delete.mutationOptions({
       onSuccess: () => void queryClient.invalidateQueries(),
@@ -775,76 +781,145 @@ export function CategoriesTagsModal({ open, onClose }: { open: boolean; onClose:
 
   const [catName, setCatName] = useState('');
   const [catKind, setCatKind] = useState<CategoryKind>('expense');
+  const [catIcon, setCatIcon] = useState('IconTag');
+  const [catIconColor, setCatIconColor] = useState<string>(spaceAccentPresets[0].hex);
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
   const [tagName, setTagName] = useState('');
 
   if (!open) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <GlassCard large className="max-h-[90vh] w-full max-w-2xl overflow-y-auto bg-[#131317]/95">
+      <GlassCard large className="max-h-[90vh] w-full max-w-3xl overflow-y-auto">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Categorias & Tags</h2>
+          <div>
+            <h2 className="text-lg font-semibold">Categorias & Tags</h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Escolha o ícone Tabler e a cor de cada categoria.
+            </p>
+          </div>
           <GlassButton type="button" variant="ghost" onClick={onClose}>
             Fechar
           </GlassButton>
         </div>
 
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="mt-4 grid gap-5 lg:grid-cols-2">
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold">Categorias</h3>
+            <h3 className="text-sm font-semibold">
+              {editingCatId ? 'Editar categoria' : 'Nova categoria'}
+            </h3>
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!catName.trim()) return;
-                await createCat.mutateAsync({
-                  name: catName,
-                  kind: catKind,
-                  color: spaceAccentPresets[0].hex,
-                });
+                if (editingCatId) {
+                  await updateCat.mutateAsync({
+                    id: editingCatId,
+                    name: catName.trim(),
+                    icon: catIcon,
+                    iconColor: catIconColor,
+                    color: catIconColor,
+                  });
+                  setEditingCatId(null);
+                } else {
+                  await createCat.mutateAsync({
+                    name: catName.trim(),
+                    kind: catKind,
+                    icon: catIcon,
+                    iconColor: catIconColor,
+                    color: catIconColor,
+                  });
+                }
                 setCatName('');
               }}
-              className="flex gap-2"
+              className="space-y-2.5"
             >
-              <input
-                placeholder="Nova categoria"
-                value={catName}
-                onChange={(e) => setCatName(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs text-white"
-              />
-              <select
-                value={catKind}
-                onChange={(e) => setCatKind(e.target.value as CategoryKind)}
-                className="rounded-xl bg-[#1B1B20] px-2 text-xs text-white"
-              >
-                <option value="expense">Despesa</option>
-                <option value="income">Receita</option>
-              </select>
-              <GlassButton type="submit" variant="primary">
-                +
-              </GlassButton>
-            </form>
-            <div className="max-h-64 space-y-1.5 overflow-y-auto">
-              {(categoriesQuery.data ?? []).map((cat) => (
-                <div
-                  key={cat.id}
-                  className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs"
-                >
-                  <span className="flex items-center gap-2">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: cat.color }}
-                    />
-                    {cat.name}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => deleteCat.mutate({ id: cat.id })}
-                    className="cursor-pointer text-[#FF8A98]"
+              <div className="flex gap-2">
+                <input
+                  placeholder="Nome da categoria"
+                  value={catName}
+                  onChange={(e) => setCatName(e.target.value)}
+                  className="w-full rounded-[12px] border border-[var(--border-default)] bg-[var(--surface-elevated)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                />
+                {!editingCatId ? (
+                  <select
+                    value={catKind}
+                    onChange={(e) => setCatKind(e.target.value as CategoryKind)}
+                    className="rounded-[12px] border border-[var(--border-default)] bg-[var(--surface-elevated)] px-2.5 text-xs text-[var(--text-primary)]"
                   >
-                    Remover
-                  </button>
-                </div>
-              ))}
+                    <option value="expense">Despesa</option>
+                    <option value="income">Receita</option>
+                  </select>
+                ) : null}
+              </div>
+
+              <CategoryIconPicker
+                icon={catIcon}
+                iconColor={catIconColor}
+                onChangeIcon={setCatIcon}
+                onChangeColor={setCatIconColor}
+              />
+
+              <div className="flex justify-end gap-2">
+                {editingCatId ? (
+                  <GlassButton
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      setEditingCatId(null);
+                      setCatName('');
+                    }}
+                  >
+                    Cancelar edição
+                  </GlassButton>
+                ) : null}
+                <GlassButton type="submit" variant="primary">
+                  {editingCatId ? 'Salvar categoria' : 'Adicionar categoria'}
+                </GlassButton>
+              </div>
+            </form>
+
+            <div className="max-h-56 space-y-1.5 overflow-y-auto pt-1">
+              {(categoriesQuery.data ?? []).map((cat) => {
+                const icColor = cat.iconColor || cat.color;
+                return (
+                  <div
+                    key={cat.id}
+                    className="flex items-center justify-between rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-2 text-xs"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <span
+                        className="flex h-7 w-7 items-center justify-center rounded-[8px]"
+                        style={{ backgroundColor: `${icColor}20` }}
+                      >
+                        <CategoryIcon name={cat.icon} color={icColor} size={15} />
+                      </span>
+                      <span className="font-medium text-[var(--text-primary)]">{cat.name}</span>
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCatId(cat.id);
+                          setCatName(cat.name);
+                          setCatIcon(cat.icon || 'IconTag');
+                          setCatIconColor(icColor);
+                        }}
+                        className="cursor-pointer text-[var(--text-accent)] hover:underline"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteCat.mutate({ id: cat.id })}
+                        className="cursor-pointer text-[var(--status-error)] hover:underline"
+                      >
+                        Remover
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -863,23 +938,23 @@ export function CategoriesTagsModal({ open, onClose }: { open: boolean; onClose:
                 placeholder="Nova tag (ex.: Viagem)"
                 value={tagName}
                 onChange={(e) => setTagName(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs text-white"
+                className="w-full rounded-[12px] border border-[var(--border-default)] bg-[var(--surface-elevated)] px-3 py-2 text-xs text-[var(--text-primary)]"
               />
               <GlassButton type="submit" variant="primary">
                 +
               </GlassButton>
             </form>
-            <div className="max-h-64 space-y-1.5 overflow-y-auto">
+            <div className="max-h-96 space-y-1.5 overflow-y-auto">
               {(tagsQuery.data ?? []).map((t) => (
                 <div
                   key={t.id}
-                  className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs"
+                  className="flex items-center justify-between rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-2 text-xs"
                 >
-                  <span>#{t.name}</span>
+                  <span className="font-medium text-[var(--text-primary)]">#{t.name}</span>
                   <button
                     type="button"
                     onClick={() => deleteTag.mutate({ id: t.id })}
-                    className="cursor-pointer text-[#FF8A98]"
+                    className="cursor-pointer text-[var(--status-error)] hover:underline"
                   >
                     Remover
                   </button>

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { matchInstitutionByText } from '@stater/catalog';
 import { convertMoneyMinor } from '@stater/core';
 import {
   auditLog,
@@ -93,6 +94,7 @@ export const accountsRouter = createTRPCRouter({
   create: spaceProcedure.input(createAccountSchema).mutation(async ({ ctx, input }) => {
     const id = randomUUID();
     const classification = input.classification ?? inferClassification(input.type);
+    const catalogMatch = matchInstitutionByText(input.institution || input.name);
 
     const created = await ctx.db.transaction(async (tx) => {
       const [inserted] = await tx
@@ -105,7 +107,8 @@ export const accountsRouter = createTRPCRouter({
           classification,
           currency: input.currency,
           balanceMinor: input.balanceMinor,
-          institution: input.institution ?? null,
+          institution: input.institution ?? catalogMatch?.name ?? null,
+          logoUrl: input.logoUrl ?? catalogMatch?.logoUrl ?? null,
           color: input.color,
           source: 'manual',
           includeInNetWorth: input.includeInNetWorth,
@@ -155,6 +158,7 @@ export const accountsRouter = createTRPCRouter({
         ...(input.type !== undefined ? { type: input.type } : {}),
         ...(input.classification !== undefined ? { classification: input.classification } : {}),
         ...(input.institution !== undefined ? { institution: input.institution } : {}),
+        ...(input.logoUrl !== undefined ? { logoUrl: input.logoUrl || null } : {}),
         ...(input.color !== undefined ? { color: input.color } : {}),
         ...(input.includeInNetWorth !== undefined
           ? { includeInNetWorth: input.includeInNetWorth }

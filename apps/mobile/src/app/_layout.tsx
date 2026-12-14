@@ -1,5 +1,4 @@
 import { TRPCProvider } from '@stater/api-client';
-import { tokens } from '@stater/ui-tokens';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -7,11 +6,13 @@ import { useEffect } from 'react';
 import { BiometricGate } from '@/components/biometric-gate';
 import { queryClient, trpcClient } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
+import { AppThemeProvider, useAppTheme } from '@/lib/theme';
 
 function AuthGate() {
   const { data: session, isPending } = authClient.useSession();
   const segments = useSegments();
   const router = useRouter();
+  const { palette } = useAppTheme();
 
   useEffect(() => {
     if (isPending) return;
@@ -24,12 +25,15 @@ function AuthGate() {
   }, [isPending, router, segments, session]);
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: tokens.dark.canvas },
-      }}
-    />
+    <>
+      <StatusBar style={palette.isLight ? 'dark' : 'light'} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: palette.surfacePage },
+        }}
+      />
+    </>
   );
 }
 
@@ -37,10 +41,11 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>
-        <StatusBar style="light" />
-        <BiometricGate>
-          <AuthGate />
-        </BiometricGate>
+        <AppThemeProvider>
+          <BiometricGate>
+            <AuthGate />
+          </BiometricGate>
+        </AppThemeProvider>
       </TRPCProvider>
     </QueryClientProvider>
   );

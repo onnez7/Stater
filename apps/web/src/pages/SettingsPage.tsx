@@ -1,7 +1,8 @@
 import { useTRPC } from '@stater/api-client';
-import { useFormatMoney, useMe, usePrivacyMode, useSpaces } from '@stater/shared-hooks';
-import { spaceAccentPresets } from '@stater/ui-tokens';
-import type { AiProviderMode, Currency, LocalePreference, SpaceKind, ThemePreference } from '@stater/validators';
+import { useFormatMoney, useMe, usePrivacyMode, useSpaces, useTheme } from '@stater/shared-hooks';
+import { spaceAccentPresets, type ThemeId } from '@stater/ui-tokens';
+import type { AiProviderMode, Currency, LocalePreference, SpaceKind } from '@stater/validators';
+import { IconMail, IconPalette, IconPhoto, IconSend } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Check,
@@ -19,10 +20,14 @@ import {
   UserPlus,
 } from 'lucide-react';
 import QRCode from 'qrcode';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { PluggyConnectButton } from '../components/pluggy/PluggyConnectButton';
+import { Avatar, AvatarFallback, AvatarImage } from '../components/ui/avatar';
 import { GlassButton, GlassCard, GlassInput, StatusPill } from '../components/ui/Glass';
+import { InstitutionLogo } from '../components/ui/InstitutionLogo';
+import { Switch } from '../components/ui/switch';
 import { authClient } from '../lib/auth-client';
+import { fileToDataUrl } from '../lib/utils';
 
 type TabKey = 'profile' | 'security' | 'spaces' | 'connections' | 'invites';
 
@@ -54,8 +59,8 @@ export function SettingsPage() {
             onClick={() => setTab(item.id)}
             className={`cursor-pointer rounded-full px-4 py-2 text-sm transition ${
               tab === item.id
-                ? 'bg-[#FF6A1A] font-medium text-white'
-                : 'border border-white/10 bg-white/[0.05] text-[var(--stater-text-secondary)] hover:bg-white/[0.09] hover:text-white'
+                ? 'bg-[var(--action-primary)] font-medium text-[var(--text-on-accent)]'
+                : 'border border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)]'
             }`}
           >
             {item.label}
@@ -77,6 +82,7 @@ function ProfileTab() {
   const queryClient = useQueryClient();
   const { data: me } = useMe();
   const { privacyMode, togglePrivacy } = usePrivacyMode();
+  const { themeId, presets, setTheme } = useTheme();
 
   const updatePrefs = useMutation(
     trpc.me.updatePreferences.mutationOptions({
@@ -85,6 +91,14 @@ function ProfileTab() {
       },
     }),
   );
+  const updateAvatar = useMutation(
+    trpc.me.updateAvatar.mutationOptions({
+      onSuccess: () => {
+        void queryClient.invalidateQueries({ queryKey: trpc.me.get.queryKey() });
+      },
+    }),
+  );
+  const sendTestEmail = useMutation(trpc.me.sendTestEmail.mutationOptions());
 
   const exportQuery = useQuery({
     ...trpc.me.exportData.queryOptions(),
@@ -94,11 +108,14 @@ function ProfileTab() {
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [emailStatus, setEmailStatus] = useState<string | null>(null);
 
-  useEffect(() => {
-    const theme = me?.preferences.theme ?? 'dark';
-    document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
-  }, [me?.preferences.theme]);
+  const initials = (me?.user.name || 'US')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0] ?? '')
+    .join('')
+    .toUpperCase();
 
   async function handleExportJson() {
     const res = await exportQuery.refetch();
@@ -127,30 +144,102 @@ function ProfileTab() {
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <GlassCard>
-        <h2 className="text-base font-semibold">Preferências gerais</h2>
-        <div className="mt-4 space-y-4">
-          <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-[var(--stater-text-secondary)]">Tema</span>
-            <select
-              value={me?.preferences.theme ?? 'dark'}
-              onChange={(e) => updatePrefs.mutate({ theme: e.target.value as ThemePreference })}
-              className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
-            >
-              <option value="dark">Escuro (padrão estilo Subo)</option>
-              <option value="light">Claro</option>
-              <option value="system">Sistema</option>
-            </select>
-          </label>
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* Profile Photo + 5-Theme Switcher */}
+        <GlassCard className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+            <div className="flex items-center gap-3.5">
+              <Avatar className="h-14 w-14">
+                {me?.user.image ? (
+                  <AvatarImage src={me.user.image} alt={me.user.name ?? 'Usuário'} />
+                ) : null}
+                <AvatarFallback className="text-base">{initials}</AvatarFallback>
+              </Avatar>
+              <div>
+                <div className="text-base font-semibold text-[var(--text-primary)]">
+                  {me?.user.name ?? 'Usuário'}
+                </div>
+                <div className="text-xs text-[var(--text-muted)]">{me?.user.email ?? ''}</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--action-primary)]">
+                <IconPhoto size={15} />
+                {updateAvatar.isPending ? 'Enviando...' : 'Alterar foto'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const dataUrl = await fileToDataUrl(file, 256);
+                    await updateAvatar.mutateAsync({ image: dataUrl });
+                  }}
+                />
+              </label>
+              {me?.user.image ? (
+                <GlassButton
+                  type="button"
+                  variant="ghost"
+                  onClick={() => updateAvatar.mutate({ image: null })}
+                >
+                  Remover
+                </GlassButton>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+              <IconPalette size={17} className="text-[var(--text-accent)]" />
+              Tema visual (Design System · 5 paletas)
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {presets.map((preset) => {
+                const selected = themeId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => setTheme(preset.id as ThemeId)}
+                    className={`flex cursor-pointer items-center gap-3 rounded-[16px] border p-2.5 text-left transition ${
+                      selected
+                        ? 'border-[var(--action-primary)] bg-[var(--accent-soft)]'
+                        : 'border-[var(--border-default)] bg-[var(--surface-elevated)] hover:border-[var(--action-primary)]/50'
+                    }`}
+                  >
+                    <div
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-black/15"
+                      style={{ backgroundColor: preset.surfacePage }}
+                    >
+                      <span
+                        className="h-5 w-5 rounded-full"
+                        style={{ backgroundColor: preset.actionPrimary }}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                        {preset.label}
+                      </div>
+                      <div className="truncate text-[11px] text-[var(--text-muted)]">
+                        {preset.description}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <div className="grid grid-cols-2 gap-3">
             <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-[var(--stater-text-secondary)]">Idioma</span>
+              <span className="text-xs font-medium text-[var(--text-secondary)]">Idioma</span>
               <select
                 value={me?.preferences.locale ?? 'pt-BR'}
                 onChange={(e) => updatePrefs.mutate({ locale: e.target.value as LocalePreference })}
-                className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+                className="min-h-[42px] w-full rounded-[14px] border border-[var(--border-default)] bg-[var(--surface-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
               >
                 <option value="pt-BR">Português (BR)</option>
                 <option value="en-US">English (US)</option>
@@ -158,13 +247,13 @@ function ProfileTab() {
             </label>
 
             <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-[var(--stater-text-secondary)]">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
                 Moeda padrão
               </span>
               <select
                 value={me?.preferences.baseCurrency ?? 'BRL'}
                 onChange={(e) => updatePrefs.mutate({ baseCurrency: e.target.value as Currency })}
-                className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+                className="min-h-[42px] w-full rounded-[14px] border border-[var(--border-default)] bg-[var(--surface-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
               >
                 <option value="BRL">BRL (R$)</option>
                 <option value="USD">USD ($)</option>
@@ -175,7 +264,7 @@ function ProfileTab() {
           </div>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-[var(--stater-text-secondary)]">
+            <span className="text-xs font-medium text-[var(--text-secondary)]">
               Provedor de IA
             </span>
             <select
@@ -183,7 +272,7 @@ function ProfileTab() {
               onChange={(e) =>
                 updatePrefs.mutate({ aiProviderMode: e.target.value as AiProviderMode })
               }
-              className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+              className="min-h-[42px] w-full rounded-[14px] border border-[var(--border-default)] bg-[var(--surface-elevated)] px-3 py-2 text-sm text-[var(--text-primary)]"
             >
               <option value="local">Somente local (Ollama na RTX 5060 Ti)</option>
               <option value="hybrid">Local + nuvem quando necessário</option>
@@ -191,76 +280,152 @@ function ProfileTab() {
             </select>
           </label>
 
-          <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
+          <div className="flex items-center justify-between rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-4 py-3">
             <div>
-              <div className="text-sm font-medium">Modo privacidade</div>
-              <div className="text-xs text-[var(--stater-text-muted)]">
+              <div className="text-sm font-medium text-[var(--text-primary)]">Modo privacidade</div>
+              <div className="text-xs text-[var(--text-muted)]">
                 Oculta saldos e valores na tela (R$ •••••)
               </div>
             </div>
-            <GlassButton type="button" onClick={togglePrivacy}>
-              {privacyMode ? 'Ativado' : 'Desativado'}
-            </GlassButton>
+            <Switch checked={privacyMode} onCheckedChange={togglePrivacy} />
           </div>
-        </div>
-      </GlassCard>
+        </GlassCard>
 
-      <GlassCard className="flex flex-col justify-between space-y-6">
-        <div>
-          <h2 className="text-base font-semibold">Seus dados (LGPD & App Store)</h2>
-          <p className="mt-1 text-xs text-[var(--stater-text-secondary)]">
-            Exporte todos os seus dados em JSON ou exclua sua conta permanentemente.
-          </p>
-          <div className="mt-4">
-            <GlassButton type="button" onClick={handleExportJson} disabled={exportQuery.isFetching}>
-              <Download className="h-4 w-4 text-[#FF6A1A]" />
-              {exportQuery.isFetching ? 'Exportando...' : 'Exportar meus dados (JSON)'}
-            </GlassButton>
-          </div>
-        </div>
+        {/* Right column: Resend Email & LGPD/Danger */}
+        <div className="space-y-4">
+          <GlassCard className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-base font-semibold">
+                <IconMail size={18} className="text-[var(--text-accent)]" />
+                E-mail & Notificações (Resend)
+              </div>
+              <StatusPill tone="accent">Transacional</StatusPill>
+            </div>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Envio automático de verificação de conta, redefinição de senha, convites privados e
+              resumo semanal via Resend (`RESEND_API_KEY` + `EMAIL_FROM`).
+            </p>
 
-        <div className="rounded-2xl border border-[#FF5468]/25 bg-[#FF5468]/10 p-4">
-          <div className="text-sm font-semibold text-[#FF8A98]">Zona de perigo</div>
-          <p className="mt-1 text-xs text-[var(--stater-text-secondary)]">
-            A exclusão remove permanentemente sua conta e seus dados pessoais.
-          </p>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between rounded-[14px] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3.5 py-2.5">
+                <div>
+                  <div className="text-xs font-medium text-[var(--text-primary)]">
+                    Resumo semanal por e-mail
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)]">
+                    Receba o consolidado da semana e insights de IA
+                  </div>
+                </div>
+                <Switch
+                  checked={me?.preferences.emailDigestEnabled ?? true}
+                  onCheckedChange={(checked) => updatePrefs.mutate({ emailDigestEnabled: checked })}
+                />
+              </div>
 
-          {deleteConfirmOpen ? (
-            <form onSubmit={handleDeleteAccount} className="mt-3 space-y-3">
-              <GlassInput
-                label="Confirme sua senha"
-                type="password"
-                value={deletePassword}
-                onChange={(e) => setDeletePassword(e.target.value)}
-                required
-              />
-              {deleteError ? <p className="text-xs text-[#FF5468]">{deleteError}</p> : null}
-              <div className="flex gap-2">
+              <div className="flex items-center justify-between rounded-[14px] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3.5 py-2.5">
+                <div>
+                  <div className="text-xs font-medium text-[var(--text-primary)]">
+                    Alertas de vencimentos e orçamentos
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)]">
+                    Avisos por e-mail quando contas ou metas atingirem o alerta
+                  </div>
+                </div>
+                <Switch
+                  checked={me?.preferences.emailAlertsEnabled ?? true}
+                  onCheckedChange={(checked) => updatePrefs.mutate({ emailAlertsEnabled: checked })}
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <GlassButton
+                type="button"
+                variant="secondary"
+                disabled={sendTestEmail.isPending}
+                onClick={async () => {
+                  setEmailStatus(null);
+                  const res = await sendTestEmail.mutateAsync();
+                  setEmailStatus(
+                    res.delivered
+                      ? `E-mail de teste enviado via Resend (ID: ${res.id}).`
+                      : 'RESEND_API_KEY ausente — e-mail registrado no log local da API.',
+                  );
+                }}
+              >
+                <IconSend size={15} />
+                {sendTestEmail.isPending ? 'Enviando...' : 'Enviar e-mail de teste'}
+              </GlassButton>
+              {emailStatus ? (
+                <span className="text-xs text-[var(--text-secondary)]">{emailStatus}</span>
+              ) : null}
+            </div>
+          </GlassCard>
+
+          <GlassCard className="flex flex-col justify-between space-y-5">
+            <div>
+              <h2 className="text-base font-semibold">Seus dados (LGPD & App Store)</h2>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                Exporte todos os seus dados em JSON ou exclua sua conta permanentemente.
+              </p>
+              <div className="mt-4">
                 <GlassButton
                   type="button"
-                  variant="ghost"
-                  onClick={() => setDeleteConfirmOpen(false)}
+                  onClick={handleExportJson}
+                  disabled={exportQuery.isFetching}
                 >
-                  Cancelar
-                </GlassButton>
-                <GlassButton type="submit" variant="danger">
-                  Excluir definitivamente
+                  <Download className="h-4 w-4 text-[var(--text-accent)]" />
+                  {exportQuery.isFetching ? 'Exportando...' : 'Exportar meus dados (JSON)'}
                 </GlassButton>
               </div>
-            </form>
-          ) : (
-            <GlassButton
-              type="button"
-              variant="danger"
-              className="mt-3"
-              onClick={() => setDeleteConfirmOpen(true)}
-            >
-              <Trash2 className="h-4 w-4" />
-              Excluir minha conta
-            </GlassButton>
-          )}
+            </div>
+
+            <div className="rounded-[16px] border border-[var(--status-error)]/25 bg-[var(--status-error)]/10 p-4">
+              <div className="text-sm font-semibold text-[var(--status-error)]">Zona de perigo</div>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                A exclusão remove permanentemente sua conta e seus dados pessoais.
+              </p>
+
+              {deleteConfirmOpen ? (
+                <form onSubmit={handleDeleteAccount} className="mt-3 space-y-3">
+                  <GlassInput
+                    label="Confirme sua senha"
+                    type="password"
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                    required
+                  />
+                  {deleteError ? (
+                    <p className="text-xs text-[var(--status-error)]">{deleteError}</p>
+                  ) : null}
+                  <div className="flex gap-2">
+                    <GlassButton
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setDeleteConfirmOpen(false)}
+                    >
+                      Cancelar
+                    </GlassButton>
+                    <GlassButton type="submit" variant="danger">
+                      Excluir definitivamente
+                    </GlassButton>
+                  </div>
+                </form>
+              ) : (
+                <GlassButton
+                  type="button"
+                  variant="danger"
+                  className="mt-3"
+                  onClick={() => setDeleteConfirmOpen(true)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Excluir minha conta
+                </GlassButton>
+              )}
+            </div>
+          </GlassCard>
         </div>
-      </GlassCard>
+      </div>
     </div>
   );
 }
@@ -1143,20 +1308,12 @@ function ConnectionsTab() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    {conn.institutionLogo ? (
-                      <img
-                        src={conn.institutionLogo}
-                        alt={conn.institutionName}
-                        className="h-8 w-8 rounded-lg bg-white/90 object-contain p-1"
-                      />
-                    ) : (
-                      <div
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-[11px] font-bold text-white"
-                        style={{ backgroundColor: conn.accounts?.[0]?.color || '#FF6A1A' }}
-                      >
-                        {conn.institutionName.slice(0, 2).toUpperCase()}
-                      </div>
-                    )}
+                    <InstitutionLogo
+                      name={conn.institutionName}
+                      logoUrl={conn.institutionLogo}
+                      color={conn.accounts?.[0]?.color}
+                      size="sm"
+                    />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="truncate font-semibold text-white">

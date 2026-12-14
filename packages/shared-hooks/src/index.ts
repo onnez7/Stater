@@ -1,5 +1,12 @@
 import { useTRPC } from '@stater/api-client';
 import { formatMoney, type FormatMoneyOptions } from '@stater/core';
+import {
+  getThemePalette,
+  normalizeThemeId,
+  THEME_PRESETS,
+  type SemanticThemePalette,
+  type ThemeId,
+} from '@stater/ui-tokens';
 import type { Currency } from '@stater/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
@@ -114,5 +121,89 @@ export function useSpaces(enabled = true) {
     createSpace: createSpaceMutation.mutateAsync,
     updateSpace: updateSpaceMutation.mutateAsync,
     isSwitching: setActiveMutation.isPending,
+  };
+}
+
+const THEME_STORAGE_KEY = 'stater:theme';
+
+type BrowserGlobal = {
+  localStorage?: { getItem(key: string): string | null; setItem(key: string, val: string): void };
+  document?: { documentElement?: { dataset: Record<string, string | undefined> } };
+};
+
+function readCachedTheme(): ThemeId {
+  try {
+    const g = globalThis as unknown as BrowserGlobal;
+    if (g.localStorage) {
+      return normalizeThemeId(g.localStorage.getItem(THEME_STORAGE_KEY));
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return 'orange';
+}
+
+export function applyWebTheme(themeId: ThemeId) {
+  try {
+    const g = globalThis as unknown as BrowserGlobal;
+    if (g.document?.documentElement) {
+      g.document.documentElement.dataset.theme = themeId;
+    }
+    if (g.localStorage) {
+      g.localStorage.setItem(THEME_STORAGE_KEY, themeId);
+    }
+  } catch {
+    // Ignore non-browser environments
+  }
+}
+
+export function useTheme(enabled = true) {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const meQuery = useMe(enabled);
+  const serverTheme = meQuery.data?.preferences.theme
+    ? normalizeThemeId(meQuery.data.preferences.theme)
+    : null;
+
+  const [themeId, setThemeIdState] = useState<ThemeId>(() => serverTheme ?? readCachedTheme());
+
+  useEffect(() => {
+    if (serverTheme) {
+      setThemeIdState(serverTheme);
+    }
+  }, [serverTheme]);
+
+  useEffect(() => {
+    applyWebTheme(themeId);
+  }, [themeId]);
+
+  const mutation = useMutation(
+    trpc.me.updatePreferences.mutationOptions({
+      onSuccess: () => {
+        void queryClient.invalidateQueries({ queryKey: trpc.me.get.queryKey() });
+      },
+    }),
+  );
+
+  const setTheme = useCallback(
+    (next: ThemeId) => {
+      const normalized = normalizeThemeId(next);
+      setThemeIdState(normalized);
+      applyWebTheme(normalized);
+      if (enabled) {
+        mutation.mutate({ theme: normalized });
+      }
+    },
+    [enabled, mutation],
+  );
+
+  const palette: SemanticThemePalette = getThemePalette(themeId);
+
+  return {
+    themeId,
+    palette,
+    presets: THEME_PRESETS,
+    setTheme,
+    isUpdating: mutation.isPending,
   };
 }

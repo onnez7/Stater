@@ -27,6 +27,7 @@ export const categoriesRouter = createTRPCRouter({
         kind: input.kind,
         parentId: input.parentId ?? null,
         icon: input.icon,
+        iconColor: input.iconColor ?? input.color,
         color: input.color,
         isSystem: false,
       })
@@ -41,6 +42,7 @@ export const categoriesRouter = createTRPCRouter({
       .set({
         ...(input.name !== undefined ? { name: input.name } : {}),
         ...(input.icon !== undefined ? { icon: input.icon } : {}),
+        ...(input.iconColor !== undefined ? { iconColor: input.iconColor } : {}),
         ...(input.color !== undefined ? { color: input.color } : {}),
       })
       .where(and(eq(category.id, input.id), eq(category.spaceId, ctx.spaceId)))

@@ -14,14 +14,13 @@ import {
   investmentTransaction,
   type Database,
 } from '@stater/db';
+import { matchInstitutionByText } from '@stater/catalog';
 import {
   BinanceClient,
   MercadoBitcoinClient,
-  WiseClient,
   fetchBrapiQuotes,
   fetchCoinGeckoPrices,
   fetchYahooQuote,
-  normalizePluggyCurrency,
   resolveBinanceAssetUsdPrice,
 } from '@stater/integrations';
 import {
@@ -121,74 +120,14 @@ async function runExchangeSync(
     ? decryptSecret(conn.encryptedApiSecret, env.APP_ENCRYPTION_KEY)
     : '';
 
-  if (conn.provider === 'wise') {
-    const wise = new WiseClient(env.WISE_API_URL);
-    const profiles = await wise.listProfiles(apiKey);
-    let accountsSynced = 0;
-
-    for (const profile of profiles) {
-      const balances = await wise.listBalances(apiKey, profile.id);
-      for (const bal of balances) {
-        const currency = normalizePluggyCurrency(bal.currency);
-        const balMinor = toMinorUnits(bal.amount, currency);
-        const extName = `${conn.label} (${currency})`;
-
-        const [existingAcc] = await db
-          .select()
-          .from(financialAccount)
-          .where(
-            and(
-              eq(financialAccount.spaceId, conn.spaceId),
-              eq(financialAccount.source, 'wise'),
-              eq(financialAccount.name, extName),
-              isNull(financialAccount.deletedAt),
-            ),
-          )
-          .limit(1);
-
-        let accId = existingAcc?.id;
-        if (!accId) {
-          accId = randomUUID();
-          await db.insert(financialAccount).values({
-            id: accId,
-            spaceId: conn.spaceId,
-            name: extName,
-            type: 'checking',
-            classification: 'asset',
-            currency,
-            balanceMinor: balMinor,
-            institution: 'Wise',
-            color: '#9FE870',
-            source: 'wise',
-          });
-        } else {
-          await db
-            .update(financialAccount)
-            .set({ balanceMinor: balMinor, updatedAt: new Date() })
-            .where(eq(financialAccount.id, accId));
-        }
-
-        await upsertAccountSnapshot(db, {
-          spaceId: conn.spaceId,
-          accountId: accId,
-          balanceMinor: balMinor,
-          currency,
-        });
-        accountsSynced += 1;
-      }
-    }
-
-    await db
-      .update(exchangeConnection)
-      .set({ status: 'connected', lastSyncedAt: new Date(), lastError: null, updatedAt: new Date() })
-      .where(eq(exchangeConnection.id, conn.id));
-
-    return { accountsSynced, positionsSynced: 0 };
+  if (conn.provider !== 'binance' && conn.provider !== 'mercado_bitcoin') {
+    throw new Error('Provedor legado descontinuado. Conecte contas internacionais via Open Finance (Pluggy).');
   }
 
   let linkedAccId = conn.linkedAccountId;
   const isMb = conn.provider === 'mercado_bitcoin';
   const accountCurrency: Currency = isMb ? 'BRL' : 'USD';
+  const instCatalog = matchInstitutionByText(isMb ? 'Mercado Bitcoin' : 'Binance');
 
   if (!linkedAccId) {
     linkedAccId = randomUUID();
@@ -201,7 +140,8 @@ async function runExchangeSync(
       currency: accountCurrency,
       balanceMinor: 0n,
       institution: isMb ? 'Mercado Bitcoin' : 'Binance',
-      color: isMb ? '#E94F37' : '#F3BA2F',
+      logoUrl: instCatalog?.logoUrl ?? null,
+      color: instCatalog?.primaryColor ?? (isMb ? '#EF4723' : '#F0B90B'),
       source: conn.provider,
     });
     await db
@@ -311,7 +251,7 @@ export const investmentsRouter = createTRPCRouter({
     const today = todayIsoDate();
     const oneYearAgo = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
 
-    const [posRows, txRows] = await Promise.all([
+    const [posRows, txRows, invAccounts] = await Promise.all([
       ctx.db
         .select()
         .from(investmentPosition)
@@ -326,7 +266,22 @@ export const investmentsRouter = createTRPCRouter({
             gte(investmentTransaction.date, oneYearAgo),
           ),
         ),
+      ctx.db
+        .select()
+        .from(financialAccount)
+        .where(
+          and(
+            eq(financialAccount.spaceId, ctx.spaceId),
+            isNull(financialAccount.deletedAt),
+            isNull(financialAccount.archivedAt),
+          ),
+        ),
     ]);
+
+    const brokerageAccs = invAccounts.filter(
+      (a) => a.type === 'investment' || a.type === 'crypto',
+    );
+    const accMap = new Map(invAccounts.map((a) => [a.id, a]));
 
     let dividends12mMinor = 0n;
     for (const tx of txRows) {
@@ -359,15 +314,64 @@ export const investmentsRouter = createTRPCRouter({
     });
 
     const sourceById = new Map(posRows.map((p) => [p.id, p]));
+    const posSumByAcc = new Map<string, { count: number; valueSpaceMinor: bigint }>();
+    for (const ep of analytics.positions) {
+      const raw = sourceById.get(ep.id);
+      if (!raw?.accountId) continue;
+      const prev = posSumByAcc.get(raw.accountId) ?? { count: 0, valueSpaceMinor: 0n };
+      prev.count += 1;
+      prev.valueSpaceMinor += ep.valueSpaceMinor;
+      posSumByAcc.set(raw.accountId, prev);
+    }
+
+    let unallocatedBrokerageTotalMinor = 0n;
+    const investmentAccounts = brokerageAccs.map((a) => {
+      const balanceSpaceMinor = convertMoneyMinor(
+        a.balanceMinor,
+        a.currency as Currency,
+        spaceCurrency,
+        rates,
+      );
+      const linked = posSumByAcc.get(a.id) ?? { count: 0, valueSpaceMinor: 0n };
+      const unallocatedCashSpaceMinor =
+        balanceSpaceMinor > linked.valueSpaceMinor
+          ? balanceSpaceMinor - linked.valueSpaceMinor
+          : 0n;
+      unallocatedBrokerageTotalMinor += unallocatedCashSpaceMinor;
+      const catalogMatch = matchInstitutionByText(a.institution || a.name);
+      return {
+        id: a.id,
+        name: a.name,
+        type: a.type,
+        institution: a.institution ?? catalogMatch?.name ?? null,
+        logoUrl: a.logoUrl ?? catalogMatch?.logoUrl ?? null,
+        color: a.color,
+        currency: a.currency as Currency,
+        source: a.source,
+        balanceMinor: a.balanceMinor,
+        balanceSpaceMinor,
+        positionsCount: linked.count,
+        positionsValueSpaceMinor: linked.valueSpaceMinor,
+        unallocatedCashSpaceMinor,
+      };
+    });
+
     return {
       spaceCurrency,
       ...analytics,
+      totalWithBrokerageCashMinor: analytics.totalValueMinor + unallocatedBrokerageTotalMinor,
+      unallocatedBrokerageTotalMinor,
+      investmentAccounts,
       positions: analytics.positions.map((p) => {
         const raw = sourceById.get(p.id);
+        const linkedAcc = raw?.accountId ? accMap.get(raw.accountId) : undefined;
         return {
           ...p,
           source: raw?.source ?? 'manual',
           accountId: raw?.accountId ?? null,
+          accountName: linkedAcc?.name ?? null,
+          institution: linkedAcc?.institution ?? null,
+          institutionLogo: linkedAcc?.logoUrl ?? null,
           priceUpdatedAt: raw?.priceUpdatedAt ?? null,
         };
       }),
@@ -778,28 +782,9 @@ export const investmentsRouter = createTRPCRouter({
           });
         }
         readOnlyVerified = true;
-      } else if (input.provider === 'wise') {
-        const wise = new WiseClient(env.WISE_API_URL);
-        try {
-          await wise.listProfiles(input.apiKey.trim());
-        } catch (err) {
-          throw new TRPCError({
-            code: 'BAD_REQUEST',
-            message:
-              err instanceof Error
-                ? `Token Wise inválido: ${err.message}`
-                : 'Não foi possível autenticar na Wise.',
-          });
-        }
-        readOnlyVerified = true;
       }
 
-      const defaultLabel =
-        input.provider === 'binance'
-          ? 'Binance'
-          : input.provider === 'mercado_bitcoin'
-            ? 'Mercado Bitcoin'
-            : 'Wise';
+      const defaultLabel = input.provider === 'binance' ? 'Binance' : 'Mercado Bitcoin';
 
       const id = randomUUID();
       const [created] = await ctx.db

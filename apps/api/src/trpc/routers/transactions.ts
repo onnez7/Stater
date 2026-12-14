@@ -155,9 +155,12 @@ export const transactionsRouter = createTRPCRouter({
             kind: row.kind as TransactionKind,
             currency: row.currency as Currency,
             accountName: acc?.name ?? 'Conta',
-            accountColor: acc?.color ?? '#FF6A1A',
+            accountColor: acc?.color ?? '#F26B21',
+            accountLogoUrl: acc?.logoUrl ?? null,
             categoryName: cat?.name ?? null,
             categoryColor: cat?.color ?? null,
+            categoryIcon: cat?.icon ?? null,
+            categoryIconColor: cat?.iconColor ?? cat?.color ?? null,
             tags: tagsByTx.get(row.id) ?? [],
             splits: splitsByTx.get(row.id) ?? [],
           };

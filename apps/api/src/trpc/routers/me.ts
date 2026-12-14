@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { auditLog, member, organization, spaceSettings, userPreferences } from '@stater/db';
-import { updateDashboardLayoutSchema, userPreferencesSchema } from '@stater/validators';
+import { auditLog, member, organization, spaceSettings, user, userPreferences } from '@stater/db';
+import { ResendClient, buildTestEmailHtml } from '@stater/integrations';
+import {
+  updateDashboardLayoutSchema,
+  updateUserAvatarSchema,
+  userPreferencesSchema,
+} from '@stater/validators';
 import { eq } from 'drizzle-orm';
 import { env } from '../../env';
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '../init';
@@ -24,11 +29,13 @@ export const meRouter = createTRPCRouter({
         .insert(userPreferences)
         .values({
           userId: ctx.user.id,
-          theme: 'dark',
+          theme: 'orange',
           locale: 'pt-BR',
           privacyMode: false,
           baseCurrency: 'BRL',
           aiProviderMode: 'local',
+          emailDigestEnabled: false,
+          emailAlertsEnabled: true,
         })
         .returning();
     }
@@ -67,11 +74,13 @@ export const meRouter = createTRPCRouter({
         .insert(userPreferences)
         .values({
           userId: ctx.user.id,
-          theme: input.theme ?? 'dark',
+          theme: input.theme ?? 'orange',
           locale: input.locale ?? 'pt-BR',
           privacyMode: input.privacyMode ?? false,
           baseCurrency: input.baseCurrency ?? 'BRL',
           aiProviderMode: input.aiProviderMode ?? 'local',
+          emailDigestEnabled: input.emailDigestEnabled ?? false,
+          emailAlertsEnabled: input.emailAlertsEnabled ?? true,
           updatedAt: new Date(),
         })
         .onConflictDoUpdate({
@@ -84,6 +93,12 @@ export const meRouter = createTRPCRouter({
             ...(input.aiProviderMode !== undefined
               ? { aiProviderMode: input.aiProviderMode }
               : {}),
+            ...(input.emailDigestEnabled !== undefined
+              ? { emailDigestEnabled: input.emailDigestEnabled }
+              : {}),
+            ...(input.emailAlertsEnabled !== undefined
+              ? { emailAlertsEnabled: input.emailAlertsEnabled }
+              : {}),
             updatedAt: new Date(),
           },
         })
@@ -91,6 +106,27 @@ export const meRouter = createTRPCRouter({
 
       return updated!;
     }),
+
+  updateAvatar: protectedProcedure
+    .input(updateUserAvatarSchema)
+    .mutation(async ({ ctx, input }) => {
+      const nextImage = input.image && input.image.trim().length > 0 ? input.image.trim() : null;
+      await ctx.db
+        .update(user)
+        .set({ image: nextImage, updatedAt: new Date() })
+        .where(eq(user.id, ctx.user.id));
+
+      return { image: nextImage };
+    }),
+
+  sendTestEmail: protectedProcedure.mutation(async ({ ctx }) => {
+    const resend = new ResendClient(env.RESEND_API_KEY, env.EMAIL_FROM, env.RESEND_API_URL);
+    return resend.sendEmail({
+      to: ctx.user.email,
+      subject: 'Teste de e-mail · Stater',
+      html: buildTestEmailHtml(ctx.user.name),
+    });
+  }),
 
   updateDashboardLayout: protectedProcedure
     .input(updateDashboardLayoutSchema)
@@ -100,11 +136,13 @@ export const meRouter = createTRPCRouter({
         .insert(userPreferences)
         .values({
           userId: ctx.user.id,
-          theme: 'dark',
+          theme: 'orange',
           locale: 'pt-BR',
           privacyMode: false,
           baseCurrency: 'BRL',
           aiProviderMode: 'local',
+          emailDigestEnabled: false,
+          emailAlertsEnabled: true,
           dashboardLayout: sorted,
           updatedAt: new Date(),
         })
