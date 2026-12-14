@@ -18,6 +18,7 @@ import {
   IconLayoutGrid,
   IconLogout,
   IconPlus,
+  IconRefresh,
   IconRepeat,
   IconRobot,
   IconSearch,
@@ -33,6 +34,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { authClient } from '../../lib/auth-client';
 import { getStaterDesktop } from '../../lib/desktop-bridge';
+import { useLiveSync } from '../../lib/live-sync';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
 import { GlassButton, GlassInput, StatusPill } from '../ui/Glass';
@@ -68,6 +70,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { spaces, activeSpace, switchSpace, createSpace } = useSpaces();
   const { privacyMode, togglePrivacy } = usePrivacyMode();
   const { palette } = useTheme();
+  const { status: syncStatus, syncNow } = useLiveSync(true);
   const notificationsQuery = useQuery(trpc.notifications.list.queryOptions());
   const markAllRead = useMutation(
     trpc.notifications.markAllRead.mutationOptions({
@@ -387,7 +390,33 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <div className="mt-4 hidden border-t border-[var(--border-subtle)] pt-3.5 lg:block">
+          <div className="mt-4 hidden space-y-2.5 border-t border-[var(--border-subtle)] pt-3.5 lg:block">
+            <button
+              type="button"
+              onClick={() => void syncNow()}
+              title="Clique para sincronizar agora com o servidor"
+              className="flex w-full cursor-pointer items-center justify-between rounded-[12px] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2.5 py-1.5 text-[11px] text-[var(--text-secondary)] transition hover:border-[var(--border-default)] hover:text-[var(--text-primary)]"
+            >
+              <span className="flex items-center gap-2">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{
+                    backgroundColor:
+                      syncStatus === 'live'
+                        ? 'var(--status-success)'
+                        : syncStatus === 'reconnecting'
+                          ? 'var(--status-warning)'
+                          : 'var(--status-error)',
+                  }}
+                />
+                {syncStatus === 'live'
+                  ? 'Sync ao vivo'
+                  : syncStatus === 'reconnecting'
+                    ? 'Reconectando sync...'
+                    : 'Offline'}
+              </span>
+              <IconRefresh size={13} stroke={1.8} />
+            </button>
             <div className="flex items-center justify-between gap-2 px-1">
               <Link
                 to="/settings"

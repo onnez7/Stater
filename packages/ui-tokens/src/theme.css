@@ -49,6 +49,12 @@
   --titlebar-bg: #121212;
   --titlebar-text: #ffffff;
 
+  /* Scrollbar semantic tokens */
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.16);
+  --scrollbar-thumb-hover: rgba(242, 107, 33, 0.65);
+  --scrollbar-thumb-active: #f26b21;
+
   /* Radii & Motion */
   --radius-xs: 8px;
   --radius-sm: 12px;
@@ -110,6 +116,10 @@
 
   --titlebar-bg: #0b0e14;
   --titlebar-text: #ffffff;
+
+  --scrollbar-thumb: rgba(255, 255, 255, 0.15);
+  --scrollbar-thumb-hover: rgba(198, 243, 27, 0.65);
+  --scrollbar-thumb-active: #c6f31b;
 }
 
 :root[data-theme='lime-soft'] {
@@ -151,6 +161,10 @@
 
   --titlebar-bg: #0b0b0b;
   --titlebar-text: #ffffff;
+
+  --scrollbar-thumb: rgba(255, 255, 255, 0.16);
+  --scrollbar-thumb-hover: rgba(180, 238, 90, 0.65);
+  --scrollbar-thumb-active: #b4ee5a;
 }
 
 :root[data-theme='light-blue'],
@@ -197,6 +211,10 @@
 
   --titlebar-bg: #f2f2f2;
   --titlebar-text: #111111;
+
+  --scrollbar-thumb: rgba(17, 17, 17, 0.18);
+  --scrollbar-thumb-hover: rgba(47, 123, 224, 0.65);
+  --scrollbar-thumb-active: #2f7be0;
 }
 
 :root[data-theme='red'] {
@@ -238,6 +256,10 @@
 
   --titlebar-bg: #050505;
   --titlebar-text: #ffffff;
+
+  --scrollbar-thumb: rgba(255, 255, 255, 0.16);
+  --scrollbar-thumb-hover: rgba(240, 51, 77, 0.65);
+  --scrollbar-thumb-active: #f0334d;
 }
 
 /* Base surfaces & utility classes */
@@ -315,6 +337,48 @@
 :focus-visible {
   outline: 2px solid var(--action-primary);
   outline-offset: 2px;
+}
+
+/* Custom Sleek Scrollbar (WebKit / Chromium / Electron + Firefox) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  transition: background-color 0.18s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--scrollbar-thumb-active);
+}
+
+::-webkit-scrollbar-button,
+::-webkit-scrollbar-corner {
+  display: none;
+  background: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

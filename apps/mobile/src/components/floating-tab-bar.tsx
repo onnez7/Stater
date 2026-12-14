@@ -1,4 +1,3 @@
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import {
   IconArrowsLeftRight,
   IconBuildingBank,
@@ -9,6 +8,29 @@ import { BlurView } from 'expo-blur';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/lib/theme';
+
+interface TabBarProps {
+  state: {
+    index: number;
+    routes: Array<{ key: string; name: string }>;
+  };
+  navigation?: {
+    emit: (event: {
+      type: 'tabPress';
+      target: string;
+      canPreventDefault: true;
+    }) => { defaultPrevented?: boolean };
+    navigate: (name: string) => void;
+  };
+  emitter?: {
+    emit: (event: {
+      type: 'tabPress';
+      target: string;
+      canPreventDefault: true;
+    }) => { defaultPrevented?: boolean };
+  };
+  navigateToTab?: (routeKey: string) => void;
+}
 
 const ICONS = {
   index: IconLayoutGrid,
@@ -24,7 +46,7 @@ const LABELS: Record<string, string> = {
   insights: 'Insights',
 };
 
-export function FloatingTabBar({ state, navigation }: BottomTabBarProps) {
+export function FloatingTabBar({ state, navigation, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const { palette } = useAppTheme();
 
@@ -56,13 +78,17 @@ export function FloatingTabBar({ state, navigation }: BottomTabBarProps) {
                 accessibilityRole="tab"
                 accessibilityState={{ selected: focused }}
                 onPress={() => {
-                  const event = navigation.emit({
+                  const event = (navigation?.emit ?? emitter?.emit)?.({
                     type: 'tabPress',
                     target: route.key,
                     canPreventDefault: true,
                   });
-                  if (!focused && !event.defaultPrevented) {
-                    navigation.navigate(route.name);
+                  if (!focused && !event?.defaultPrevented) {
+                    if (navigation?.navigate) {
+                      navigation.navigate(route.name);
+                    } else if (navigateToTab) {
+                      navigateToTab(route.key);
+                    }
                   }
                 }}
                 style={[

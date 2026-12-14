@@ -12,9 +12,10 @@ import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import { auth } from './auth';
 import { getDb } from './db';
-import { trustedOriginsList } from './env';
+import { isOriginAllowed, trustedOriginsList } from './env';
 import { resolvePluggyCredentials } from './lib/pluggy-credentials';
 import { syncPluggyConnection } from './lib/pluggy-sync';
+import { syncBus } from './lib/sync-bus';
 import { inviteGuardMiddleware } from './middleware/invite-guard';
 import { createRateLimiter } from './middleware/rate-limit';
 import { createTRPCContext } from './trpc/init';
@@ -28,7 +29,7 @@ app.use(
   cors({
     origin: (origin) => {
       if (!origin) return trustedOriginsList[0] ?? '*';
-      if (trustedOriginsList.includes(origin)) return origin;
+      if (isOriginAllowed(origin)) return origin;
       return '';
     },
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -251,6 +252,11 @@ async function handlePluggyWebhook(c: Context, userIdParam?: string) {
     for (const conn of connections) {
       try {
         await syncPluggyConnection(db, { connectionId: conn.id, force: true });
+        syncBus.publish({
+          userId: targetUserId,
+          spaceId: conn.spaceId,
+          source: `pluggy.webhook:${eventName}`,
+        });
       } catch (err) {
         errorMsg = err instanceof Error ? err.message : 'Sync failed';
         console.error(`[pluggy-webhook] failed syncing ${conn.id}:`, err);
@@ -287,5 +293,118 @@ app.all('/api/trpc/*', (c) =>
     createContext: () => createTRPCContext({ req: c.req.raw }),
   }),
 );
+
+async function resolveSyncIdentity(req: Request) {
+  let sessionResult: Awaited<ReturnType<typeof auth.api.getSession>> | null = null;
+  try {
+    sessionResult = await auth.api.getSession({ headers: req.headers });
+  } catch {
+    sessionResult = null;
+  }
+  const user = sessionResult?.user ?? null;
+  if (!user) return null;
+
+  const db = getDb();
+  const memberships = await db
+    .select({ organizationId: member.organizationId })
+    .from(member)
+    .where(eq(member.userId, user.id));
+
+  return {
+    userId: user.id,
+    spaceIds: memberships.map((m) => m.organizationId),
+  };
+}
+
+app.get('/api/sync/version', async (c) => {
+  const identity = await resolveSyncIdentity(c.req.raw);
+  if (!identity) {
+    return c.json({ ok: false, error: 'Unauthorized' }, 401);
+  }
+  const version = syncBus.getVersion(identity.userId, identity.spaceIds);
+  c.header('Cache-Control', 'no-store');
+  return c.json({
+    ok: true,
+    version,
+    ts: new Date().toISOString(),
+  });
+});
+
+app.get('/api/sync/events', async (c) => {
+  const identity = await resolveSyncIdentity(c.req.raw);
+  if (!identity) {
+    return c.json({ ok: false, error: 'Unauthorized' }, 401);
+  }
+
+  const encoder = new TextEncoder();
+  let cleanup: (() => void) | null = null;
+
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      let closed = false;
+      const safeEnqueue = (chunk: string) => {
+        if (closed) return;
+        try {
+          controller.enqueue(encoder.encode(chunk));
+        } catch {
+          closed = true;
+          cleanup?.();
+        }
+      };
+
+      const initialVersion = syncBus.getVersion(identity.userId, identity.spaceIds);
+      safeEnqueue(
+        `event: connected\ndata: ${JSON.stringify({
+          version: initialVersion,
+          ts: new Date().toISOString(),
+        })}\n\n`,
+      );
+
+      const unsubscribe = syncBus.subscribe(identity.userId, identity.spaceIds, (evt) => {
+        safeEnqueue(
+          `event: sync\ndata: ${JSON.stringify({
+            version: evt.version,
+            spaceId: evt.spaceId,
+            source: evt.source,
+            ts: evt.ts,
+          })}\n\n`,
+        );
+      });
+
+      const heartbeat = setInterval(() => {
+        safeEnqueue(`: ping ${Date.now()}\n\n`);
+      }, 25_000);
+
+      cleanup = () => {
+        if (closed) return;
+        closed = true;
+        clearInterval(heartbeat);
+        unsubscribe();
+      };
+
+      c.req.raw.signal.addEventListener('abort', () => {
+        cleanup?.();
+        try {
+          controller.close();
+        } catch {
+          // already closed
+        }
+      });
+    },
+    cancel() {
+      cleanup?.();
+    },
+  });
+
+  return new Response(stream, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    },
+  });
+});
 
 registerMcpRoutes(app);

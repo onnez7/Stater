@@ -123,3 +123,14 @@ export const env: ApiEnv = envSchema.parse(process.env);
 export const trustedOriginsList = env.TRUSTED_ORIGINS.split(',')
   .map((item) => item.trim())
   .filter(Boolean);
+
+const PRIVATE_LAN_ORIGIN_RE =
+  /^https?:\/\/(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(:\d+)?$/i;
+
+export function isOriginAllowed(origin: string | null | undefined): boolean {
+  if (!origin) return true;
+  if (trustedOriginsList.includes(origin)) return true;
+  if (origin.startsWith('stater://') || origin.startsWith('exp://')) return true;
+  if (env.NODE_ENV !== 'production' && PRIVATE_LAN_ORIGIN_RE.test(origin)) return true;
+  return false;
+}

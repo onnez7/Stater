@@ -1,11 +1,21 @@
 import { createStaterTRPCClient } from '@stater/api-client';
-import { QueryClient } from '@tanstack/react-query';
+import { focusManager, QueryClient } from '@tanstack/react-query';
+import { AppState, type AppStateStatus } from 'react-native';
 import { authClient, getMobileApiUrl } from './auth-client';
+
+focusManager.setEventListener((handleFocus) => {
+  const sub = AppState.addEventListener('change', (state: AppStateStatus) => {
+    handleFocus(state === 'active');
+  });
+  return () => sub.remove();
+});
 
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 30_000,
+      staleTime: 5_000,
+      refetchOnWindowFocus: true,
+      refetchOnReconnect: true,
       retry: 1,
       queryKeyHashFn: (queryKey) =>
         JSON.stringify(queryKey, (_key, value) =>

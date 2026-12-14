@@ -6,10 +6,11 @@ import { app } from './index';
 const server = serve(
   {
     fetch: app.fetch,
+    hostname: '0.0.0.0',
     port: env.PORT,
   },
   (info) => {
-    console.log(`[stater-api] listening on http://localhost:${info.port}`);
+    console.log(`[stater-api] listening on http://0.0.0.0:${info.port}`);
   },
 );
 

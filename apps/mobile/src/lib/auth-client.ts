@@ -32,7 +32,9 @@ export function getMobileApiUrl(): string {
   if (fromEnv && fromEnv.trim().length > 0) {
     return fromEnv.trim().replace(/\/$/, '');
   }
-  const hostUri = Constants.expoConfig?.hostUri;
+  const hostUri =
+    Constants.expoConfig?.hostUri ??
+    (Constants.expoGoConfig as { debuggerHost?: string } | null)?.debuggerHost;
   if (hostUri) {
     const host = hostUri.split(':')[0];
     if (host) {

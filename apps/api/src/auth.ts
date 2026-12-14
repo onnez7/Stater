@@ -13,7 +13,7 @@ import { expo } from '@better-auth/expo';
 import { passkey } from '@better-auth/passkey';
 import * as schema from '@stater/db/schema';
 import { getDb } from './db';
-import { env, trustedOriginsList } from './env';
+import { env, isOriginAllowed, trustedOriginsList } from './env';
 
 const db = getDb();
 
@@ -37,7 +37,13 @@ export const auth = betterAuth({
   appName: 'Stater',
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
-  trustedOrigins: trustedOriginsList,
+  trustedOrigins: (request) => {
+    const origin = request?.headers?.get('origin');
+    if (origin && isOriginAllowed(origin)) {
+      return [...trustedOriginsList, origin];
+    }
+    return trustedOriginsList;
+  },
   database: drizzleAdapter(db, {
     provider: 'pg',
     schema,

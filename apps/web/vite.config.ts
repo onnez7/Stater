@@ -6,6 +6,7 @@ export default defineConfig({
   base: process.env.ELECTRON_BUILD === 'true' ? './' : '/',
   plugins: [react(), tailwindcss()],
   server: {
+    host: true,
     port: 5173,
     proxy: {
       '/api': {

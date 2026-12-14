@@ -1,9 +1,10 @@
 import { member } from '@stater/db';
 import { TRPCError, initTRPC } from '@trpc/server';
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import superjson from 'superjson';
 import { auth } from '../auth';
 import { getDb } from '../db';
+import { syncBus } from '../lib/sync-bus';
 
 export async function createTRPCContext(opts: { req: Request }) {
   const db = getDb();
@@ -34,6 +35,7 @@ export async function createTRPCContext(opts: { req: Request }) {
       .select({ organizationId: member.organizationId })
       .from(member)
       .where(eq(member.userId, user.id))
+      .orderBy(asc(member.createdAt))
       .limit(1);
     activeSpaceId = firstMembership?.organizationId ?? null;
   }
@@ -56,7 +58,7 @@ const t = initTRPC.context<TRPCContext>().create({
 export const createTRPCRouter = t.router;
 export const publicProcedure = t.procedure;
 
-export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
+export const protectedProcedure = t.procedure.use(async ({ ctx, next, type, path }) => {
   if (!ctx.user || !ctx.session) {
     throw new TRPCError({
       code: 'UNAUTHORIZED',
@@ -64,13 +66,23 @@ export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
     });
   }
 
-  return next({
+  const result = await next({
     ctx: {
       ...ctx,
       user: ctx.user,
       session: ctx.session,
     },
   });
+
+  if (type === 'mutation' && result.ok) {
+    syncBus.publish({
+      userId: ctx.user.id,
+      spaceId: ctx.activeSpaceId,
+      source: path,
+    });
+  }
+
+  return result;
 });
 
 export const spaceProcedure = protectedProcedure.use(async ({ ctx, next }) => {

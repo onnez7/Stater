@@ -11,8 +11,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as SecureStore from 'expo-secure-store';
 import {
   createContext,
+  use,
   useCallback,
-  useContext,
   useEffect,
   useState,
   type ReactNode,
@@ -74,7 +74,7 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <AppThemeContext.Provider
+    <AppThemeContext
       value={{
         themeId,
         palette: getThemePalette(themeId),
@@ -83,10 +83,10 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-    </AppThemeContext.Provider>
+    </AppThemeContext>
   );
 }
 
 export function useAppTheme() {
-  return useContext(AppThemeContext);
+  return use(AppThemeContext);
 }

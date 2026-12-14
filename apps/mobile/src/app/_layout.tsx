@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { BiometricGate } from '@/components/biometric-gate';
 import { queryClient, trpcClient } from '@/lib/api';
 import { authClient } from '@/lib/auth-client';
+import { useMobileLiveSync } from '@/lib/live-sync';
 import { AppThemeProvider, useAppTheme } from '@/lib/theme';
 
 function AuthGate() {
@@ -13,6 +14,8 @@ function AuthGate() {
   const segments = useSegments();
   const router = useRouter();
   const { palette } = useAppTheme();
+
+  useMobileLiveSync(Boolean(session?.user));
 
   useEffect(() => {
     if (isPending) return;
