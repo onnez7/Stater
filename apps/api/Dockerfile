@@ -34,4 +34,4 @@ COPY --from=build /app/packages/db ./packages/db
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 COPY --from=build /app/apps/api/package.json ./apps/api/package.json
 EXPOSE 3001
-CMD ["node", "apps/api/dist/server.js"]
+CMD ["node", "--max-http-header-size=65536", "apps/api/dist/server.js"]

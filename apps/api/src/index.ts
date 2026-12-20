@@ -48,6 +48,27 @@ app.use(
   }),
 );
 
+// Limpa cookies legados de session_data (gerados quando cookieCache serializava avatar base64 no cookie)
+const LEGACY_SESSION_DATA_RE = /^((?:__Secure-|__Host-)?better-auth\.session_data(?:\.\d+)?)=/;
+app.use('*', async (c, next) => {
+  await next();
+  const rawCookie = c.req.header('cookie');
+  if (!rawCookie) return;
+  const seen = new Set<string>();
+  for (const part of rawCookie.split(';')) {
+    const match = part.trim().match(LEGACY_SESSION_DATA_RE);
+    const cookieName = match?.[1];
+    if (!cookieName || seen.has(cookieName)) continue;
+    seen.add(cookieName);
+    const isSecure = cookieName.startsWith('__Secure-') || cookieName.startsWith('__Host-');
+    c.header(
+      'Set-Cookie',
+      `${cookieName}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax${isSecure ? '; Secure' : ''}`,
+      { append: true },
+    );
+  }
+});
+
 app.get('/health', (c) =>
   c.json({
     ok: true,

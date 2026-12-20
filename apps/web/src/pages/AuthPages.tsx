@@ -473,14 +473,21 @@ export function ForgotPasswordPage() {
       const res = await fetch(`${apiBase}/api/auth/request-password-reset`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify({
           email,
-          redirectTo: `${window.location.origin}/sign-in`,
+          redirectTo: `${window.location.origin}/reset-password`,
         }),
       });
       if (!res.ok) {
-        setError('Não foi possível enviar o link de recuperação.');
+        let msg = 'Não foi possível enviar o link de recuperação.';
+        try {
+          const data = (await res.json()) as { message?: string; error?: string };
+          if (data?.message) msg = data.message;
+          else if (data?.error) msg = data.error;
+        } catch {
+          // ignore non-JSON body
+        }
+        setError(msg);
         return;
       }
       setSent(true);
@@ -528,6 +535,102 @@ export function ForgotPasswordPage() {
           <p className="text-center text-xs text-[var(--text-secondary)]">
             <Link to="/sign-in" className="text-[var(--text-accent)] hover:underline">
               Voltar para o login
+            </Link>
+          </p>
+        </form>
+      )}
+    </AuthSplitLayout>
+  );
+}
+
+export function ResetPasswordPage() {
+  const params =
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const token = params?.get('token') ?? '';
+  const queryError = params?.get('error') ?? '';
+
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(
+    queryError ? 'Link de redefinição inválido ou expirado. Solicite um novo.' : null,
+  );
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    if (!token) {
+      setError('Token de redefinição ausente ou expirado. Solicite um novo link.');
+      return;
+    }
+    if (password.length < 8) {
+      setError('A nova senha deve ter pelo menos 8 caracteres.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('As senhas não conferem.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await authClient.resetPassword({
+        newPassword: password,
+        token,
+      });
+      if (res.error) {
+        setError(res.error.message ?? 'Não foi possível redefinir a senha.');
+        return;
+      }
+      setDone(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível redefinir a senha.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <AuthSplitLayout
+      title="Criar nova senha"
+      subtitle="Defina uma nova senha segura para sua conta Upside"
+    >
+      {done ? (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-[#C8FF00]/30 bg-[#C8FF00]/10 p-4 text-sm text-[var(--text-primary)]">
+            Sua senha foi redefinida com sucesso! Agora você já pode entrar na sua conta.
+          </div>
+          <Link to="/sign-in" className="block text-center text-sm font-medium text-[var(--text-accent)] hover:underline">
+            Ir para o login
+          </Link>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <PasswordInput
+            id="reset-password"
+            label="Nova senha"
+            value={password}
+            onChange={setPassword}
+            minLength={8}
+            placeholder="Mínimo 8 caracteres"
+          />
+          <PasswordInput
+            id="reset-confirm-password"
+            label="Confirmar nova senha"
+            value={confirmPassword}
+            onChange={setConfirmPassword}
+            minLength={8}
+            placeholder="Repita a nova senha"
+          />
+          {error ? <p className="text-xs text-[var(--status-error)]">{error}</p> : null}
+          <Button type="submit" className="w-full" disabled={loading || !token}>
+            {loading ? 'Salvando...' : 'Salvar nova senha'}
+          </Button>
+          <p className="text-center text-xs text-[var(--text-secondary)]">
+            <Link to="/forgot-password" className="text-[var(--text-accent)] hover:underline">
+              Solicitar novo link
             </Link>
           </p>
         </form>

@@ -41,8 +41,7 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 24 * 30, // 30 dias
     updateAge: 60 * 60 * 24, // renova a cada 1 dia
     cookieCache: {
-      enabled: true,
-      maxAge: 60 * 5, // 5 minutos
+      enabled: false,
     },
   },
   advanced: {
@@ -69,11 +68,16 @@ export const auth = betterAuth({
     requireEmailVerification: env.REQUIRE_EMAIL_VERIFICATION,
     async sendResetPassword({ user, url }) {
       const resend = new ResendClient(env.RESEND_API_KEY, env.EMAIL_FROM, env.RESEND_API_URL);
-      await resend.sendEmail({
-        to: user.email,
-        subject: 'Redefinição de senha · Upside',
-        html: buildResetPasswordEmailHtml({ name: user.name, url }),
-      });
+      try {
+        await resend.sendEmail({
+          to: user.email,
+          subject: 'Redefinição de senha · Upside',
+          html: buildResetPasswordEmailHtml({ name: user.name, url }),
+        });
+      } catch (err) {
+        console.error('[upside-auth] failed to send reset password email:', err);
+        throw err;
+      }
     },
   },
   emailVerification: {

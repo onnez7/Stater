@@ -10,7 +10,12 @@ import { authClient } from './lib/auth-client';
 import { AccountsPage } from './pages/AccountsPage';
 import { AdminPage } from './pages/AdminPage';
 import { AiMcpPage } from './pages/AiMcpPage';
-import { ForgotPasswordPage, SignInPage, SignUpPage } from './pages/AuthPages';
+import {
+  ForgotPasswordPage,
+  ResetPasswordPage,
+  SignInPage,
+  SignUpPage,
+} from './pages/AuthPages';
 import { BillsCalendarPage } from './pages/BillsCalendarPage';
 import { BudgetsGoalsPage } from './pages/BudgetsGoalsPage';
 import { CardsPage } from './pages/CardsPage';
@@ -91,6 +96,12 @@ const forgotPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/forgot-password',
   component: ForgotPasswordPage,
+});
+
+const resetPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/reset-password',
+  component: ResetPasswordPage,
 });
 
 const privacyRoute = createRoute({
@@ -193,6 +204,7 @@ const routeTree = rootRoute.addChildren([
   signInRoute,
   signUpRoute,
   forgotPasswordRoute,
+  resetPasswordRoute,
   privacyRoute,
   termsRoute,
   adminRoute,
