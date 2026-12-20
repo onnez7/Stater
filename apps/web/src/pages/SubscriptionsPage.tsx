@@ -1,3 +1,8 @@
+import { BrandHeroCard } from '@/components/ui/BrandHeroCard';
+import { Badge } from '@/components/ui/badge';
+import { FormInput } from '@/components/ui/form-input';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useTRPC } from '@upside/api-client';
 import {
   SERVICE_CATEGORY_LABELS,
@@ -32,13 +37,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import {
-  BrandHeroCard,
-  GlassButton,
-  GlassCard,
-  GlassInput,
-  StatusPill,
-} from '../components/ui/Glass';
+
 
 const CYCLE_LABELS: Record<SubscriptionCycle, string> = {
   weekly: 'Semanal',
@@ -91,7 +90,7 @@ function ServiceLogoAvatar({
   if (logoUrl && !imgFailed) {
     return (
       <div
-        className={`${dims} flex shrink-0 items-center justify-center overflow-hidden border border-white/15 bg-white/90 p-1.5 shadow-sm`}
+        className={`${dims} flex shrink-0 items-center justify-center overflow-hidden border border-border bg-white/90 p-1.5 shadow-sm`}
       >
         <img
           src={logoUrl}
@@ -105,7 +104,7 @@ function ServiceLogoAvatar({
 
   return (
     <div
-      className={`${dims} flex shrink-0 items-center justify-center border border-white/20 font-semibold text-white shadow-sm`}
+      className={`${dims} flex shrink-0 items-center justify-center border border-border font-semibold text-foreground shadow-sm`}
       style={{ backgroundColor: brandColor || '#FF6A1A' }}
     >
       {name.slice(0, 2).toUpperCase()}
@@ -454,16 +453,16 @@ export function SubscriptionsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <GlassButton variant="primary" onClick={openCreateFromCatalog}>
+          <Button variant="default" onClick={openCreateFromCatalog}>
             <Plus className="h-4 w-4" />
             Adicionar assinatura
-          </GlassButton>
+          </Button>
         </div>
       </div>
 
       {/* Bento Overview */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <GlassCard large className="lg:col-span-7 flex flex-col justify-between gap-5">
+        <Card className="p-5 sm:p-6 lg:col-span-7 flex flex-col justify-between gap-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <span className="text-xs font-medium uppercase tracking-wider text-[var(--Upside-text-muted)]">
@@ -476,7 +475,7 @@ export function SubscriptionsPage() {
                 Inclui IOF nas assinaturas estrangeiras configuradas e conversão para {baseCurr}.
               </p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-right">
+            <div className="rounded-2xl border border-border bg-muted px-4 py-3 text-right">
               <div className="text-[11px] uppercase tracking-wider text-[var(--Upside-text-muted)]">
                 Projeção anual
               </div>
@@ -486,7 +485,7 @@ export function SubscriptionsPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 border-t border-white/[0.08] pt-4 text-sm">
+          <div className="grid grid-cols-3 gap-3 border-t border-border pt-4 text-sm">
             <div>
               <div className="text-xs text-[var(--Upside-text-muted)]">A cobrar este mês</div>
               <div className="mt-0.5 font-semibold tabular-nums">
@@ -506,21 +505,21 @@ export function SubscriptionsPage() {
               </div>
             </div>
           </div>
-        </GlassCard>
+        </Card>
 
-        <GlassCard large className="lg:col-span-5 flex flex-col justify-between gap-4">
+        <Card className="p-5 sm:p-6 lg:col-span-5 flex flex-col justify-between gap-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-[var(--Upside-text-muted)]">
               Suas marcas ativas
             </span>
-            <StatusPill tone="accent">
+            <Badge variant="accent">
               {(insights?.activeCount ?? 0) + (insights?.trialCount ?? 0)} serviços
-            </StatusPill>
+            </Badge>
           </div>
 
           {iconCloudSubs.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 py-6 text-center text-xs text-[var(--Upside-text-muted)]">
-              <Sparkles className="mb-2 h-5 w-5 text-[#FF6A1A]" />
+            <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-border py-6 text-center text-xs text-[var(--Upside-text-muted)]">
+              <Sparkles className="mb-2 h-5 w-5 text-[var(--text-accent)]" />
               Escolha entre mais de 60 serviços no catálogo com cores e logos prontos.
             </div>
           ) : (
@@ -547,20 +546,20 @@ export function SubscriptionsPage() {
           <button
             type="button"
             onClick={openCreateFromCatalog}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.05] py-2.5 text-xs font-medium text-[var(--Upside-text-primary)] transition hover:bg-white/[0.1]"
+            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-border bg-muted py-2.5 text-xs font-medium text-[var(--Upside-text-primary)] transition hover:bg-white/[0.1]"
           >
             <Plus className="h-3.5 w-3.5" />
             Explorar catálogo de 60+ serviços
           </button>
-        </GlassCard>
+        </Card>
       </div>
 
       {/* Auto-detected candidates */}
       {candidates.length > 0 ? (
-        <GlassCard className="border-[#FF6A1A]/30 bg-[#FF6A1A]/[0.05]">
+        <Card className="p-5 border-[#FF6A1A]/30 bg-[#FF6A1A]/[0.05]">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#FF6A1A]" />
+              <Sparkles className="h-4 w-4 text-[var(--text-accent)]" />
               <h2 className="text-sm font-semibold">
                 {candidates.length} cobrança{candidates.length > 1 ? 's' : ''} recorrente
                 {candidates.length > 1 ? 's' : ''} detectada
@@ -576,7 +575,7 @@ export function SubscriptionsPage() {
             {candidates.map((c) => (
               <div
                 key={c.fingerprint}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/25 p-3"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-black/25 p-3"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <ServiceLogoAvatar
@@ -607,7 +606,7 @@ export function SubscriptionsPage() {
                     type="button"
                     title="Ignorar sugestão"
                     onClick={() => dismissCandidate.mutate({ fingerprint: c.fingerprint })}
-                    className="cursor-pointer rounded-full p-1 text-[var(--Upside-text-muted)] hover:bg-white/10 hover:text-white"
+                    className="cursor-pointer rounded-full p-1 text-[var(--Upside-text-muted)] hover:bg-white/10 hover:text-foreground"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -615,14 +614,14 @@ export function SubscriptionsPage() {
               </div>
             ))}
           </div>
-        </GlassCard>
+        </Card>
       ) : null}
 
       {/* Expiring trials & price change alerts */}
       {(insights?.expiringTrials.length ?? 0) > 0 || priceChanges.length > 0 ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {insights?.expiringTrials.map((tr) => (
-            <GlassCard key={tr.id} className="border-amber-400/30 bg-amber-400/[0.06] py-3.5">
+            <Card key={tr.id} className="border-amber-400/30 bg-amber-400/[0.06] py-3.5">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <AlertTriangle className="h-5 w-5 shrink-0 text-amber-400" />
@@ -638,21 +637,21 @@ export function SubscriptionsPage() {
                     </div>
                   </div>
                 </div>
-                <GlassButton
-                  variant="danger"
+                <Button
+                  variant="destructive"
                   className="px-3 py-1 text-xs"
                   onClick={() => markCancelled.mutate({ id: tr.id })}
                 >
                   Cancelar antes
-                </GlassButton>
+                </Button>
               </div>
-            </GlassCard>
+            </Card>
           ))}
 
           {priceChanges.map((pc) => {
             const subObj = subscriptions.find((s) => s.id === pc.subscriptionId);
             return (
-              <GlassCard
+              <Card
                 key={`${pc.subscriptionId}:${pc.detectedAmountMinor}`}
                 className="border-[#FF5468]/30 bg-[#FF5468]/[0.06] py-3.5"
               >
@@ -671,13 +670,13 @@ export function SubscriptionsPage() {
                   </div>
                   <div className="flex items-center gap-1.5">
                     {subObj ? (
-                      <GlassButton
+                      <Button
                         variant="secondary"
                         className="px-3 py-1 text-xs"
                         onClick={() => openEditForm(subObj)}
                       >
                         Atualizar
-                      </GlassButton>
+                      </Button>
                     ) : null}
                     <button
                       type="button"
@@ -694,7 +693,7 @@ export function SubscriptionsPage() {
                     </button>
                   </div>
                 </div>
-              </GlassCard>
+              </Card>
             );
           })}
         </div>
@@ -724,13 +723,13 @@ export function SubscriptionsPage() {
                       brandColor={item.brandColor}
                       size="sm"
                     />
-                    <span className="brand-plus-lighter rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-white">
+                    <span className="brand-plus-lighter rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-foreground">
                       {formatRelativeRenewal(item.daysUntilRenewal, item.nextRenewalDate)}
                     </span>
                   </div>
                   <div className="mt-4">
-                    <div className="truncate text-sm font-semibold text-white">{item.name}</div>
-                    <div className="brand-plus-lighter mt-0.5 text-xs text-white/80 tabular-nums">
+                    <div className="truncate text-sm font-semibold text-foreground">{item.name}</div>
+                    <div className="brand-plus-lighter mt-0.5 text-xs text-foreground tabular-nums">
                       {CYCLE_LABELS[item.billingCycle]} ·{' '}
                       {formatMoney(item.effectiveAmountMinor, item.currency)}
                     </div>
@@ -744,7 +743,7 @@ export function SubscriptionsPage() {
 
       {/* Tabs + Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] p-1">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-full border border-border bg-muted p-1">
           {(
             [
               { id: 'active', label: 'Ativas' },
@@ -777,7 +776,7 @@ export function SubscriptionsPage() {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar assinatura..."
-                className="rounded-full border border-white/10 bg-white/[0.05] py-1.5 pl-8 pr-4 text-xs text-[var(--Upside-text-primary)] placeholder:text-[var(--Upside-text-muted)] focus:border-[#FF6A1A]/60 focus:outline-none"
+                className="rounded-full border border-border bg-muted py-1.5 pl-8 pr-4 text-xs text-[var(--Upside-text-primary)] placeholder:text-[var(--Upside-text-muted)] focus:border-[#FF6A1A]/60 focus:outline-none"
               />
             </div>
             <button
@@ -791,7 +790,7 @@ export function SubscriptionsPage() {
                       : 'next_renewal',
                 )
               }
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs text-[var(--Upside-text-secondary)] hover:bg-white/[0.09]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 text-xs text-[var(--Upside-text-secondary)] hover:bg-muted"
             >
               <ArrowUpDown className="h-3.5 w-3.5" />
               {sortMode === 'next_renewal'
@@ -808,7 +807,7 @@ export function SubscriptionsPage() {
       {tab === 'insights' ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           {/* Categories breakdown */}
-          <GlassCard className="lg:col-span-6 space-y-4">
+          <Card className="p-5 lg:col-span-6 space-y-4">
             <h3 className="text-sm font-semibold">Gasto mensal por categoria</h3>
             {(insights?.byCategory.length ?? 0) === 0 ? (
               <p className="text-xs text-[var(--Upside-text-muted)]">
@@ -827,7 +826,7 @@ export function SubscriptionsPage() {
                           {formatMoney(cat.monthlyMinor, baseCurr)}/mês ({pct}%)
                         </span>
                       </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-white/[0.07]">
+                      <div className="h-2 overflow-hidden rounded-full bg-muted">
                         <div
                           className="h-full rounded-full transition-all"
                           style={{ width: `${pct}%`, backgroundColor: cat.color }}
@@ -839,7 +838,7 @@ export function SubscriptionsPage() {
               </div>
             )}
 
-            <div className="border-t border-white/[0.08] pt-4">
+            <div className="border-t border-border pt-4">
               <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-[var(--Upside-text-muted)]">
                 Maiores custos anuais
               </h4>
@@ -849,7 +848,7 @@ export function SubscriptionsPage() {
                     key={item.id}
                     type="button"
                     onClick={() => setSelectedSubId(item.id)}
-                    className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-1.5 text-xs hover:bg-white/[0.05]"
+                    className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-1.5 text-xs hover:bg-muted"
                   >
                     <span className="flex items-center gap-2 font-medium">
                       <span
@@ -865,10 +864,10 @@ export function SubscriptionsPage() {
                 ))}
               </div>
             </div>
-          </GlassCard>
+          </Card>
 
           {/* Interactive savings simulator */}
-          <GlassCard className="lg:col-span-6 space-y-4">
+          <Card className="p-5 lg:col-span-6 space-y-4">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h3 className="flex items-center gap-2 text-sm font-semibold">
@@ -883,7 +882,7 @@ export function SubscriptionsPage() {
                 <button
                   type="button"
                   onClick={() => setSimulatorIds(new Set())}
-                  className="cursor-pointer text-xs text-[var(--Upside-text-muted)] hover:text-white"
+                  className="cursor-pointer text-xs text-[var(--Upside-text-muted)] hover:text-foreground"
                 >
                   Limpar
                 </button>
@@ -893,7 +892,7 @@ export function SubscriptionsPage() {
             <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.06] p-4">
               <div className="text-xs text-emerald-300">Economia potencial estimada</div>
               <div className="mt-1 flex flex-wrap items-baseline gap-3">
-                <span className="text-2xl font-semibold text-white tabular-nums">
+                <span className="text-2xl font-semibold text-foreground tabular-nums">
                   {formatMoney(simulatedSavings.yearly, baseCurr)}/ano
                 </span>
                 <span className="text-xs text-emerald-200 tabular-nums">
@@ -913,7 +912,7 @@ export function SubscriptionsPage() {
                       className={`flex cursor-pointer items-center justify-between rounded-2xl border px-3 py-2 text-xs transition ${
                         checked
                           ? 'border-emerald-400/40 bg-emerald-400/10'
-                          : 'border-white/[0.07] bg-white/[0.03] hover:bg-white/[0.06]'
+                          : 'border-border bg-muted hover:bg-muted'
                       }`}
                     >
                       <span className="flex items-center gap-2.5">
@@ -945,10 +944,10 @@ export function SubscriptionsPage() {
                   );
                 })}
             </div>
-          </GlassCard>
+          </Card>
         </div>
       ) : (
-        <GlassCard>
+        <Card className="p-5">
           {listQuery.isLoading ? (
             <p className="py-8 text-center text-sm text-[var(--Upside-text-muted)]">
               Carregando assinaturas...
@@ -959,10 +958,10 @@ export function SubscriptionsPage() {
               <p className="mt-1 text-xs text-[var(--Upside-text-muted)]">
                 Adicione um serviço do catálogo ou aguarde a detecção automática de recorrências.
               </p>
-              <GlassButton variant="primary" className="mt-4" onClick={openCreateFromCatalog}>
+              <Button variant="default" className="mt-4" onClick={openCreateFromCatalog}>
                 <Plus className="h-4 w-4" />
                 Adicionar do catálogo
-              </GlassButton>
+              </Button>
             </div>
           ) : (
             <div className="divide-y divide-white/[0.06]">
@@ -971,7 +970,7 @@ export function SubscriptionsPage() {
                   key={sub.id}
                   type="button"
                   onClick={() => setSelectedSubId(sub.id)}
-                  className="flex w-full cursor-pointer items-center justify-between gap-4 py-3.5 text-left transition hover:bg-white/[0.03] px-2 rounded-xl"
+                  className="flex w-full cursor-pointer items-center justify-between gap-4 py-3.5 text-left transition hover:bg-muted px-2 rounded-xl"
                 >
                   <div className="flex min-w-0 items-center gap-3.5">
                     <ServiceLogoAvatar
@@ -983,12 +982,12 @@ export function SubscriptionsPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="truncate text-sm font-semibold">{sub.name}</span>
                         {sub.status !== 'active' ? (
-                          <StatusPill tone={STATUS_META[sub.status].tone}>
+                          <Badge variant={STATUS_META[sub.status].tone}>
                             {STATUS_META[sub.status].label}
-                          </StatusPill>
+                          </Badge>
                         ) : null}
                         {sub.includeIof ? (
-                          <span className="rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[10px] text-[var(--Upside-text-muted)]">
+                          <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] text-[var(--Upside-text-muted)]">
                             +IOF
                           </span>
                         ) : null}
@@ -1017,7 +1016,7 @@ export function SubscriptionsPage() {
               ))}
             </div>
           )}
-        </GlassCard>
+        </Card>
       )}
 
       {/* Detail Drawer / Modal */}
@@ -1032,7 +1031,7 @@ export function SubscriptionsPage() {
                 <button
                   type="button"
                   onClick={() => openEditForm(selectedSub)}
-                  className="brand-plus-lighter inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/25"
+                  className="brand-plus-lighter inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-foreground hover:bg-white/25"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   Editar
@@ -1049,7 +1048,7 @@ export function SubscriptionsPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedSubId(null)}
-                    className="brand-plus-lighter cursor-pointer rounded-full bg-white/15 p-2 text-white hover:bg-white/25"
+                    className="brand-plus-lighter cursor-pointer rounded-full bg-white/15 p-2 text-foreground hover:bg-white/25"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -1063,8 +1062,8 @@ export function SubscriptionsPage() {
                   brandColor={selectedSub.brandColor}
                   size="lg"
                 />
-                <h2 className="mt-3 text-2xl font-semibold text-white">{selectedSub.name}</h2>
-                <p className="brand-plus-lighter mt-0.5 text-xs text-white/85">
+                <h2 className="mt-3 text-2xl font-semibold text-foreground">{selectedSub.name}</h2>
+                <p className="brand-plus-lighter mt-0.5 text-xs text-foreground">
                   {selectedSub.status === 'cancelled'
                     ? 'Assinatura encerrada'
                     : `Próxima cobrança: ${formatRelativeRenewal(
@@ -1075,35 +1074,35 @@ export function SubscriptionsPage() {
               </div>
 
               {/* 3-col translucent pill */}
-              <div className="mt-5 grid grid-cols-3 divide-x divide-white/15 rounded-2xl border border-white/20 bg-white/10 py-3 text-center">
+              <div className="mt-5 grid grid-cols-3 divide-x divide-white/15 rounded-2xl border border-border bg-white/10 py-3 text-center">
                 <div>
-                  <div className="text-sm font-semibold text-white">
+                  <div className="text-sm font-semibold text-foreground">
                     {CYCLE_LABELS[selectedSub.billingCycle]}
                   </div>
-                  <div className="brand-plus-lighter text-[11px] text-white/75">Ciclo</div>
+                  <div className="brand-plus-lighter text-[11px] text-foreground">Ciclo</div>
                 </div>
                 <div>
-                  <div className="text-sm font-semibold text-white tabular-nums">
+                  <div className="text-sm font-semibold text-foreground tabular-nums">
                     {formatMoney(selectedSub.effectiveAmountMinor, selectedSub.currency)}
                   </div>
-                  <div className="brand-plus-lighter text-[11px] text-white/75">
+                  <div className="brand-plus-lighter text-[11px] text-foreground">
                     {selectedSub.includeIof ? 'Inclui IOF' : 'Preço'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-sm font-semibold text-white">
+                  <div className="text-sm font-semibold text-foreground">
                     {STATUS_META[selectedSub.status].label}
                   </div>
-                  <div className="brand-plus-lighter text-[11px] text-white/75">
+                  <div className="brand-plus-lighter text-[11px] text-foreground">
                     {STATUS_META[selectedSub.status].sublabel}
                   </div>
                 </div>
               </div>
 
               {/* Metadata rows */}
-              <div className="mt-4 divide-y divide-white/10 rounded-2xl border border-white/15 bg-black/20 text-xs text-white">
+              <div className="mt-4 divide-y divide-white/10 rounded-2xl border border-border bg-black/20 text-xs text-white">
                 <div className="flex items-center justify-between px-4 py-3">
-                  <span className="brand-plus-lighter flex items-center gap-2 text-white/80">
+                  <span className="brand-plus-lighter flex items-center gap-2 text-foreground">
                     <CalendarClock className="h-4 w-4" />
                     Próxima renovação
                   </span>
@@ -1112,7 +1111,7 @@ export function SubscriptionsPage() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between px-4 py-3">
-                  <span className="brand-plus-lighter flex items-center gap-2 text-white/80">
+                  <span className="brand-plus-lighter flex items-center gap-2 text-foreground">
                     <Folder className="h-4 w-4" />
                     Categoria
                   </span>
@@ -1121,7 +1120,7 @@ export function SubscriptionsPage() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between px-4 py-3">
-                  <span className="brand-plus-lighter flex items-center gap-2 text-white/80">
+                  <span className="brand-plus-lighter flex items-center gap-2 text-foreground">
                     <Wallet className="h-4 w-4" />
                     Pagamento
                   </span>
@@ -1130,7 +1129,7 @@ export function SubscriptionsPage() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between px-4 py-3">
-                  <span className="brand-plus-lighter flex items-center gap-2 text-white/80">
+                  <span className="brand-plus-lighter flex items-center gap-2 text-foreground">
                     {selectedSub.reminderEnabled ? (
                       <Bell className="h-4 w-4" />
                     ) : (
@@ -1148,8 +1147,8 @@ export function SubscriptionsPage() {
                     }
                     className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-medium transition ${
                       selectedSub.reminderEnabled
-                        ? 'bg-emerald-500 text-white'
-                        : 'bg-white/15 text-white/75'
+                        ? 'bg-emerald-500 text-foreground'
+                        : 'bg-white/15 text-foreground'
                     }`}
                   >
                     {selectedSub.reminderEnabled ? 'Ativo' : 'Desativado'}
@@ -1158,7 +1157,7 @@ export function SubscriptionsPage() {
               </div>
 
               {selectedSub.priceHistory.length > 0 ? (
-                <div className="mt-4 rounded-2xl border border-white/15 bg-black/20 p-3.5 text-xs text-white">
+                <div className="mt-4 rounded-2xl border border-border bg-black/20 p-3.5 text-xs text-white">
                   <div className="mb-2 font-semibold">Histórico de reajustes</div>
                   <div className="space-y-1.5">
                     {selectedSub.priceHistory.slice(0, 4).map((h) => {
@@ -1167,7 +1166,7 @@ export function SubscriptionsPage() {
                           ? h.detectedAt.toISOString().slice(0, 10)
                           : String(h.detectedAt).slice(0, 10);
                       return (
-                        <div key={h.id} className="flex justify-between text-white/80">
+                        <div key={h.id} className="flex justify-between text-foreground">
                           <span>{detectedIso.split('-').reverse().join('/')}</span>
                           <span className="tabular-nums">
                             {formatMoney(h.previousAmountMinor, h.currency as Currency)} →{' '}
@@ -1202,7 +1201,7 @@ export function SubscriptionsPage() {
                       type="button"
                       disabled={markCancelled.isPending}
                       onClick={() => markCancelled.mutate({ id: selectedSub.id })}
-                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/25 bg-black/30 px-4 py-2.5 text-xs font-medium text-white hover:bg-black/45"
+                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border bg-black/30 px-4 py-2.5 text-xs font-medium text-white hover:bg-black/45"
                     >
                       <XCircle className="h-3.5 w-3.5" />
                       Marcar como cancelada
@@ -1265,13 +1264,13 @@ export function SubscriptionsPage() {
                       value={catalogSearch}
                       onChange={(e) => setCatalogSearch(e.target.value)}
                       placeholder="Buscar Netflix, ChatGPT, Duolingo, Spotify..."
-                      className="w-full rounded-2xl border border-white/10 bg-white/[0.05] py-2.5 pl-9 pr-4 text-sm text-[var(--Upside-text-primary)] placeholder:text-[var(--Upside-text-muted)] focus:border-[#FF6A1A]/60 focus:outline-none"
+                      className="w-full rounded-2xl border border-border bg-muted py-2.5 pl-9 pr-4 text-sm text-[var(--Upside-text-primary)] placeholder:text-[var(--Upside-text-muted)] focus:border-[#FF6A1A]/60 focus:outline-none"
                     />
                   </div>
                   <select
                     value={catalogCategory}
                     onChange={(e) => setCatalogCategory(e.target.value)}
-                    className="rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
+                    className="rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
                   >
                     <option value="">Todas categorias</option>
                     {Object.entries(SERVICE_CATEGORY_LABELS).map(([key, label]) => (
@@ -1288,7 +1287,7 @@ export function SubscriptionsPage() {
                       key={svc.slug}
                       type="button"
                       onClick={() => selectCatalogService(svc)}
-                      className="flex cursor-pointer items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-left transition hover:border-[#FF6A1A]/50 hover:bg-white/[0.08]"
+                      className="flex cursor-pointer items-center gap-3 rounded-2xl border border-border bg-muted p-3 text-left transition hover:border-[#FF6A1A]/50 hover:bg-muted"
                     >
                       <ServiceLogoAvatar
                         name={svc.name}
@@ -1316,11 +1315,11 @@ export function SubscriptionsPage() {
                   ))}
                 </div>
 
-                <div className="flex justify-between border-t border-white/10 pt-3">
+                <div className="flex justify-between border-t border-border pt-3">
                   <span className="text-xs text-[var(--Upside-text-muted)]">
                     Não encontrou o serviço?
                   </span>
-                  <GlassButton
+                  <Button
                     variant="secondary"
                     onClick={() => {
                       setForm(emptyFormState());
@@ -1328,7 +1327,7 @@ export function SubscriptionsPage() {
                     }}
                   >
                     Criar personalizada
-                  </GlassButton>
+                  </Button>
                 </div>
               </div>
             ) : (
@@ -1345,7 +1344,7 @@ export function SubscriptionsPage() {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div className="sm:col-span-2">
-                    <GlassInput
+                    <FormInput
                       label="Nome do serviço"
                       required
                       value={form.name}
@@ -1357,7 +1356,7 @@ export function SubscriptionsPage() {
                     <span className="block text-xs font-medium text-[var(--Upside-text-secondary)]">
                       Cor da marca
                     </span>
-                    <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.05] px-3 py-2">
+                    <div className="flex items-center gap-2 rounded-2xl border border-border bg-muted px-3 py-2">
                       <input
                         type="color"
                         value={form.brandColor}
@@ -1370,7 +1369,7 @@ export function SubscriptionsPage() {
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <GlassInput
+                  <FormInput
                     label="Valor"
                     required
                     value={form.amountText}
@@ -1391,7 +1390,7 @@ export function SubscriptionsPage() {
                           includeIof: c !== 'BRL',
                         });
                       }}
-                      className="w-full rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
+                      className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
                     >
                       <option value="BRL">BRL (R$)</option>
                       <option value="USD">USD ($)</option>
@@ -1410,7 +1409,7 @@ export function SubscriptionsPage() {
                           billingCycle: e.target.value as SubscriptionCycle,
                         })
                       }
-                      className="w-full rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
+                      className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
                     >
                       {Object.entries(CYCLE_LABELS).map(([k, label]) => (
                         <option key={k} value={k}>
@@ -1421,7 +1420,7 @@ export function SubscriptionsPage() {
                   </label>
                 </div>
 
-                <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs">
+                <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-border bg-muted px-4 py-2.5 text-xs">
                   <span>
                     Incluir IOF de compra internacional (3,5%)
                     {form.includeIof && parsedFormPreviewMinor > 0n ? (
@@ -1448,7 +1447,7 @@ export function SubscriptionsPage() {
                       onChange={(e) =>
                         setForm({ ...form, status: e.target.value as SubscriptionStatus })
                       }
-                      className="w-full rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
+                      className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
                     >
                       <option value="active">Ativa</option>
                       <option value="trial">Em teste grátis</option>
@@ -1456,7 +1455,7 @@ export function SubscriptionsPage() {
                       <option value="cancelled">Cancelada</option>
                     </select>
                   </label>
-                  <GlassInput
+                  <FormInput
                     label="Próxima cobrança"
                     type="date"
                     required
@@ -1466,14 +1465,14 @@ export function SubscriptionsPage() {
                     }
                   />
                   {form.status === 'trial' ? (
-                    <GlassInput
+                    <FormInput
                       label="Fim do teste grátis"
                       type="date"
                       value={form.trialEndsAt}
                       onChange={(e) => setForm({ ...form, trialEndsAt: e.target.value })}
                     />
                   ) : (
-                    <GlassInput
+                    <FormInput
                       label="Avisar (dias antes)"
                       type="number"
                       min={0}
@@ -1494,7 +1493,7 @@ export function SubscriptionsPage() {
                     <select
                       value={form.accountId}
                       onChange={(e) => setForm({ ...form, accountId: e.target.value })}
-                      className="w-full rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
+                      className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
                     >
                       <option value="">Sem conta vinculada</option>
                       {accounts.map((acc) => (
@@ -1511,7 +1510,7 @@ export function SubscriptionsPage() {
                     <select
                       value={form.categoryId}
                       onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
-                      className="w-full rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
+                      className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
                     >
                       <option value="">Sem categoria</option>
                       {categories.map((cat) => (
@@ -1528,21 +1527,21 @@ export function SubscriptionsPage() {
                 ) : null}
 
                 <div className="flex justify-end gap-2 pt-2">
-                  <GlassButton
+                  <Button
                     type="button"
                     variant="ghost"
                     onClick={() => setModalOpen(false)}
                   >
                     Cancelar
-                  </GlassButton>
-                  <GlassButton
+                  </Button>
+                  <Button
                     type="submit"
-                    variant="primary"
+                    variant="default"
                     disabled={createSub.isPending || updateSub.isPending}
                   >
                     <Check className="h-4 w-4" />
                     {form.editId ? 'Salvar alterações' : 'Salvar assinatura'}
-                  </GlassButton>
+                  </Button>
                 </div>
               </form>
             )}

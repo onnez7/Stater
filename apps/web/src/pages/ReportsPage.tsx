@@ -1,3 +1,7 @@
+import { Badge } from '@/components/ui/badge';
+import { FormInput } from '@/components/ui/form-input';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useTRPC } from '@upside/api-client';
 import { toMinorUnits } from '@upside/core';
 import { useFormatMoney } from '@upside/shared-hooks';
@@ -18,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { CategoryIcon } from '../components/ui/CategoryIconPicker';
-import { GlassButton, GlassCard, GlassInput, StatusPill } from '../components/ui/Glass';
+
 
 type ReportTab = 'flow' | 'pivot' | 'compare' | 'scenarios' | 'accountant' | 'retrospective';
 
@@ -189,7 +193,7 @@ function ScenarioSvgChart({
             <span className="mr-1 inline-block h-2 w-2 rounded-full bg-[#71717A]" />
             Atual: {formatMoney(last.baselineMinor, currency)}
           </span>
-          <span className="text-[#2BD97C]">
+          <span className="text-[var(--status-success)]">
             <span className="mr-1 inline-block h-2 w-2 rounded-full bg-[#2BD97C]" />
             Cenário: {formatMoney(last.scenarioMinor, currency)}
           </span>
@@ -291,7 +295,7 @@ export function ReportsPage() {
           <select
             value={months}
             onChange={(e) => setMonths(Number(e.target.value))}
-            className="rounded-full border border-white/10 bg-[#1B1B20] px-3.5 py-2 text-xs text-white"
+            className="rounded-full border border-border bg-card px-3.5 py-2 text-xs text-foreground"
           >
             <option value={3}>Últimos 3 meses</option>
             <option value={6}>Últimos 6 meses</option>
@@ -334,47 +338,47 @@ export function ReportsPage() {
       {tab === 'flow' && adv ? (
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-4">
-            <GlassCard>
+            <Card className="p-5">
               <div className="text-xs text-[var(--Upside-text-muted)]">Receitas ({months}m)</div>
-              <div className="tabular-nums mt-1 text-xl font-semibold text-[#2BD97C]">
+              <div className="tabular-nums mt-1 text-xl font-semibold text-[var(--status-success)]">
                 {formatMoney(adv.incomeTotalMinor, baseCurr)}
               </div>
-            </GlassCard>
-            <GlassCard>
+            </Card>
+            <Card className="p-5">
               <div className="text-xs text-[var(--Upside-text-muted)]">Despesas ({months}m)</div>
               <div className="tabular-nums mt-1 text-xl font-semibold text-[#FF8A98]">
                 {formatMoney(adv.expenseTotalMinor, baseCurr)}
               </div>
-            </GlassCard>
-            <GlassCard>
+            </Card>
+            <Card className="p-5">
               <div className="text-xs text-[var(--Upside-text-muted)]">Saldo líquido</div>
               <div className="tabular-nums mt-1 text-xl font-semibold">
                 {formatMoney(adv.netSavingsMinor, baseCurr)}
               </div>
-            </GlassCard>
-            <GlassCard>
+            </Card>
+            <Card className="p-5">
               <div className="text-xs text-[var(--Upside-text-muted)]">Taxa de poupança</div>
               <div className="tabular-nums mt-1 text-xl font-semibold text-[#FF8E52]">
                 {adv.savingsRatePct}%
               </div>
-            </GlassCard>
+            </Card>
           </div>
 
-          <GlassCard large>
+          <Card className="p-5 sm:p-6">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-semibold">
-                <GitBranch className="h-4 w-4 text-[#FF6A1A]" />
+                <GitBranch className="h-4 w-4 text-[var(--text-accent)]" />
                 Diagrama Sankey do fluxo de dinheiro
               </div>
-              <StatusPill tone="accent">Entradas -&gt; Categorias & Sobras</StatusPill>
+              <Badge variant="accent">Entradas -&gt; Categorias & Sobras</Badge>
             </div>
             <SankeySvgChart sankey={adv.sankey} currency={baseCurr} formatMoney={formatMoney} />
-          </GlassCard>
+          </Card>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <GlassCard>
+            <Card className="p-5">
               <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
-                <PieChart className="h-4 w-4 text-[#FF6A1A]" />
+                <PieChart className="h-4 w-4 text-[var(--text-accent)]" />
                 Treemap de gastos por categoria
               </div>
               {adv.treemap.length === 0 ? (
@@ -384,14 +388,14 @@ export function ReportsPage() {
                   {adv.treemap.map((block) => (
                     <div
                       key={block.categoryName}
-                      className="min-w-[130px] rounded-2xl border border-white/15 p-3"
+                      className="min-w-[130px] rounded-2xl border border-border p-3"
                       style={{
                         flexGrow: Math.max(1, Math.round(block.sharePct)),
                         background: `linear-gradient(135deg, ${block.color}40, rgba(255,255,255,0.04))`,
                       }}
                     >
-                      <div className="text-xs font-semibold text-white">{block.categoryName}</div>
-                      <div className="tabular-nums mt-1 text-sm font-bold text-white">
+                      <div className="text-xs font-semibold text-foreground">{block.categoryName}</div>
+                      <div className="tabular-nums mt-1 text-sm font-bold text-foreground">
                         {formatMoney(block.amountMinor, baseCurr)}
                       </div>
                       <div className="text-[11px] text-[var(--Upside-text-secondary)]">
@@ -401,12 +405,12 @@ export function ReportsPage() {
                   ))}
                 </div>
               )}
-            </GlassCard>
+            </Card>
 
-            <GlassCard>
+            <Card className="p-5">
               <div className="mb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-semibold">
-                  <Flame className="h-4 w-4 text-[#FF6A1A]" />
+                  <Flame className="h-4 w-4 text-[var(--text-accent)]" />
                   Heatmap diário (últimos 90 dias)
                 </div>
                 <span className="text-[11px] text-[var(--Upside-text-muted)]">Menor -&gt; Maior</span>
@@ -422,7 +426,7 @@ export function ReportsPage() {
                           ? 'bg-[#FF6A1A]/45'
                           : cell.level === 1
                             ? 'bg-[#FF6A1A]/20'
-                            : 'bg-white/[0.06]';
+                            : 'bg-muted';
                   return (
                     <div
                       key={cell.date}
@@ -432,21 +436,21 @@ export function ReportsPage() {
                   );
                 })}
               </div>
-            </GlassCard>
+            </Card>
           </div>
         </div>
       ) : null}
 
       {tab === 'pivot' && adv ? (
-        <GlassCard className="overflow-x-auto p-0">
-          <div className="border-b border-white/10 p-4">
+        <Card className="p-5 overflow-x-auto p-0">
+          <div className="border-b border-border p-4">
             <h2 className="text-base font-semibold">Tabela dinâmica: Categoria × Mês</h2>
             <p className="text-xs text-[var(--Upside-text-muted)]">
               Despesas consolidadas por categoria nos últimos {adv.pivot.months.length} meses.
             </p>
           </div>
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/10 text-[var(--Upside-text-muted)]">
+            <thead className="border-b border-border text-[var(--Upside-text-muted)]">
               <tr>
                 <th className="px-4 py-3">Categoria</th>
                 {adv.pivot.months.map((m) => (
@@ -460,8 +464,8 @@ export function ReportsPage() {
             </thead>
             <tbody className="divide-y divide-white/[0.06]">
               {adv.pivot.rows.map((row) => (
-                <tr key={row.categoryName} className="hover:bg-white/[0.03]">
-                  <td className="px-4 py-2.5 font-medium text-white">{row.categoryName}</td>
+                <tr key={row.categoryName} className="hover:bg-muted">
+                  <td className="px-4 py-2.5 font-medium text-foreground">{row.categoryName}</td>
                   {row.monthValuesMinor.map((val, i) => (
                     <td key={i} className="tabular-nums px-3 py-2.5 text-right text-[var(--Upside-text-secondary)]">
                       {val > 0n ? formatMoney(val, baseCurr) : '—'}
@@ -470,17 +474,17 @@ export function ReportsPage() {
                   <td className="tabular-nums px-3 py-2.5 text-right text-[var(--Upside-text-muted)]">
                     {formatMoney(row.monthlyAverageMinor, baseCurr)}
                   </td>
-                  <td className="tabular-nums px-4 py-2.5 text-right font-semibold text-white">
+                  <td className="tabular-nums px-4 py-2.5 text-right font-semibold text-foreground">
                     {formatMoney(row.totalMinor, baseCurr)}
                   </td>
                 </tr>
               ))}
             </tbody>
-            <tfoot className="border-t border-white/15 bg-white/[0.04] font-semibold">
+            <tfoot className="border-t border-border bg-muted font-semibold">
               <tr>
-                <td className="px-4 py-3 text-white">Total mensal</td>
+                <td className="px-4 py-3 text-foreground">Total mensal</td>
                 {adv.pivot.columnTotalsMinor.map((val, i) => (
-                  <td key={i} className="tabular-nums px-3 py-3 text-right text-white">
+                  <td key={i} className="tabular-nums px-3 py-3 text-right text-foreground">
                     {formatMoney(val, baseCurr)}
                   </td>
                 ))}
@@ -491,32 +495,32 @@ export function ReportsPage() {
               </tr>
             </tfoot>
           </table>
-        </GlassCard>
+        </Card>
       ) : null}
 
       {tab === 'compare' && compareQuery.data ? (
         <div className="space-y-4">
-          <GlassCard large className="border-[#FF6A1A]/35 bg-gradient-to-br from-[#FF6A1A]/15 to-white/[0.04]">
+          <Card className="p-5 sm:p-6 border-[#FF6A1A]/35 bg-gradient-to-br from-[#FF6A1A]/15 to-white/[0.04]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="text-xs font-medium uppercase tracking-wider text-[#FF8E52]">
                   Visão consolidada de todos os espaços ({compareQuery.data.consolidated.spacesCount})
                 </div>
-                <div className="tabular-nums mt-1 text-3xl font-semibold text-white">
+                <div className="tabular-nums mt-1 text-3xl font-semibold text-foreground">
                   {formatMoney(
                     compareQuery.data.consolidated.netWorthMinor,
                     compareQuery.data.consolidated.currency,
                   )}
                 </div>
               </div>
-              <StatusPill tone="accent">
+              <Badge variant="accent">
                 Moeda base: {compareQuery.data.consolidated.currency}
-              </StatusPill>
+              </Badge>
             </div>
-            <div className="mt-4 grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-4 text-xs">
+            <div className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-4 text-xs">
               <div>
                 <div className="text-[var(--Upside-text-muted)]">Ativos somados</div>
-                <div className="tabular-nums mt-1 text-base font-semibold text-[#2BD97C]">
+                <div className="tabular-nums mt-1 text-base font-semibold text-[var(--status-success)]">
                   {formatMoney(
                     compareQuery.data.consolidated.totalAssetsMinor,
                     compareQuery.data.consolidated.currency,
@@ -534,7 +538,7 @@ export function ReportsPage() {
               </div>
               <div>
                 <div className="text-[var(--Upside-text-muted)]">Investimentos totais</div>
-                <div className="tabular-nums mt-1 text-base font-semibold text-white">
+                <div className="tabular-nums mt-1 text-base font-semibold text-foreground">
                   {formatMoney(
                     compareQuery.data.consolidated.investmentsTotalMinor,
                     compareQuery.data.consolidated.currency,
@@ -543,7 +547,7 @@ export function ReportsPage() {
               </div>
               <div>
                 <div className="text-[var(--Upside-text-muted)]">Assinaturas / mês</div>
-                <div className="tabular-nums mt-1 text-base font-semibold text-white">
+                <div className="tabular-nums mt-1 text-base font-semibold text-foreground">
                   {formatMoney(
                     compareQuery.data.consolidated.monthlySubscriptionsMinor,
                     compareQuery.data.consolidated.currency,
@@ -551,22 +555,22 @@ export function ReportsPage() {
                 </div>
               </div>
             </div>
-          </GlassCard>
+          </Card>
 
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {compareQuery.data.spaces.map((sp) => (
-              <GlassCard key={sp.id} className="space-y-3">
+              <Card key={sp.id} className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span
                       className="h-3 w-3 rounded-full"
                       style={{ backgroundColor: sp.accentColor }}
                     />
-                    <h3 className="font-semibold text-white">{sp.name}</h3>
+                    <h3 className="font-semibold text-foreground">{sp.name}</h3>
                   </div>
-                  <StatusPill>
+                  <Badge>
                     {sp.kind === 'business' ? 'Empresa' : sp.kind === 'work' ? 'Trabalho' : 'Pessoal'}
-                  </StatusPill>
+                  </Badge>
                 </div>
                 {sp.cnpj ? (
                   <div className="text-[11px] text-[var(--Upside-text-muted)]">CNPJ: {sp.cnpj}</div>
@@ -574,13 +578,13 @@ export function ReportsPage() {
                 <div className="space-y-1.5 text-xs">
                   <div className="flex justify-between">
                     <span className="text-[var(--Upside-text-muted)]">Patrimônio líquido</span>
-                    <span className="tabular-nums font-semibold text-white">
+                    <span className="tabular-nums font-semibold text-foreground">
                       {formatMoney(sp.netWorthMinor, sp.baseCurrency)}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-[var(--Upside-text-muted)]">Receitas (3m)</span>
-                    <span className="tabular-nums text-[#2BD97C]">
+                    <span className="tabular-nums text-[var(--status-success)]">
                       {formatMoney(sp.periodIncomeMinor, sp.baseCurrency)}
                     </span>
                   </div>
@@ -592,12 +596,12 @@ export function ReportsPage() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-[var(--Upside-text-muted)]">Investimentos</span>
-                    <span className="tabular-nums text-white">
+                    <span className="tabular-nums text-foreground">
                       {formatMoney(sp.investmentsTotalMinor, sp.baseCurrency)}
                     </span>
                   </div>
                 </div>
-              </GlassCard>
+              </Card>
             ))}
           </div>
         </div>
@@ -606,34 +610,34 @@ export function ReportsPage() {
       {tab === 'scenarios' ? (
         <div className="space-y-4">
           <div className="grid gap-4 lg:grid-cols-12">
-            <GlassCard className="space-y-3 lg:col-span-5">
+            <Card className="p-5 space-y-3 lg:col-span-5">
               <h2 className="text-base font-semibold">Simulador de cenários</h2>
               <p className="text-xs text-[var(--Upside-text-muted)]">
                 &quot;E se eu cancelar assinaturas e investir a diferença?&quot;
               </p>
               <div className="grid grid-cols-2 gap-3">
-                <GlassInput
+                <FormInput
                   label="Valor inicial"
                   value={initialAmount}
                   onChange={(e) => setInitialAmount(e.target.value)}
                 />
-                <GlassInput
+                <FormInput
                   label="Aporte mensal atual"
                   value={monthlyContrib}
                   onChange={(e) => setMonthlyContrib(e.target.value)}
                 />
-                <GlassInput
+                <FormInput
                   label="Economia extra / mês"
                   value={extraSavings}
                   onChange={(e) => setExtraSavings(e.target.value)}
                 />
-                <GlassInput
+                <FormInput
                   label="Rentabilidade (% a.a.)"
                   value={annualReturnPct}
                   onChange={(e) => setAnnualReturnPct(e.target.value)}
                 />
               </div>
-              <GlassInput
+              <FormInput
                 label="Prazo (meses)"
                 value={horizonMonths}
                 onChange={(e) => setHorizonMonths(e.target.value)}
@@ -655,8 +659,8 @@ export function ReportsPage() {
                           onClick={() => toggleCancelSub(sub.id)}
                           className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs transition ${
                             active
-                              ? 'border-[#2BD97C]/50 bg-[#2BD97C]/15 text-[#2BD97C]'
-                              : 'border-white/10 bg-white/[0.04] text-[var(--Upside-text-secondary)]'
+                              ? 'border-[#2BD97C]/50 bg-[#2BD97C]/15 text-[var(--status-success)]'
+                              : 'border-border bg-muted text-[var(--Upside-text-secondary)]'
                           }`}
                         >
                           {sub.name} ({formatMoney(sub.monthlyMinor, baseCurr)})
@@ -666,15 +670,15 @@ export function ReportsPage() {
                   </div>
                 </div>
               ) : null}
-            </GlassCard>
+            </Card>
 
-            <GlassCard large className="flex flex-col justify-between lg:col-span-7">
+            <Card className="p-5 sm:p-6 flex flex-col justify-between lg:col-span-7">
               {scenarioQuery.data ? (
                 <>
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div>
                       <div className="text-xs text-[var(--Upside-text-muted)]">Patrimônio no cenário</div>
-                      <div className="tabular-nums mt-1 text-xl font-semibold text-[#2BD97C]">
+                      <div className="tabular-nums mt-1 text-xl font-semibold text-[var(--status-success)]">
                         {formatMoney(scenarioQuery.data.projection.scenarioFinalMinor, baseCurr)}
                       </div>
                     </div>
@@ -686,7 +690,7 @@ export function ReportsPage() {
                     </div>
                     <div>
                       <div className="text-xs text-[var(--Upside-text-muted)]">Juros compostos</div>
-                      <div className="tabular-nums mt-1 text-xl font-semibold text-white">
+                      <div className="tabular-nums mt-1 text-xl font-semibold text-foreground">
                         {formatMoney(scenarioQuery.data.projection.totalYieldMinor, baseCurr)}
                       </div>
                     </div>
@@ -700,18 +704,18 @@ export function ReportsPage() {
                   </div>
                 </>
               ) : null}
-            </GlassCard>
+            </Card>
           </div>
 
           {adv && adv.annualBudgetPlan.rows.length > 0 ? (
-            <GlassCard className="overflow-x-auto p-0">
-              <div className="border-b border-white/10 p-4">
+            <Card className="p-5 overflow-x-auto p-0">
+              <div className="border-b border-border p-4">
                 <h3 className="text-sm font-semibold">
                   Orçamento anual planejado ({adv.annualBudgetPlan.year})
                 </h3>
               </div>
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-white/10 text-[var(--Upside-text-muted)]">
+                <thead className="border-b border-border text-[var(--Upside-text-muted)]">
                   <tr>
                     <th className="px-4 py-2.5">Categoria</th>
                     {adv.annualBudgetPlan.months.map((m) => (
@@ -725,7 +729,7 @@ export function ReportsPage() {
                 <tbody className="divide-y divide-white/[0.06]">
                   {adv.annualBudgetPlan.rows.map((r) => (
                     <tr key={r.categoryId}>
-                      <td className="px-4 py-2 font-medium text-white">{r.categoryName}</td>
+                      <td className="px-4 py-2 font-medium text-foreground">{r.categoryName}</td>
                       {r.monthlyLimitsMinor.map((lim, i) => (
                         <td key={i} className="tabular-nums px-2 py-2 text-right text-[var(--Upside-text-secondary)]">
                           {formatMoney(lim, baseCurr)}
@@ -738,22 +742,22 @@ export function ReportsPage() {
                   ))}
                 </tbody>
               </table>
-            </GlassCard>
+            </Card>
           ) : null}
         </div>
       ) : null}
 
       {tab === 'accountant' ? (
         <div className="space-y-4">
-          <GlassCard className="flex flex-wrap items-end justify-between gap-4 print:hidden">
+          <Card className="p-5 flex flex-wrap items-end justify-between gap-4 print:hidden">
             <div className="flex flex-wrap gap-3">
-              <GlassInput
+              <FormInput
                 label="Data inicial"
                 type="date"
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
               />
-              <GlassInput
+              <FormInput
                 label="Data final"
                 type="date"
                 value={dateTo}
@@ -761,22 +765,22 @@ export function ReportsPage() {
               />
             </div>
             <div className="flex flex-wrap gap-2">
-              <GlassButton type="button" variant="secondary" onClick={() => window.print()}>
+              <Button type="button" variant="secondary" onClick={() => window.print()}>
                 <Printer className="h-4 w-4" />
                 Imprimir / PDF
-              </GlassButton>
-              <GlassButton type="button" variant="primary" onClick={downloadCsv}>
+              </Button>
+              <Button type="button" variant="default" onClick={downloadCsv}>
                 <Download className="h-4 w-4" />
                 Baixar CSV Contábil
-              </GlassButton>
+              </Button>
             </div>
-          </GlassCard>
+          </Card>
 
           {accQuery.data ? (
-            <GlassCard large className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+            <Card className="p-5 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                 <div className="flex items-center gap-2">
-                  <Building2 className="h-5 w-5 text-[#FF6A1A]" />
+                  <Building2 className="h-5 w-5 text-[var(--text-accent)]" />
                   <div>
                     <h2 className="text-lg font-semibold">
                       Demonstrativo para Contador · {accQuery.data.spaceName}
@@ -787,15 +791,15 @@ export function ReportsPage() {
                     </div>
                   </div>
                 </div>
-                <StatusPill tone="accent">
+                <Badge variant="accent">
                   {accQuery.data.transactionsCount} lançamento(s)
-                </StatusPill>
+                </Badge>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-4">
                 <div>
                   <div className="text-xs text-[var(--Upside-text-muted)]">Receitas</div>
-                  <div className="tabular-nums mt-1 text-lg font-semibold text-[#2BD97C]">
+                  <div className="tabular-nums mt-1 text-lg font-semibold text-[var(--status-success)]">
                     {formatMoney(accQuery.data.dre.incomeMinor, accQuery.data.spaceCurrency)}
                   </div>
                 </div>
@@ -807,13 +811,13 @@ export function ReportsPage() {
                 </div>
                 <div>
                   <div className="text-xs text-[var(--Upside-text-muted)]">Resultado líquido</div>
-                  <div className="tabular-nums mt-1 text-lg font-semibold text-white">
+                  <div className="tabular-nums mt-1 text-lg font-semibold text-foreground">
                     {formatMoney(accQuery.data.dre.netMinor, accQuery.data.spaceCurrency)}
                   </div>
                 </div>
                 <div>
                   <div className="text-xs text-[var(--Upside-text-muted)]">Patrimônio líquido</div>
-                  <div className="tabular-nums mt-1 text-lg font-semibold text-white">
+                  <div className="tabular-nums mt-1 text-lg font-semibold text-foreground">
                     {formatMoney(accQuery.data.netWorthMinor, accQuery.data.spaceCurrency)}
                   </div>
                 </div>
@@ -821,7 +825,7 @@ export function ReportsPage() {
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-white/10 text-[var(--Upside-text-muted)]">
+                  <thead className="border-b border-border text-[var(--Upside-text-muted)]">
                     <tr>
                       <th className="py-2">Categoria</th>
                       <th className="py-2">Natureza</th>
@@ -831,9 +835,9 @@ export function ReportsPage() {
                   <tbody className="divide-y divide-white/[0.06]">
                     {accQuery.data.dre.byCategory.map((c, idx) => (
                       <tr key={idx}>
-                        <td className="py-2 text-white">{c.categoryName}</td>
+                        <td className="py-2 text-foreground">{c.categoryName}</td>
                         <td className="py-2 text-[var(--Upside-text-secondary)]">{c.kind}</td>
-                        <td className="tabular-nums py-2 text-right font-medium text-white">
+                        <td className="tabular-nums py-2 text-right font-medium text-foreground">
                           {formatMoney(c.amountMinor, accQuery.data.spaceCurrency)}
                         </td>
                       </tr>
@@ -841,7 +845,7 @@ export function ReportsPage() {
                   </tbody>
                 </table>
               </div>
-            </GlassCard>
+            </Card>
           ) : null}
         </div>
       ) : null}
@@ -894,25 +898,25 @@ export function ReportsPage() {
           {reviewQuery.data ? (
             <>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <GlassCard>
+                <Card className="p-5">
                   <div className="text-xs text-[var(--text-muted)]">Receitas em {reviewYear}</div>
                   <div className="tabular-nums mt-1 text-xl font-semibold text-[var(--status-success)]">
                     {formatMoney(reviewQuery.data.totalIncomeMinor, reviewQuery.data.currency)}
                   </div>
-                </GlassCard>
-                <GlassCard>
+                </Card>
+                <Card className="p-5">
                   <div className="text-xs text-[var(--text-muted)]">Despesas em {reviewYear}</div>
                   <div className="tabular-nums mt-1 text-xl font-semibold text-[var(--text-primary)]">
                     {formatMoney(reviewQuery.data.totalExpenseMinor, reviewQuery.data.currency)}
                   </div>
-                </GlassCard>
-                <GlassCard>
+                </Card>
+                <Card className="p-5">
                   <div className="text-xs text-[var(--text-muted)]">Saldo acumulado</div>
                   <div className="tabular-nums mt-1 text-xl font-semibold text-[var(--text-accent)]">
                     {formatMoney(reviewQuery.data.netSavingsMinor, reviewQuery.data.currency)}
                   </div>
-                </GlassCard>
-                <GlassCard>
+                </Card>
+                <Card className="p-5">
                   <div className="text-xs text-[var(--text-muted)]">
                     Assinaturas ({reviewQuery.data.activeSubscriptionsCount} ativas / ano)
                   </div>
@@ -922,11 +926,11 @@ export function ReportsPage() {
                       reviewQuery.data.currency,
                     )}
                   </div>
-                </GlassCard>
+                </Card>
               </div>
 
               <div className="grid gap-4 lg:grid-cols-2">
-                <GlassCard className="space-y-3">
+                <Card className="p-5 space-y-3">
                   <h3 className="text-sm font-semibold">Top 5 Categorias do Ano</h3>
                   {reviewQuery.data.topCategories.length === 0 ? (
                     <p className="text-xs text-[var(--text-muted)]">
@@ -962,9 +966,9 @@ export function ReportsPage() {
                       ))}
                     </div>
                   )}
-                </GlassCard>
+                </Card>
 
-                <GlassCard className="space-y-3">
+                <Card className="p-5 space-y-3">
                   <h3 className="text-sm font-semibold">Destaques & Top Estabelecimentos</h3>
                   <div className="grid gap-2 sm:grid-cols-2">
                     <div className="rounded-[14px] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3 text-xs">
@@ -997,7 +1001,7 @@ export function ReportsPage() {
                       </div>
                     ))}
                   </div>
-                </GlassCard>
+                </Card>
               </div>
             </>
           ) : null}

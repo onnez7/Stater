@@ -149,6 +149,8 @@ export const transaction = pgTable(
   (table) => [
     index('tx_space_date_idx').on(table.spaceId, table.date),
     index('tx_account_date_idx').on(table.accountId, table.date),
+    uniqueIndex('tx_space_external_unique_idx').on(table.spaceId, table.externalId)
+      .where(sql`${table.externalId} is not null and ${table.deletedAt} is null`),
     index('tx_account_external_idx').on(table.accountId, table.externalId),
     index('tx_transfer_group_idx').on(table.transferGroupId),
   ],

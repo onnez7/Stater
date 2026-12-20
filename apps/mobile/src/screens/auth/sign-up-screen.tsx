@@ -1,5 +1,6 @@
 import { useAuthProviders } from '@upside/shared-hooks';
-import { tokens } from '@upside/ui-tokens';
+import type { SemanticThemePalette } from '@upside/ui-tokens';
+import { useAppTheme } from '@/lib/theme';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -8,6 +9,8 @@ import { authClient } from '@/lib/auth-client';
 
 export function SignUpScreen() {
   const router = useRouter();
+  const {palette} = useAppTheme();
+  const styles = makeStyles(palette);
   const { data: providers } = useAuthProviders();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -48,7 +51,7 @@ export function SignUpScreen() {
             value={name}
             onChangeText={setName}
             placeholder="Seu nome"
-            placeholderTextColor={tokens.dark.textMuted}
+            placeholderTextColor={palette.textMuted}
             style={styles.input}
           />
           <Text style={styles.label}>E-mail</Text>
@@ -56,7 +59,7 @@ export function SignUpScreen() {
             value={email}
             onChangeText={setEmail}
             placeholder="voce@dominio.com"
-            placeholderTextColor={tokens.dark.textMuted}
+            placeholderTextColor={palette.textMuted}
             autoCapitalize="none"
             keyboardType="email-address"
             style={styles.input}
@@ -66,7 +69,7 @@ export function SignUpScreen() {
             value={password}
             onChangeText={setPassword}
             placeholder="••••••••"
-            placeholderTextColor={tokens.dark.textMuted}
+            placeholderTextColor={palette.textMuted}
             secureTextEntry
             style={styles.input}
           />
@@ -77,7 +80,7 @@ export function SignUpScreen() {
                 value={inviteCode}
                 onChangeText={setInviteCode}
                 placeholder="ABCD1234"
-                placeholderTextColor={tokens.dark.textMuted}
+                placeholderTextColor={palette.textMuted}
                 autoCapitalize="characters"
                 style={styles.input}
               />
@@ -99,10 +102,10 @@ export function SignUpScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (palette:SemanticThemePalette) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: tokens.dark.canvas,
+    backgroundColor: palette.surfacePage,
     justifyContent: 'center',
   },
   content: {
@@ -112,40 +115,40 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: '700',
-    color: tokens.dark.textPrimary,
+    color: palette.textPrimary,
   },
   subtitle: {
     marginTop: 4,
     marginBottom: 20,
     fontSize: 13,
-    color: tokens.dark.textSecondary,
+    color: palette.textSecondary,
   },
   card: {
     width: '100%',
   },
   label: {
     fontSize: 12,
-    color: tokens.dark.textSecondary,
+    color: palette.textSecondary,
     marginBottom: 6,
     marginTop: 10,
   },
   input: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: tokens.dark.borderGlassStrong,
+    borderColor: palette.borderDefault,
     backgroundColor: 'rgba(255,255,255,0.05)',
     paddingHorizontal: 14,
     paddingVertical: 11,
-    color: tokens.dark.textPrimary,
+    color: palette.textPrimary,
   },
   error: {
     marginTop: 10,
     fontSize: 12,
-    color: tokens.dark.danger,
+    color: palette.statusError,
   },
   primaryBtn: {
     marginTop: 18,
-    backgroundColor: tokens.dark.accent,
+    backgroundColor: palette.actionPrimary,
     borderRadius: 9999,
     paddingVertical: 13,
     alignItems: 'center',
@@ -157,7 +160,7 @@ const styles = StyleSheet.create({
   },
   link: {
     marginTop: 18,
-    color: '#FF8E52',
+    color: palette.actionPrimary,
     fontSize: 13,
     fontWeight: '500',
   },

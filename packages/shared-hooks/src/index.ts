@@ -93,8 +93,9 @@ export function useSpaces(enabled = true) {
 
   const setActiveMutation = useMutation(
     trpc.spaces.setActive.mutationOptions({
-      onSuccess: () => {
-        void queryClient.invalidateQueries();
+      onSuccess: async () => {
+        await queryClient.cancelQueries();
+        await queryClient.resetQueries();
       },
     }),
   );

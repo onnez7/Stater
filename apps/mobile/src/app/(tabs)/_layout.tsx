@@ -9,7 +9,8 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="transactions" />
-      <Tabs.Screen name="accounts" />
+      <Tabs.Screen name="plan" />
+      <Tabs.Screen name="accounts" options={{ href: null }} />
       <Tabs.Screen name="insights" />
     </Tabs>
   );

@@ -17,6 +17,9 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { authClient } from '../lib/auth-client';
 
+import { Field, FieldLabel } from '../components/ui/field';
+import { Card, CardContent } from '../components/ui/card';
+
 function PasswordInput({
   id,
   label,
@@ -37,10 +40,10 @@ function PasswordInput({
   const [visible, setVisible] = useState(false);
 
   return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-xs font-medium text-[var(--text-secondary)]">
+    <Field className="gap-2">
+      <FieldLabel htmlFor={id} className="block text-xs font-medium text-[var(--text-secondary)]">
         {label}
-      </label>
+      </FieldLabel>
       <div className="relative">
         <Input
           id={id}
@@ -61,7 +64,7 @@ function PasswordInput({
           {visible ? <IconEyeOff size={17} stroke={1.75} /> : <IconEye size={17} stroke={1.75} />}
         </button>
       </div>
-    </div>
+    </Field>
   );
 }
 
@@ -76,9 +79,10 @@ function AuthSplitLayout({
 }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--surface-page)] p-4 md:p-8">
-      <div className="grid w-full max-w-4xl overflow-hidden rounded-[28px] border border-[var(--border-subtle)] bg-[var(--surface-card)] md:grid-cols-2">
+      <Card className="w-full max-w-4xl overflow-hidden p-0 shadow-lg">
+        <CardContent className="grid grid-cols-1 p-0 md:grid-cols-2">
         {/* Left: Form */}
-        <div className="flex flex-col justify-between p-6 sm:p-8 lg:p-10">
+        <div className="flex min-w-0 flex-col justify-between p-6 sm:p-8 lg:p-10">
           <div className="space-y-6">
             <Logo className="h-7" />
             <div>
@@ -138,7 +142,8 @@ function AuthSplitLayout({
 
           <p className="text-xs text-white/45">Upside Finance · Privacidade em primeiro lugar</p>
         </div>
-      </div>
+      </CardContent>
+      </Card>
     </div>
   );
 }
@@ -147,6 +152,7 @@ export function SignInPage() {
   const { data: providers } = useAuthProviders();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [backup, setBackup] = useState(false);
   const [totpCode, setTotpCode] = useState('');
   const [needsTwoFactor, setNeedsTwoFactor] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -179,7 +185,8 @@ export function SignInPage() {
     setError(null);
     setLoading(true);
     try {
-      const res = await authClient.twoFactor.verifyTotp({ code: totpCode });
+      const res = backup ? await authClient.twoFactor.verifyBackupCode({ code: totpCode })
+        : await authClient.twoFactor.verifyTotp({ code: totpCode });
       if (res.error) {
         setError(res.error.message ?? 'Código 2FA inválido');
         return;
@@ -222,17 +229,20 @@ export function SignInPage() {
           </div>
           <div className="space-y-1.5">
             <label htmlFor="totp-code" className="block text-xs font-medium text-[var(--text-secondary)]">
-              Código TOTP
+              {backup ? 'Código de recuperação' : 'Código TOTP'}
             </label>
             <Input
               id="totp-code"
-              placeholder="000000"
+              placeholder={backup ? 'Código de uso único' : '000000'}
               value={totpCode}
               onChange={(e) => setTotpCode(e.target.value)}
-              maxLength={6}
+              maxLength={backup ? 64 : 6}
               required
             />
           </div>
+          <Button variant="outline" type="button" onClick={() => { setBackup(!backup); setTotpCode(''); }}>
+            {backup ? 'Usar autenticador' : 'Usar código de recuperação'}
+          </Button>
           {error ? <p className="text-xs text-[var(--status-error)]">{error}</p> : null}
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? 'Validando...' : 'Confirmar código'}
@@ -300,7 +310,7 @@ export function SignInPage() {
           disabled={loading}
         >
           <IconKey size={16} className="mr-2" />
-          Entrar com Passkey (Face ID / Touch ID)
+          Entrar com chave de acesso
         </Button>
 
         {providers?.google && (

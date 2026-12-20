@@ -92,6 +92,8 @@ export const meRouter = createTRPCRouter({
         role: ctx.userRole,
         isAdmin: ctx.userRole === 'admin',
         mustChangePassword: ctx.mustChangePassword,
+        adminVerified: ctx.adminVerified,
+        adminExpired: ctx.userRole === 'admin' && Date.now() - ctx.session.createdAt.getTime() >= 8 * 3600_000,
       },
       preferences: {
         ...prefs!,

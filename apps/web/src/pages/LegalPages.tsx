@@ -1,6 +1,7 @@
+import { Card } from '@/components/ui/card';
 import { IconArrowLeft, IconFileText, IconShieldLock } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
-import { GlassCard } from '../components/ui/Glass';
+
 
 export function PrivacyPolicyPage() {
   return (
@@ -14,7 +15,7 @@ export function PrivacyPolicyPage() {
           Voltar para o Upside
         </Link>
 
-        <GlassCard large className="space-y-4">
+        <Card className="p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2.5">
             <IconShieldLock size={24} className="text-[var(--text-accent)]" />
             <h1 className="text-2xl font-semibold tracking-tight">Política de Privacidade · Upside</h1>
@@ -48,7 +49,7 @@ export function PrivacyPolicyPage() {
               de conexões e contas a qualquer momento dentro do aplicativo.
             </p>
           </section>
-        </GlassCard>
+        </Card>
       </div>
     </div>
   );
@@ -66,7 +67,7 @@ export function TermsOfServicePage() {
           Voltar para o Upside
         </Link>
 
-        <GlassCard large className="space-y-4">
+        <Card className="p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2.5">
             <IconFileText size={24} className="text-[var(--text-accent)]" />
             <h1 className="text-2xl font-semibold tracking-tight">Termos de Uso · Upside</h1>
@@ -90,7 +91,7 @@ export function TermsOfServicePage() {
               Resend e provedores de IA) em sigilo.
             </p>
           </section>
-        </GlassCard>
+        </Card>
       </div>
     </div>
   );

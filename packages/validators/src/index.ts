@@ -277,6 +277,9 @@ export const listTransactionsFilterSchema = z.object({
   dateTo: isoDateSchema.optional(),
   limit: z.number().int().min(1).max(200).default(50),
   offset: z.number().int().min(0).default(0),
+  afterId: z.string().min(1).optional(),
+  origin: z.enum(['pluggy','manual','whatsapp','import']).optional(),
+  reviewStatus: z.enum(['pending_review','confirmed','provisional']).optional(),
 });
 export type ListTransactionsFilter = z.infer<typeof listTransactionsFilterSchema>;
 

@@ -185,7 +185,7 @@ export function OverviewScreen() {
         {/* 4 Quick Action Tiles */}
         <View style={styles.actionGrid}>
           <Pressable
-            onPress={() => router.push('/(tabs)/transactions')}
+            onPress={() => router.navigate({ pathname: '/(tabs)/transactions', params: { add: String(Date.now()) } })}
             style={[
               styles.actionTile,
               { backgroundColor: palette.actionPrimary },
@@ -226,6 +226,10 @@ export function OverviewScreen() {
           </Pressable>
         </View>
 
+        <Pressable accessibilityRole="button" onPress={() => router.push('/(tabs)/accounts')}
+          style={[styles.quickCard,{backgroundColor:palette.surfaceCard,borderColor:palette.borderDefault}]}>
+          <Text style={[styles.quickVal,{color:palette.textPrimary}]}>Minhas contas</Text>
+        </Pressable>
         <View style={styles.quickRow}>
           <Pressable
             onPress={() => router.push('/cards')}
@@ -337,7 +341,7 @@ export function OverviewScreen() {
             </View>
           ) : (
             <Text style={[styles.emptyText, { color: palette.textMuted }]}>
-              Crie uma conta na aba Contas para começar a lançar.
+              Crie uma conta em Minhas contas para começar a lançar.
             </Text>
           )}
         </GlassCard>

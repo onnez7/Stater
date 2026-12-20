@@ -1,3 +1,7 @@
+import { Badge } from '@/components/ui/badge';
+import { FormInput } from '@/components/ui/form-input';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useTRPC } from '@upside/api-client';
 import { toMinorUnits } from '@upside/core';
 import { useFormatMoney, usePrivacyMode, useSpaces } from '@upside/shared-hooks';
@@ -14,7 +18,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
-import { GlassButton, GlassCard, GlassInput, StatusPill } from '../components/ui/Glass';
+
 
 type ViewMode = 'bills' | 'calendar' | 'cashflow';
 
@@ -142,17 +146,17 @@ export function BillsCalendarPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-3xl font-semibold tracking-tight">Contas & Calendário</h1>
-            {activeSpace ? <StatusPill tone="accent">{activeSpace.name}</StatusPill> : null}
+            {activeSpace ? <Badge variant="accent">{activeSpace.name}</Badge> : null}
           </div>
           <p className="mt-1 text-sm text-[var(--Upside-text-secondary)]">
             Boletos, contas a pagar/receber, calendário financeiro e fluxo de caixa projetado
           </p>
         </div>
 
-        <GlassButton variant="primary" onClick={() => setNewOpen(true)}>
+        <Button variant="default" onClick={() => setNewOpen(true)}>
           <Plus className="h-4 w-4" />
           Nova conta agendada
-        </GlassButton>
+        </Button>
       </header>
 
       <div className="flex flex-wrap gap-2">
@@ -172,7 +176,7 @@ export function BillsCalendarPage() {
               className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm transition ${
                 view === tab.id
                   ? 'bg-[#FF6A1A] font-medium text-white'
-                  : 'border border-white/10 bg-white/[0.05] text-[var(--Upside-text-secondary)] hover:text-white'
+                  : 'border border-border bg-muted text-[var(--Upside-text-secondary)] hover:text-foreground'
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -183,7 +187,7 @@ export function BillsCalendarPage() {
       </div>
 
       {view === 'bills' ? (
-        <GlassCard large className="space-y-3">
+        <Card className="p-5 sm:p-6 space-y-3">
           {(billsQuery.data ?? []).length === 0 ? (
             <p className="py-8 text-center text-sm text-[var(--Upside-text-muted)]">
               Nenhuma conta a pagar ou receber cadastrada.
@@ -198,8 +202,8 @@ export function BillsCalendarPage() {
                   <div>
                     <div className="flex items-center gap-2 font-semibold">
                       <span>{bill.title}</span>
-                      <StatusPill
-                        tone={
+                      <Badge
+                        variant={
                           bill.status === 'paid'
                             ? 'success'
                             : bill.status === 'overdue'
@@ -212,9 +216,9 @@ export function BillsCalendarPage() {
                           : bill.status === 'overdue'
                             ? 'Atrasada'
                             : 'Pendente'}
-                      </StatusPill>
+                      </Badge>
                       {bill.recurrence !== 'once' ? (
-                        <StatusPill tone="accent">{bill.recurrence}</StatusPill>
+                        <Badge variant="accent">{bill.recurrence}</Badge>
                       ) : null}
                     </div>
                     <div className="mt-0.5 text-xs text-[var(--Upside-text-muted)]">
@@ -226,7 +230,7 @@ export function BillsCalendarPage() {
                   <div className="flex items-center gap-3">
                     <span
                       className={`tabular-nums font-semibold ${
-                        bill.kind === 'receivable' ? 'text-[#2BD97C]' : 'text-white'
+                        bill.kind === 'receivable' ? 'text-[var(--status-success)]' : 'text-foreground'
                       }`}
                     >
                       {formatMoney(
@@ -235,7 +239,7 @@ export function BillsCalendarPage() {
                       )}
                     </span>
                     {bill.status !== 'paid' ? (
-                      <GlassButton
+                      <Button variant="secondary"
                         type="button"
                         onClick={() =>
                           markPaid.mutate({
@@ -245,14 +249,14 @@ export function BillsCalendarPage() {
                           })
                         }
                       >
-                        <Check className="h-3.5 w-3.5 text-[#2BD97C]" />
+                        <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
                         {bill.kind === 'payable' ? 'Pagar' : 'Receber'}
-                      </GlassButton>
+                      </Button>
                     ) : null}
                     <button
                       type="button"
                       onClick={() => deleteBill.mutate({ id: bill.id })}
-                      className="cursor-pointer rounded-full bg-white/[0.06] p-2 text-[#FF8A98]"
+                      className="cursor-pointer rounded-full bg-muted p-2 text-[#FF8A98]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -261,25 +265,25 @@ export function BillsCalendarPage() {
               ))}
             </div>
           )}
-        </GlassCard>
+        </Card>
       ) : null}
 
       {view === 'calendar' ? (
         <div className="grid gap-4 lg:grid-cols-12">
-          <GlassCard large className="space-y-4 lg:col-span-8">
+          <Card className="p-5 sm:p-6 space-y-4 lg:col-span-8">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <GlassButton type="button" onClick={() => shiftMonth(-1)}>
+                <Button variant="secondary" type="button" onClick={() => shiftMonth(-1)}>
                   <ChevronLeft className="h-4 w-4" />
-                </GlassButton>
+                </Button>
                 <span className="min-w-24 text-center text-base font-semibold">{yearMonth}</span>
-                <GlassButton type="button" onClick={() => shiftMonth(1)}>
+                <Button variant="secondary" type="button" onClick={() => shiftMonth(1)}>
                   <ChevronRight className="h-4 w-4" />
-                </GlassButton>
+                </Button>
               </div>
 
               <div className="flex gap-3 text-xs">
-                <span className="text-[#2BD97C]">
+                <span className="text-[var(--status-success)]">
                   Entradas prev.: {formatMoney(calData?.expectedInflowMinor ?? 0n)}
                 </span>
                 <span className="text-[#FF8A98]">
@@ -298,7 +302,7 @@ export function BillsCalendarPage() {
 
             <div className="grid grid-cols-7 gap-1.5">
               {Array.from({ length: firstWeekday }).map((_, idx) => (
-                <div key={`empty-${idx}`} className="h-20 rounded-xl bg-white/[0.02]" />
+                <div key={`empty-${idx}`} className="h-20 rounded-xl bg-muted" />
               ))}
               {Array.from({ length: daysInMonth }).map((_, idx) => {
                 const dayNum = idx + 1;
@@ -316,7 +320,7 @@ export function BillsCalendarPage() {
                     className={`flex h-20 cursor-pointer flex-col justify-between rounded-xl border p-2 text-left transition ${
                       selected
                         ? 'border-[#FF6A1A] bg-[#FF6A1A]/15'
-                        : 'border-white/[0.07] bg-white/[0.03] hover:bg-white/[0.06]'
+                        : 'border-border bg-muted hover:bg-muted'
                     }`}
                   >
                     <span className="text-xs font-semibold">{dayNum}</span>
@@ -337,9 +341,9 @@ export function BillsCalendarPage() {
                 );
               })}
             </div>
-          </GlassCard>
+          </Card>
 
-          <GlassCard large className="space-y-3 lg:col-span-4">
+          <Card className="p-5 sm:p-6 space-y-3 lg:col-span-4">
             <h2 className="text-base font-semibold">Dia {selectedDay}</h2>
             <div className="space-y-2 text-xs">
               {(calData?.bills ?? [])
@@ -347,7 +351,7 @@ export function BillsCalendarPage() {
                 .map((b) => (
                   <div
                     key={b.id}
-                    className="flex justify-between rounded-xl border border-white/10 bg-white/[0.04] p-2.5"
+                    className="flex justify-between rounded-xl border border-border bg-muted p-2.5"
                   >
                     <span>{b.title}</span>
                     <span className="tabular-nums font-semibold">
@@ -373,7 +377,7 @@ export function BillsCalendarPage() {
                 .map((t) => (
                   <div
                     key={t.id}
-                    className="flex justify-between rounded-xl border border-white/10 bg-white/[0.04] p-2.5"
+                    className="flex justify-between rounded-xl border border-border bg-muted p-2.5"
                   >
                     <span className="truncate">{t.description}</span>
                     <span className="tabular-nums font-semibold">
@@ -382,13 +386,13 @@ export function BillsCalendarPage() {
                   </div>
                 ))}
             </div>
-          </GlassCard>
+          </Card>
         </div>
       ) : null}
 
       {view === 'cashflow' ? (
         <div className="space-y-4">
-          <GlassCard large className="space-y-4">
+          <Card className="p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold">Saldo projetado</h2>
@@ -398,19 +402,19 @@ export function BillsCalendarPage() {
               </div>
               <div className="flex gap-1.5">
                 {([30, 60, 90] as const).map((d) => (
-                  <GlassButton
+                  <Button
                     key={d}
                     type="button"
-                    variant={horizonDays === d ? 'primary' : 'secondary'}
+                    variant={horizonDays === d ? 'default' : 'secondary'}
                     onClick={() => setHorizonDays(d)}
                   >
                     {d} dias
-                  </GlassButton>
+                  </Button>
                 ))}
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 border-y border-white/[0.08] py-3">
+            <div className="grid grid-cols-3 gap-4 border-y border-border py-3">
               <div>
                 <div className="text-xs text-[var(--Upside-text-muted)]">Saldo inicial (caixa)</div>
                 <div className="tabular-nums mt-1 text-lg font-semibold">
@@ -429,7 +433,7 @@ export function BillsCalendarPage() {
                 <div className="text-xs text-[var(--Upside-text-muted)]">
                   Saldo final ({horizonDays}d)
                 </div>
-                <div className="tabular-nums mt-1 text-lg font-semibold text-[#2BD97C]">
+                <div className="tabular-nums mt-1 text-lg font-semibold text-[var(--status-success)]">
                   {formatMoney(cashflowQuery.data?.endingCashMinor ?? 0n)}
                 </div>
               </div>
@@ -439,9 +443,9 @@ export function BillsCalendarPage() {
               days={cashflowQuery.data?.days ?? []}
               hidden={privacyMode}
             />
-          </GlassCard>
+          </Card>
 
-          <GlassCard className="space-y-2">
+          <Card className="p-5 space-y-2">
             <h3 className="text-sm font-semibold">Eventos considerados na projeção</h3>
             {(cashflowQuery.data?.upcomingEvents ?? []).length === 0 ? (
               <p className="text-xs text-[var(--Upside-text-muted)]">
@@ -456,7 +460,7 @@ export function BillsCalendarPage() {
                     </span>
                     <span
                       className={`tabular-nums font-semibold ${
-                        ev.signedAmountMinor >= 0n ? 'text-[#2BD97C]' : 'text-[#FF8A98]'
+                        ev.signedAmountMinor >= 0n ? 'text-[var(--status-success)]' : 'text-[#FF8A98]'
                       }`}
                     >
                       {formatMoney(ev.signedAmountMinor)}
@@ -465,13 +469,13 @@ export function BillsCalendarPage() {
                 ))}
               </div>
             )}
-          </GlassCard>
+          </Card>
         </div>
       ) : null}
 
       {newOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <GlassCard large className="w-full max-w-md bg-[#131317]/95">
+          <Card className="p-5 sm:p-6 w-full max-w-md bg-card">
             <h2 className="text-lg font-semibold">Nova conta agendada</h2>
             <form onSubmit={handleCreateBill} className="mt-4 space-y-3.5">
               <div className="grid grid-cols-2 gap-2">
@@ -483,14 +487,14 @@ export function BillsCalendarPage() {
                     className={`cursor-pointer rounded-full py-2 text-xs font-semibold ${
                       kind === k
                         ? 'bg-[#FF6A1A] text-white'
-                        : 'bg-white/[0.06] text-[var(--Upside-text-secondary)]'
+                        : 'bg-muted text-[var(--Upside-text-secondary)]'
                     }`}
                   >
                     {k === 'payable' ? 'Conta a pagar' : 'Conta a receber'}
                   </button>
                 ))}
               </div>
-              <GlassInput
+              <FormInput
                 label="Título"
                 placeholder="Ex.: Aluguel, Salário, Condomínio"
                 value={title}
@@ -498,13 +502,13 @@ export function BillsCalendarPage() {
                 required
               />
               <div className="grid grid-cols-2 gap-3">
-                <GlassInput
+                <FormInput
                   label="Valor (R$)"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   required
                 />
-                <GlassInput
+                <FormInput
                   label="Vencimento"
                   type="date"
                   value={dueDate}
@@ -518,7 +522,7 @@ export function BillsCalendarPage() {
                   <select
                     value={recurrence}
                     onChange={(e) => setRecurrence(e.target.value as BillRecurrence)}
-                    className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+                    className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
                   >
                     <option value="once">Única</option>
                     <option value="weekly">Semanal</option>
@@ -531,7 +535,7 @@ export function BillsCalendarPage() {
                   <select
                     value={accountId}
                     onChange={(e) => setAccountId(e.target.value)}
-                    className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+                    className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
                   >
                     <option value="">Selecionar ao pagar</option>
                     {accounts.map((acc) => (
@@ -543,15 +547,15 @@ export function BillsCalendarPage() {
                 </label>
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <GlassButton type="button" variant="ghost" onClick={() => setNewOpen(false)}>
+                <Button type="button" variant="ghost" onClick={() => setNewOpen(false)}>
                   Cancelar
-                </GlassButton>
-                <GlassButton type="submit" variant="primary" disabled={createBill.isPending}>
+                </Button>
+                <Button type="submit" variant="default" disabled={createBill.isPending}>
                   Salvar
-                </GlassButton>
+                </Button>
               </div>
             </form>
-          </GlassCard>
+          </Card>
         </div>
       ) : null}
     </div>

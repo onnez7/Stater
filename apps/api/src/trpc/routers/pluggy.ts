@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { decryptSecret, encryptSecret } from '@upside/core/crypto';
 import {
+  auditLog,
   bankConnection,
   bankConnectionAccountMap,
   financialAccount,
@@ -23,6 +24,7 @@ import {
   maskSecret,
   resolvePluggyCredentials,
 } from '../../lib/pluggy-credentials';
+import { possibleMirror } from '../../lib/pluggy-identity';
 import { syncPluggyConnection } from '../../lib/pluggy-sync';
 import { createTRPCRouter, spaceProcedure } from '../init';
 
@@ -37,6 +39,15 @@ function buildSpaceWebhookUrl(webhookKey: string) {
   };
 }
 
+const integrationOwner = spaceProcedure.use(async ({ ctx, next }) => {
+  if (ctx.spaceRole !== 'owner')
+    throw new TRPCError({
+      code: 'FORBIDDEN',
+      message: 'Somente o proprietário pode gerenciar esta integração.',
+    });
+  return next();
+});
+
 export const pluggyRouter = createTRPCRouter({
   getConfig: spaceProcedure.query(async ({ ctx }) => {
     const resolved = await resolvePluggyCredentials(ctx.db, ctx.spaceId);
@@ -45,9 +56,7 @@ export const pluggyRouter = createTRPCRouter({
       ctx.db
         .select()
         .from(bankConnection)
-        .where(
-          and(eq(bankConnection.spaceId, ctx.spaceId), ne(bankConnection.status, 'disconnected')),
-        )
+        .where(and(eq(bankConnection.spaceId, ctx.spaceId), ne(bankConnection.status, 'disconnected')))
         .orderBy(desc(bankConnection.createdAt)),
       ctx.db
         .select()
@@ -78,6 +87,7 @@ export const pluggyRouter = createTRPCRouter({
             )
             .where(
               and(
+                eq(financialAccount.spaceId, ctx.spaceId),
                 inArray(bankConnectionAccountMap.connectionId, connIds),
                 isNull(financialAccount.deletedAt),
               ),
@@ -97,6 +107,7 @@ export const pluggyRouter = createTRPCRouter({
 
     return {
       configured,
+      canManage: ctx.spaceRole === 'owner',
       credentialsSource: resolved.credentialsSource,
       webhookSigningSource: resolved.webhookSigningSource,
       hasWebhookSigningSecret,
@@ -105,18 +116,24 @@ export const pluggyRouter = createTRPCRouter({
       lastTestedAt: resolved.credRow?.lastTestedAt ?? null,
       rotatedAt: resolved.credRow?.rotatedAt ?? null,
       globalWebhookUrl: urls.globalWebhookUrl,
-      cleanWebhookUrl: urls.cleanWebhookUrl,
-      webhookUrl: urls.webhookUrl,
-      webhookUrlWithSecret: urls.webhookUrlWithSecret,
-      webhookEvents,
+      cleanWebhookUrl: ctx.spaceRole === 'owner' ? urls.cleanWebhookUrl : '',
+      webhookUrl: ctx.spaceRole === 'owner' ? urls.webhookUrl : '',
+      webhookUrlWithSecret: ctx.spaceRole === 'owner' ? urls.webhookUrlWithSecret : '',
+      webhookEvents:
+        ctx.spaceRole === 'owner'
+          ? webhookEvents.filter(
+              (ev) => ev.itemId && connections.some((c) => c.externalItemId === ev.itemId),
+            )
+          : [],
       connections: connections.map((c) => ({
         ...c,
+        lastError: c.status === 'needs_review' ? c.lastError : null,
         accounts: accountsByConn.get(c.id) ?? [],
       })),
     };
   }),
 
-  saveCredentials: spaceProcedure
+  saveCredentials: integrationOwner
     .input(savePluggyCredentialsSchema)
     .mutation(async ({ ctx, input }) => {
       const [existing] = await ctx.db
@@ -130,9 +147,7 @@ export const pluggyRouter = createTRPCRouter({
         (existing ? decryptSecret(existing.encryptedClientId, env.APP_ENCRYPTION_KEY) : undefined);
       const clientSecret =
         input.clientSecret ??
-        (existing
-          ? decryptSecret(existing.encryptedClientSecret, env.APP_ENCRYPTION_KEY)
-          : undefined);
+        (existing ? decryptSecret(existing.encryptedClientSecret, env.APP_ENCRYPTION_KEY) : undefined);
 
       if (!clientId || !clientSecret) {
         throw new TRPCError({
@@ -211,7 +226,7 @@ export const pluggyRouter = createTRPCRouter({
             encryptedWebhookSigningSecret: nextEncryptedSigningSecret,
             encryptedPreviousWebhookSigningSecret: prevEncryptedSigningSecret,
             status: 'configured',
-            lastTestedAt: input.testConnection ? new Date() : existing?.lastTestedAt ?? null,
+            lastTestedAt: input.testConnection ? new Date() : (existing?.lastTestedAt ?? null),
             rotatedAt,
             updatedAt: new Date(),
           },
@@ -228,7 +243,7 @@ export const pluggyRouter = createTRPCRouter({
       };
     }),
 
-  saveWebhookSecret: spaceProcedure
+  saveWebhookSecret: integrationOwner
     .input(savePluggyWebhookSecretSchema)
     .mutation(async ({ ctx, input }) => {
       const resolved = await resolvePluggyCredentials(ctx.db, ctx.spaceId);
@@ -247,8 +262,7 @@ export const pluggyRouter = createTRPCRouter({
         });
       }
 
-      const nextEncrypted =
-        trimmed.length > 0 ? encryptSecret(trimmed, env.APP_ENCRYPTION_KEY) : null;
+      const nextEncrypted = trimmed.length > 0 ? encryptSecret(trimmed, env.APP_ENCRYPTION_KEY) : null;
 
       if (resolved.credRow) {
         await ctx.db
@@ -282,12 +296,12 @@ export const pluggyRouter = createTRPCRouter({
       };
     }),
 
-  removeIntegration: spaceProcedure.mutation(async ({ ctx }) => {
+  removeIntegration: integrationOwner.mutation(async ({ ctx }) => {
     await ctx.db.delete(pluggyCredential).where(eq(pluggyCredential.spaceId, ctx.spaceId));
     return { ok: true };
   }),
 
-  createConnectToken: spaceProcedure
+  createConnectToken: integrationOwner
     .input(z.object({ itemId: z.string().optional() }).optional())
     .mutation(async ({ ctx, input }) => {
       const resolved = await resolvePluggyCredentials(ctx.db, ctx.spaceId);
@@ -310,7 +324,7 @@ export const pluggyRouter = createTRPCRouter({
       });
     }),
 
-  discoverItems: spaceProcedure.mutation(async ({ ctx }) => {
+  discoverItems: integrationOwner.mutation(async ({ ctx }) => {
     const resolved = await resolvePluggyCredentials(ctx.db, ctx.spaceId);
     if (!resolved.clientId || !resolved.clientSecret) {
       throw new TRPCError({
@@ -359,23 +373,40 @@ export const pluggyRouter = createTRPCRouter({
         )
         .limit(1);
 
-      const connectionId = existing?.id ?? randomUUID();
+      if (existing?.status === 'disconnected') continue;
+      let connectionId = existing?.id ?? randomUUID();
       if (!existing) {
-        await ctx.db.insert(bankConnection).values({
-          id: connectionId,
-          spaceId: ctx.spaceId,
-          userId: ctx.user.id,
-          provider: 'pluggy',
-          externalItemId: item.id,
-          institutionName: item.connector?.name ?? 'Instituição Pluggy',
-          institutionLogo: item.connector?.imageUrl ?? null,
-          status: item.status === 'LOGIN_ERROR' ? 'login_error' : 'connected',
-        });
+        await ctx.db
+          .insert(bankConnection)
+          .values({
+            id: connectionId,
+            spaceId: ctx.spaceId,
+            userId: ctx.user.id,
+            provider: 'pluggy',
+            externalItemId: item.id,
+            institutionName: item.connector?.name ?? 'Instituição Pluggy',
+            institutionLogo: item.connector?.imageUrl ?? null,
+            status: item.status === 'LOGIN_ERROR' ? 'login_error' : 'connected',
+          })
+          .onConflictDoNothing();
+        const [actual] = await ctx.db
+          .select()
+          .from(bankConnection)
+          .where(
+            and(
+              eq(bankConnection.spaceId, ctx.spaceId),
+              eq(bankConnection.provider, 'pluggy'),
+              eq(bankConnection.externalItemId, item.id),
+            ),
+          )
+          .limit(1);
+        if (!actual || actual.status === 'disconnected') continue;
+        connectionId = actual.id;
       }
 
       try {
         const res = await syncPluggyConnection(ctx.db, { connectionId, force: true });
-        synced += 1;
+        if (!res.reviewRequired) synced += 1;
         accountsSynced += res.accountsSynced;
         transactionsImported += res.transactionsImported;
       } catch {
@@ -419,6 +450,10 @@ export const pluggyRouter = createTRPCRouter({
             force: true,
             refreshAtPluggy: input?.refreshAtPluggy ?? false,
           });
+          if (res.reviewRequired) {
+            errors.push(conn.institutionName + ' aguarda revisão de possível duplicata.');
+            continue;
+          }
           synced += 1;
           accountsSynced += res.accountsSynced;
           transactionsImported += res.transactionsImported;
@@ -435,8 +470,8 @@ export const pluggyRouter = createTRPCRouter({
   deduplicateSpace: spaceProcedure
     .input(
       z.object({
-        dryRun: z.boolean().default(true),
-        deleteOnPluggy: z.boolean().default(false),
+        dryRun: z.literal(true).default(true),
+        deleteOnPluggy: z.literal(false).default(false),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -464,137 +499,57 @@ export const pluggyRouter = createTRPCRouter({
         )
         .orderBy(desc(financialAccount.updatedAt));
 
-      // Agrupa contas por instituicao + titular/CNPJ + numero da conta + tipo + nome (nunca funde PF com PJ)
-      const accGroups = new Map<string, typeof accounts>();
-      for (const acc of accounts) {
-        const key = [
-          (acc.institution ?? '').toLowerCase().trim(),
-          (acc.ownerTaxId ?? '').replace(/\D/g, ''),
-          (acc.accountNumber ?? '').replace(/\D/g, ''),
-          acc.type,
-          acc.name.toLowerCase().trim(),
-        ].join('::');
-        const list = accGroups.get(key) ?? [];
-        list.push(acc);
-        accGroups.set(key, list);
-      }
-
-      const duplicateAccountIds: string[] = [];
-      const duplicateAccountPrimaryMap = new Map<string, string>();
-      for (const group of accGroups.values()) {
-        if (group.length <= 1) continue;
-        const primary = group[0]!;
-        for (const dup of group.slice(1)) {
-          duplicateAccountIds.push(dup.id);
-          duplicateAccountPrimaryMap.set(dup.id, primary.id);
-        }
-      }
-
-      // Agrupa conexoes duplicadas da mesma instituicao (mantem mais recente/saudavel)
-      const connGroups = new Map<string, typeof connections>();
-      for (const c of connections) {
-        const key = c.institutionName.toLowerCase().trim();
-        const list = connGroups.get(key) ?? [];
-        list.push(c);
-        connGroups.set(key, list);
-      }
-
-      const duplicateConnIds: string[] = [];
-      const duplicateExternalItemIds: string[] = [];
-      for (const group of connGroups.values()) {
-        if (group.length <= 1) continue;
-        for (const dup of group.slice(1)) {
-          duplicateConnIds.push(dup.id);
-          duplicateExternalItemIds.push(dup.externalItemId);
-        }
-      }
-
-      // Deduplica transacoes SOMENTE por externalId (nunca por fingerprint!)
-      const allTxs = await ctx.db
-        .select({
-          id: transaction.id,
-          externalId: transaction.externalId,
-          createdAt: transaction.createdAt,
-        })
-        .from(transaction)
-        .where(and(eq(transaction.spaceId, ctx.spaceId), isNull(transaction.deletedAt)))
-        .orderBy(desc(transaction.createdAt));
-
-      const seenExternal = new Set<string>();
-      const duplicateTxIds: string[] = [];
-      for (const t of allTxs) {
-        if (!t.externalId) continue;
-        if (seenExternal.has(t.externalId)) {
-          duplicateTxIds.push(t.id);
-        } else {
-          seenExternal.add(t.externalId);
-        }
-      }
-
-      if (input.dryRun) {
-        return {
-          dryRun: true,
-          duplicateConnectionsCount: duplicateConnIds.length,
-          duplicateAccountsCount: duplicateAccountIds.length,
-          duplicateTransactionsCount: duplicateTxIds.length,
-        };
-      }
-
-      const now = new Date();
-      await ctx.db.transaction(async (tx) => {
-        if (duplicateTxIds.length > 0) {
-          for (let i = 0; i < duplicateTxIds.length; i += 500) {
-            await tx
-              .update(transaction)
-              .set({ deletedAt: now, updatedAt: now })
-              .where(inArray(transaction.id, duplicateTxIds.slice(i, i + 500)));
-          }
-        }
-
-        for (const [dupAccId, primaryAccId] of duplicateAccountPrimaryMap.entries()) {
-          await tx
-            .update(transaction)
-            .set({ accountId: primaryAccId, updatedAt: now })
-            .where(and(eq(transaction.accountId, dupAccId), isNull(transaction.deletedAt)));
-
-          await tx
-            .update(financialAccount)
-            .set({ deletedAt: now, updatedAt: now })
-            .where(eq(financialAccount.id, dupAccId));
-        }
-
-        if (duplicateConnIds.length > 0) {
-          await tx
-            .delete(bankConnection)
-            .where(
-              and(
-                eq(bankConnection.spaceId, ctx.spaceId),
-                inArray(bankConnection.id, duplicateConnIds),
-              ),
-            );
-        }
-      });
-
-      if (input.deleteOnPluggy && duplicateExternalItemIds.length > 0) {
-        const resolved = await resolvePluggyCredentials(ctx.db, ctx.spaceId);
-        if (resolved.clientId && resolved.clientSecret) {
-          const client = new PluggyClient(env.PLUGGY_API_URL);
-          await client.authenticate(resolved.clientId, resolved.clientSecret);
-          for (const itemId of duplicateExternalItemIds) {
-            await client.deleteItem(itemId).catch(() => undefined);
-          }
-        }
-      }
-
-      return {
-        dryRun: false,
-        duplicateConnectionsCount: duplicateConnIds.length,
-        duplicateAccountsCount: duplicateAccountIds.length,
-        duplicateTransactionsCount: duplicateTxIds.length,
-      };
+      // Only report candidates. Never delete a remote item or merge by institution.
+      const candidates = accounts.flatMap((a, index) =>
+        accounts
+          .slice(index + 1)
+          .filter((b) => possibleMirror(a, b))
+          .map((b) => ({
+            first: a.name,
+            second: b.name,
+            currency: a.currency,
+            firstSuffix: a.id.slice(-6),
+            secondSuffix: b.id.slice(-6),
+            amount: b.balanceMinor,
+            reason:
+              a.accountNumber && b.accountNumber
+                ? 'Identificação semelhante'
+                : 'Identificação incompleta',
+          })),
+      );
+      const pending = connections.filter((c) => c.status === 'needs_review');
+      return { dryRun: true, candidates, pending: pending.length };
     }),
 
-  registerWebhook: spaceProcedure.mutation(async ({ ctx }) => {
+  keepSeparate: spaceProcedure
+    .input(z.object({ connectionId: z.string(), key: z.string().regex(/^[a-f0-9]{64}$/) }))
+    .mutation(async ({ ctx, input }) => {
+      if (ctx.spaceRole !== 'owner') throw new TRPCError({ code: 'FORBIDDEN' });
+      const [connection] = await ctx.db
+        .select()
+        .from(bankConnection)
+        .where(
+          and(
+            eq(bankConnection.spaceId, ctx.spaceId),
+            eq(bankConnection.id, input.connectionId),
+            eq(bankConnection.status, 'needs_review'),
+            eq(bankConnection.lastError, input.key),
+          ),
+        );
+      if (!connection) throw new TRPCError({ code: 'CONFLICT' });
+      await ctx.db.insert(auditLog).values({
+        id: randomUUID(),
+        spaceId: ctx.spaceId,
+        userId: ctx.user.id,
+        entityType: 'bank_connection',
+        entityId: connection.id,
+        action: 'pluggy.distinct',
+        metadata: { key: input.key },
+      });
+      return syncPluggyConnection(ctx.db, { connectionId: connection.id, force: true });
+    }),
+
+  registerWebhook: integrationOwner.mutation(async ({ ctx }) => {
     const resolved = await resolvePluggyCredentials(ctx.db, ctx.spaceId);
     if (!resolved.clientId || !resolved.clientSecret) {
       throw new TRPCError({
@@ -641,10 +596,35 @@ export const pluggyRouter = createTRPCRouter({
     }
   }),
 
-  attachItem: spaceProcedure
-    .input(connectPluggyItemSchema)
-    .mutation(async ({ ctx, input }) => {
-      const [existing] = await ctx.db
+  attachItem: integrationOwner.input(connectPluggyItemSchema).mutation(async ({ ctx, input }) => {
+    const [existing] = await ctx.db
+      .select()
+      .from(bankConnection)
+      .where(
+        and(
+          eq(bankConnection.spaceId, ctx.spaceId),
+          eq(bankConnection.provider, 'pluggy'),
+          eq(bankConnection.externalItemId, input.itemId),
+        ),
+      )
+      .limit(1);
+
+    let connectionId = existing?.id ?? randomUUID();
+
+    if (!existing) {
+      await ctx.db
+        .insert(bankConnection)
+        .values({
+          id: connectionId,
+          spaceId: ctx.spaceId,
+          userId: ctx.user.id,
+          provider: 'pluggy',
+          externalItemId: input.itemId,
+          institutionName: input.institutionName ?? 'Instituição Pluggy',
+          status: 'connected',
+        })
+        .onConflictDoNothing();
+      const [actual] = await ctx.db
         .select()
         .from(bankConnection)
         .where(
@@ -655,33 +635,22 @@ export const pluggyRouter = createTRPCRouter({
           ),
         )
         .limit(1);
+      if (!actual) throw new TRPCError({ code: 'CONFLICT' });
+      connectionId = actual.id;
+    } else if (existing.status === 'disconnected') {
+      await ctx.db
+        .update(bankConnection)
+        .set({ status: 'connected', updatedAt: new Date() })
+        .where(eq(bankConnection.id, existing.id));
+    }
 
-      const connectionId = existing?.id ?? randomUUID();
+    const syncResult = await syncPluggyConnection(ctx.db, {
+      connectionId,
+      force: true,
+    });
 
-      if (!existing) {
-        await ctx.db.insert(bankConnection).values({
-          id: connectionId,
-          spaceId: ctx.spaceId,
-          userId: ctx.user.id,
-          provider: 'pluggy',
-          externalItemId: input.itemId,
-          institutionName: input.institutionName ?? 'Instituição Pluggy',
-          status: 'connected',
-        });
-      } else if (existing.status === 'disconnected') {
-        await ctx.db
-          .update(bankConnection)
-          .set({ status: 'connected', updatedAt: new Date() })
-          .where(eq(bankConnection.id, existing.id));
-      }
-
-      const syncResult = await syncPluggyConnection(ctx.db, {
-        connectionId,
-        force: true,
-      });
-
-      return { connectionId, ...syncResult };
-    }),
+    return { connectionId, ...syncResult };
+  }),
 
   syncConnection: spaceProcedure
     .input(
@@ -695,9 +664,7 @@ export const pluggyRouter = createTRPCRouter({
       const [conn] = await ctx.db
         .select()
         .from(bankConnection)
-        .where(
-          and(eq(bankConnection.id, input.connectionId), eq(bankConnection.spaceId, ctx.spaceId)),
-        )
+        .where(and(eq(bankConnection.id, input.connectionId), eq(bankConnection.spaceId, ctx.spaceId)))
         .limit(1);
 
       if (!conn) {
@@ -711,39 +678,29 @@ export const pluggyRouter = createTRPCRouter({
       });
     }),
 
-  disconnect: spaceProcedure
+  disconnect: integrationOwner
     .input(
       z.object({
         connectionId: z.string().min(1),
         deleteData: z.boolean().default(false),
-        deleteOnPluggy: z.boolean().default(false),
+        deleteOnPluggy: z.literal(false).default(false),
       }),
     )
     .mutation(async ({ ctx, input }) => {
       const [conn] = await ctx.db
         .select()
         .from(bankConnection)
-        .where(
-          and(eq(bankConnection.id, input.connectionId), eq(bankConnection.spaceId, ctx.spaceId)),
-        )
+        .where(and(eq(bankConnection.id, input.connectionId), eq(bankConnection.spaceId, ctx.spaceId)))
         .limit(1);
 
       if (!conn) {
         return { ok: true, deletedAccountsCount: 0 };
       }
 
-      if (input.deleteOnPluggy) {
-        const resolved = await resolvePluggyCredentials(ctx.db, ctx.spaceId);
-        if (resolved.clientId && resolved.clientSecret) {
-          const client = new PluggyClient(env.PLUGGY_API_URL);
-          await client.authenticate(resolved.clientId, resolved.clientSecret);
-          await client.deleteItem(conn.externalItemId).catch(() => undefined);
-        }
-      }
-
       if (!input.deleteData) {
         await ctx.db
-          .delete(bankConnection)
+          .update(bankConnection)
+          .set({ status: 'disconnected', updatedAt: new Date() })
           .where(and(eq(bankConnection.id, conn.id), eq(bankConnection.spaceId, ctx.spaceId)));
         return { ok: true, deletedAccountsCount: 0 };
       }
@@ -758,6 +715,33 @@ export const pluggyRouter = createTRPCRouter({
       await ctx.db.transaction(async (tx) => {
         const now = new Date();
         if (mappedAccountIds.length > 0) {
+          const [shared] = await tx
+            .select()
+            .from(bankConnectionAccountMap)
+            .where(
+              and(
+                inArray(bankConnectionAccountMap.financialAccountId, mappedAccountIds),
+                ne(bankConnectionAccountMap.connectionId, conn.id),
+              ),
+            )
+            .limit(1);
+          const [other] = await tx
+            .select({ id: transaction.id })
+            .from(transaction)
+            .where(
+              and(
+                eq(transaction.spaceId, ctx.spaceId),
+                inArray(transaction.accountId, mappedAccountIds),
+                isNull(transaction.deletedAt),
+                or(isNull(transaction.connectionId), ne(transaction.connectionId, conn.id)),
+              ),
+            )
+            .limit(1);
+          if (shared || other)
+            throw new TRPCError({
+              code: 'CONFLICT',
+              message: 'Há outros vínculos nesta conta. Desconecte mantendo os dados.',
+            });
           await tx
             .update(transaction)
             .set({ deletedAt: now, updatedAt: now })

@@ -27,6 +27,17 @@ import { SettingsPage } from './pages/SettingsPage';
 import { SubscriptionsPage } from './pages/SubscriptionsPage';
 import { TransactionsPage } from './pages/TransactionsPage';
 
+import { trpcClient, queryClient } from './lib/api';
+
+async function requireRole(admin: boolean) {
+  await requireSession();
+  const me = await trpcClient.me.get.query();
+  if (me.user.isAdmin !== admin) {
+    queryClient.clear();
+    throw redirect({ to: admin ? '/' : '/admin' });
+  }
+}
+
 let lastConfirmedSessionAt = 0;
 
 function isTransientAuthError(error: unknown): boolean {
@@ -119,14 +130,14 @@ const termsRoute = createRoute({
 const adminRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/admin',
-  beforeLoad: requireSession,
+  beforeLoad: () => requireRole(true),
   component: AdminPage,
 });
 
 const protectedLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'protected',
-  beforeLoad: requireSession,
+  beforeLoad: () => requireRole(false),
   component: () => (
     <AppShell>
       <Outlet />

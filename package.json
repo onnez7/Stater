@@ -24,6 +24,7 @@
     "db:studio": "pnpm --filter @upside/db db:studio"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "turbo": "^2.5.4",
     "typescript": "^5.8.3",
     "vitest": "^3.2.4"

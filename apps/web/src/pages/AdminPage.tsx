@@ -32,7 +32,153 @@ import { DesktopTitleBar } from '../components/layout/DesktopTitleBar';
 
 type AdminTab = 'users' | 'invites' | 'integrations' | 'ai_policy' | 'health' | 'audit';
 
+import QRCode from 'qrcode';
+
 export function AdminPage() {
+  const { data: me } = useMe();
+  if (!me?.user.isAdmin) return null;
+  if (me.user.adminExpired || me.user.mustChangePassword || !me.user.adminVerified) {
+    return (
+      <AdminSetup
+        expired={me.user.adminExpired}
+        rotate={me.user.mustChangePassword}
+        enrolled={!!me.user.twoFactorEnabled}
+      />
+    );
+  }
+  return <AdminPanel />;
+}
+
+function AdminSetup({
+  expired,
+  rotate,
+  enrolled,
+}: {
+  expired: boolean;
+  rotate: boolean;
+  enrolled: boolean;
+}) {
+  const [password, setPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [qr, setQr] = useState('');
+  const [codes, setCodes] = useState<string[]>([]);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const verify = enrolled || !!qr;
+  async function submit() {
+    setBusy(true);
+    try {
+      if (rotate) {
+        if (password === newPassword) throw new Error('Escolha uma senha diferente.');
+        const res = await authClient.changePassword({
+          currentPassword: password,
+          newPassword,
+          revokeOtherSessions: true,
+        });
+        if (res.error) throw new Error('Não foi possível trocar a senha.');
+      } else if (!verify) {
+        const res = await authClient.twoFactor.enable({ password });
+        if (!res.data || !('totpURI' in res.data)) throw new Error('Confira sua senha.');
+        setCodes(res.data.backupCodes);
+        setQr(await QRCode.toDataURL(res.data.totpURI));
+        setPassword('');
+        return;
+      } else {
+        const res = await authClient.twoFactor.verifyTotp({ code });
+        if (res.error) throw new Error('Confira o código do autenticador.');
+      }
+      window.location.reload();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Tente novamente.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <main className="mx-auto max-w-md space-y-5 p-8">
+      <h1 className="text-xl font-semibold">
+        {expired ? 'Sessão expirada' : rotate ? 'Troque a senha inicial' : 'Verificação em duas etapas'}
+      </h1>
+      {!expired && (
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          {(rotate || !verify) && (
+            <label>
+              Senha atual
+              <Input
+                required
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
+          )}
+          {rotate && (
+            <label>
+              Nova senha
+              <Input
+                required
+                minLength={12}
+                type="password"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+            </label>
+          )}
+          {qr && (
+            <>
+              <img src={qr} alt="Escaneie com seu autenticador" />
+              <p>Guarde estes códigos de recuperação em local seguro.</p>
+              <code className="break-words">{codes.join(' ')}</code>
+            </>
+          )}
+          {!rotate && verify && (
+            <label>
+              Código do autenticador
+              <Input
+                required
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </label>
+          )}
+          <Button disabled={busy} type="submit">
+            Continuar
+          </Button>
+        </form>
+      )}
+      <Button
+        variant="outline"
+        onClick={async () => {
+          await authClient.signOut();
+          window.location.assign('/sign-in');
+        }}
+      >
+        Sair
+      </Button>
+    </main>
+  );
+}
+
+import {
+  Sidebar,
+  SidebarProvider,
+  SidebarContent,
+  SidebarInset,
+  SidebarTrigger,
+} from '@/components/ui/sidebar';
+
+function AdminPanel() {
+  const [mobileOpen, setMobileOpen] = useState(false);
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { data: me } = useMe();
@@ -144,68 +290,75 @@ export function AdminPage() {
 
   async function handleSignOut() {
     await authClient.signOut();
+    queryClient.clear();
     window.location.href = '/sign-in';
   }
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--surface-page)] text-[var(--text-primary)]">
       <DesktopTitleBar />
-      <div className="flex flex-1">
-        {/* Dedicated Admin Sidebar */}
-        <aside className="flex w-64 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--surface-sidebar)] p-4">
-          <div className="mb-6 flex items-center justify-between px-2">
-            <Logo className="h-6" />
-            <Badge className="bg-[#005AFF]/15 text-[#4D8DFF] border border-[#005AFF]/30">
-              Admin
-            </Badge>
-          </div>
+      <SidebarProvider openMobile={mobileOpen} onOpenMobileChange={setMobileOpen}>
+        <Sidebar>
+          <SidebarContent className="p-4">
+            <div className="mb-6 flex items-center justify-between px-2">
+              <Logo className="h-6" />
+              <Badge className="bg-[#005AFF]/15 text-[#4D8DFF] border border-[#005AFF]/30">Admin</Badge>
+            </div>
 
-          <nav className="flex-1 space-y-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTab(item.id)}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                    active
-                      ? 'bg-[var(--action-primary-soft)] text-[var(--text-primary)]'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)]'
-                  }`}
+            <nav className="flex-1 space-y-1">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setTab(item.id);
+                      setMobileOpen(false);
+                    }}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+                      active
+                        ? 'bg-[var(--action-primary-soft)] text-[var(--text-primary)]'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <Icon size={18} stroke={1.75} />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="mt-6 space-y-2 border-t border-[var(--border-subtle)] pt-4">
+              <div className="px-2 text-xs text-[var(--text-secondary)]">
+                <p className="truncate font-medium text-[var(--text-primary)]">{me?.user.name}</p>
+                <p className="truncate">{me?.user.email}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => setTheme(themeId === 'dark' ? 'light' : 'dark')}
                 >
-                  <Icon size={18} stroke={1.75} />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="mt-6 space-y-2 border-t border-[var(--border-subtle)] pt-4">
-            <div className="px-2 text-xs text-[var(--text-secondary)]">
-              <p className="truncate font-medium text-[var(--text-primary)]">{me?.user.name}</p>
-              <p className="truncate">{me?.user.email}</p>
+                  {themeId === 'dark' ? <IconSun size={15} /> : <IconMoon size={15} />}
+                  <span className="ml-1.5">{themeId === 'dark' ? 'Claro' : 'Escuro'}</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void handleSignOut()}
+                  aria-label="Sair"
+                >
+                  <IconLogout size={16} />
+                </Button>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                className="flex-1"
-                onClick={() => setTheme(themeId === 'dark' ? 'light' : 'dark')}
-              >
-                {themeId === 'dark' ? <IconSun size={15} /> : <IconMoon size={15} />}
-                <span className="ml-1.5">{themeId === 'dark' ? 'Claro' : 'Escuro'}</span>
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => void handleSignOut()} aria-label="Sair">
-                <IconLogout size={16} />
-              </Button>
-            </div>
-          </div>
-        </aside>
-
-        {/* Main Admin Content */}
-        <main className="flex-1 overflow-y-auto p-6 lg:p-8">
+          </SidebarContent>
+        </Sidebar>
+        <SidebarInset className="min-w-0 p-4 lg:p-8">
+          <SidebarTrigger className="mb-4" />
           <div className="mx-auto max-w-5xl space-y-6">
             {/* KPI Summary Row */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -238,17 +391,6 @@ export function AdminPage() {
                 </p>
               </div>
             </div>
-
-            {me?.user.mustChangePassword && (
-              <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#FFB020]/40 bg-[#FFB020]/10 p-4 text-sm">
-                <div className="flex items-center gap-3">
-                  <IconShieldLock size={20} className="text-[#FFB020]" />
-                  <span>
-                    Por segurança, altere a senha inicial do administrador e ative 2FA (TOTP ou Passkey).
-                  </span>
-                </div>
-              </div>
-            )}
 
             {/* Tab: Users */}
             {tab === 'users' && (
@@ -452,7 +594,10 @@ export function AdminPage() {
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs text-[var(--text-secondary)]">
-                      OpenAI API Key {intMap.get('ai_openai')?.maskedHint ? `(${intMap.get('ai_openai')?.maskedHint})` : ''}
+                      OpenAI API Key{' '}
+                      {intMap.get('ai_openai')?.maskedHint
+                        ? `(${intMap.get('ai_openai')?.maskedHint})`
+                        : ''}
                     </label>
                     <div className="flex gap-2">
                       <Input
@@ -478,7 +623,10 @@ export function AdminPage() {
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs text-[var(--text-secondary)]">
-                      Gemini API Key {intMap.get('ai_gemini')?.maskedHint ? `(${intMap.get('ai_gemini')?.maskedHint})` : ''}
+                      Gemini API Key{' '}
+                      {intMap.get('ai_gemini')?.maskedHint
+                        ? `(${intMap.get('ai_gemini')?.maskedHint})`
+                        : ''}
                     </label>
                     <div className="flex gap-2">
                       <Input
@@ -660,9 +808,12 @@ export function AdminPage() {
                         onChange={(e) =>
                           saveAiPolicy.mutate({
                             chat: aiPolicyQ.data!.chat as 'local_first' | 'cloud_only' | 'local_only',
-                            categorize: aiPolicyQ.data!.categorize as 'local_first' | 'cloud_only' | 'local_only',
-                            vision: aiPolicyQ.data!.vision as 'local_first' | 'cloud_only' | 'local_only',
-                            transcribe: aiPolicyQ.data!.transcribe as 'local_first' | 'cloud_only' | 'local_only',
+                            categorize: aiPolicyQ.data!.categorize as
+                              'local_first' | 'cloud_only' | 'local_only',
+                            vision: aiPolicyQ.data!.vision as
+                              'local_first' | 'cloud_only' | 'local_only',
+                            transcribe: aiPolicyQ.data!.transcribe as
+                              'local_first' | 'cloud_only' | 'local_only',
                             neverSendMediaToCloud: aiPolicyQ.data!.neverSendMediaToCloud,
                             dailyUserCostCapUsdCents: aiPolicyQ.data!.dailyUserCostCapUsdCents,
                             mcpEnabled: aiPolicyQ.data!.mcpEnabled,
@@ -690,9 +841,11 @@ export function AdminPage() {
                     onCheckedChange={(checked) =>
                       saveAiPolicy.mutate({
                         chat: aiPolicyQ.data!.chat as 'local_first' | 'cloud_only' | 'local_only',
-                        categorize: aiPolicyQ.data!.categorize as 'local_first' | 'cloud_only' | 'local_only',
+                        categorize: aiPolicyQ.data!.categorize as
+                          'local_first' | 'cloud_only' | 'local_only',
                         vision: aiPolicyQ.data!.vision as 'local_first' | 'cloud_only' | 'local_only',
-                        transcribe: aiPolicyQ.data!.transcribe as 'local_first' | 'cloud_only' | 'local_only',
+                        transcribe: aiPolicyQ.data!.transcribe as
+                          'local_first' | 'cloud_only' | 'local_only',
                         neverSendMediaToCloud: checked,
                         dailyUserCostCapUsdCents: aiPolicyQ.data!.dailyUserCostCapUsdCents,
                         mcpEnabled: aiPolicyQ.data!.mcpEnabled,
@@ -713,9 +866,11 @@ export function AdminPage() {
                     onCheckedChange={(checked) =>
                       saveAiPolicy.mutate({
                         chat: aiPolicyQ.data!.chat as 'local_first' | 'cloud_only' | 'local_only',
-                        categorize: aiPolicyQ.data!.categorize as 'local_first' | 'cloud_only' | 'local_only',
+                        categorize: aiPolicyQ.data!.categorize as
+                          'local_first' | 'cloud_only' | 'local_only',
                         vision: aiPolicyQ.data!.vision as 'local_first' | 'cloud_only' | 'local_only',
-                        transcribe: aiPolicyQ.data!.transcribe as 'local_first' | 'cloud_only' | 'local_only',
+                        transcribe: aiPolicyQ.data!.transcribe as
+                          'local_first' | 'cloud_only' | 'local_only',
                         neverSendMediaToCloud: aiPolicyQ.data!.neverSendMediaToCloud,
                         dailyUserCostCapUsdCents: aiPolicyQ.data!.dailyUserCostCapUsdCents,
                         mcpEnabled: checked,
@@ -786,8 +941,8 @@ export function AdminPage() {
               </section>
             )}
           </div>
-        </main>
-      </div>
+        </SidebarInset>
+      </SidebarProvider>
     </div>
   );
 }

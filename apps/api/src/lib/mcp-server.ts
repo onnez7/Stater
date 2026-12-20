@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  user, globalIntegrationConfig,
   mcpAccessToken,
   mcpOauthClient,
   mcpOauthCode,
@@ -56,6 +57,11 @@ async function resolveAuthenticatedMcpToken(c: Context) {
     .limit(1);
 
   if (!row) return null;
+  const [access] = await db.select({ id: user.id }).from(user)
+    .innerJoin(member, eq(member.userId, user.id))
+    .where(and(eq(user.id, row.userId), eq(user.suspended, false), eq(user.role, 'user'),
+      eq(member.organizationId, row.spaceId))).limit(1);
+  if (!access) return null;
   if (row.expiresAt && row.expiresAt.getTime() < Date.now()) return null;
 
   await db
@@ -75,7 +81,19 @@ function unauthorizedMcpResponse(c: Context) {
   return c.json({ error: 'unauthorized', message: 'Bearer token ausente ou inválido.' }, 401);
 }
 
+export async function mcpEnabled() {
+  const [flags] = await getDb().select().from(globalIntegrationConfig)
+    .where(eq(globalIntegrationConfig.key, 'system_flags')).limit(1);
+  return (flags?.publicConfig as { mcpEnabled?: boolean } | null)?.mcpEnabled === true;
+}
+
 export function registerMcpRoutes(app: Hono) {
+  for (const path of ['/mcp', '/oauth/*']) {
+    app.use(path, async (c, next) => {
+      if (!(await mcpEnabled())) return c.json({ error: 'MCP desativado' }, 403);
+      return next();
+    });
+  }
   // OAuth 2.1 Discovery Metadata
   app.get('/.well-known/oauth-protected-resource', (c) =>
     c.json(buildOAuthProtectedResourceMetadata(resolveOrigin(c))),

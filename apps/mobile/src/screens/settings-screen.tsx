@@ -95,6 +95,7 @@ export function SettingsScreen() {
 
   async function handleSignOut() {
     await authClient.signOut();
+    queryClient.clear();
     router.replace('/(auth)/sign-in');
   }
 
@@ -255,7 +256,7 @@ export function SettingsScreen() {
               ? `${pluggyConfigQuery.data.connections.length} banco(s) conectado(s) neste espaço.`
               : 'Configure Client ID e Secret na aba Conexões do app Web para habilitar.'}
           </Text>
-          {pluggyConfigQuery.data?.configured ? (
+          {pluggyConfigQuery.data?.configured && pluggyConfigQuery.data.canManage ? (
             <View style={{ gap: 8, marginTop: 4 }}>
               <Pressable
                 onPress={() => void handleConnectBank()}

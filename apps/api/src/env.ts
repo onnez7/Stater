@@ -121,6 +121,11 @@ export type ApiEnv = z.infer<typeof envSchema>;
 
 export const env: ApiEnv = envSchema.parse(process.env);
 
+if (env.NODE_ENV === 'production' && (
+  env.BETTER_AUTH_SECRET === 'Upside-dev-secret-change-me-in-production-32bytes' ||
+  env.APP_ENCRYPTION_KEY.toLowerCase() === '0123456789abcdef'.repeat(4)
+)) throw new Error('Configure segredos exclusivos antes de iniciar em produção.');
+
 export const trustedOriginsList = env.TRUSTED_ORIGINS.split(',')
   .map((item) => item.trim())
   .filter(Boolean);
@@ -131,7 +136,7 @@ const PRIVATE_LAN_ORIGIN_RE =
 export function isOriginAllowed(origin: string | null | undefined): boolean {
   if (!origin) return true;
   if (trustedOriginsList.includes(origin)) return true;
-  if (origin.toLowerCase().startsWith('upside://') || origin.startsWith('exp://')) return true;
+  if (origin.toLowerCase().startsWith('upside://') || (env.NODE_ENV !== 'production' && origin.startsWith('exp://'))) return true;
   if (env.NODE_ENV !== 'production' && PRIVATE_LAN_ORIGIN_RE.test(origin)) return true;
   return false;
 }

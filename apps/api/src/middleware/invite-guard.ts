@@ -1,8 +1,11 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { appInvite, user } from '@upside/db';
-import { and, count, eq, gt, isNull, lt, ne, sql } from 'drizzle-orm';
+import { and, count, eq, gt, isNull, lt, ne } from 'drizzle-orm';
 import type { MiddlewareHandler } from 'hono';
 import { getDb } from '../db';
 import { env } from '../env';
+
+export const registrationInvite = new AsyncLocalStorage<string>();
 
 export interface InviteValidationResult {
   valid: boolean;
@@ -104,18 +107,5 @@ export const inviteGuardMiddleware: MiddlewareHandler = async (c, next) => {
     );
   }
 
-  await next();
-
-  if (inviteCode && c.res.status >= 200 && c.res.status < 300) {
-    const db = getDb();
-    await db
-      .update(appInvite)
-      .set({ usedCount: sql`${appInvite.usedCount} + 1` })
-      .where(
-        and(
-          eq(appInvite.code, inviteCode.trim()),
-          lt(appInvite.usedCount, appInvite.maxUses),
-        ),
-      );
-  }
+  return registrationInvite.run(inviteCode!.trim(), next);
 };

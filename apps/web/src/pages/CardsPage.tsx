@@ -1,3 +1,8 @@
+import { BrandHeroCard } from '@/components/ui/BrandHeroCard';
+import { Badge } from '@/components/ui/badge';
+import { FormInput } from '@/components/ui/form-input';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useTRPC } from '@upside/api-client';
 import { toMinorUnits } from '@upside/core';
 import { useFormatMoney, useSpaces } from '@upside/shared-hooks';
@@ -8,13 +13,7 @@ import { CheckCircle2, CreditCard, Plus, Settings2, ShoppingBag } from 'lucide-r
 import { useState } from 'react';
 import { Carousel } from '../components/ui/carousel';
 import { CreditCardVisual } from '../components/ui/CreditCardVisual';
-import {
-  BrandHeroCard,
-  GlassButton,
-  GlassCard,
-  GlassInput,
-  StatusPill,
-} from '../components/ui/Glass';
+
 
 const BRAND_LABELS: Record<CardBrand, string> = {
   mastercard: 'Mastercard',
@@ -182,7 +181,7 @@ export function CardsPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-3xl font-semibold tracking-tight">Cartões & Faturas</h1>
-            {activeSpace ? <StatusPill tone="accent">{activeSpace.name}</StatusPill> : null}
+            {activeSpace ? <Badge variant="accent">{activeSpace.name}</Badge> : null}
           </div>
           <p className="mt-1 text-sm text-[var(--Upside-text-secondary)]">
             Fechamento, vencimento, parcelamentos futuros, limites e conciliação de faturas
@@ -191,32 +190,32 @@ export function CardsPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           {activeCard ? (
-            <GlassButton variant="secondary" onClick={() => setPurchaseOpen(true)}>
-              <ShoppingBag className="h-4 w-4 text-[#FF6A1A]" />
+            <Button variant="secondary" onClick={() => setPurchaseOpen(true)}>
+              <ShoppingBag className="h-4 w-4 text-[var(--text-accent)]" />
               Compra parcelada
-            </GlassButton>
+            </Button>
           ) : null}
-          <GlassButton variant="primary" onClick={() => setNewCardOpen(true)}>
+          <Button variant="default" onClick={() => setNewCardOpen(true)}>
             <Plus className="h-4 w-4" />
             Novo cartão
-          </GlassButton>
+          </Button>
         </div>
       </header>
 
       {cards.length === 0 ? (
-        <GlassCard large className="space-y-3 p-8 text-center">
-          <CreditCard className="mx-auto h-10 w-10 text-[#FF6A1A]" />
+        <Card className="p-5 sm:p-6 space-y-3 p-8 text-center">
+          <CreditCard className="mx-auto h-10 w-10 text-[var(--text-accent)]" />
           <h2 className="text-lg font-semibold">Nenhum cartão de crédito cadastrado</h2>
           <p className="text-sm text-[var(--Upside-text-secondary)]">
             Cadastre seu cartão informando dia de fechamento, vencimento e limite para controlar faturas e parcelas.
           </p>
           <div className="pt-2">
-            <GlassButton variant="primary" onClick={() => setNewCardOpen(true)}>
+            <Button variant="default" onClick={() => setNewCardOpen(true)}>
               <Plus className="h-4 w-4" />
               Cadastrar primeiro cartão
-            </GlassButton>
+            </Button>
           </div>
-        </GlassCard>
+        </Card>
       ) : (
         <div className="space-y-6">
           <Carousel>
@@ -266,7 +265,7 @@ export function CardsPage() {
                 >
                   <BrandHeroCard accentColor={card.color}>
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-white/80">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-foreground">
                         {BRAND_LABELS[card.brand]}
                         {card.lastFourDigits ? ` •••• ${card.lastFourDigits}` : ''}
                       </span>
@@ -287,28 +286,28 @@ export function CardsPage() {
                           setLastFour(card.lastFourDigits ?? '');
                           setConfigOpen(true);
                         }}
-                        className="rounded-full bg-white/15 p-1.5 text-white hover:bg-white/25"
+                        className="rounded-full bg-white/15 p-1.5 text-foreground hover:bg-white/25"
                         title="Configurar cartão"
                       >
                         <Settings2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
 
-                    <div className="mt-3 text-xl font-semibold text-white">{card.name}</div>
-                    <div className="brand-plus-lighter mt-0.5 text-xs text-white/75">
+                    <div className="mt-3 text-xl font-semibold text-foreground">{card.name}</div>
+                    <div className="brand-plus-lighter mt-0.5 text-xs text-foreground">
                       Fecha dia {card.closingDay} · Vence dia {card.dueDay}
                     </div>
 
                     <div className="mt-5 grid grid-cols-2 gap-2 text-xs">
                       <div>
-                        <div className="text-white/70">Fatura atual</div>
-                        <div className="tabular-nums mt-0.5 text-base font-bold text-white">
+                        <div className="text-foreground">Fatura atual</div>
+                        <div className="tabular-nums mt-0.5 text-base font-bold text-foreground">
                           {formatMoney(card.currentStatement?.remainingDueMinor ?? 0n, card.currency)}
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-white/70">Limite disponível</div>
-                        <div className="tabular-nums mt-0.5 text-base font-semibold text-white">
+                        <div className="text-foreground">Limite disponível</div>
+                        <div className="tabular-nums mt-0.5 text-base font-semibold text-foreground">
                           {formatMoney(card.availableLimitMinor, card.currency)}
                         </div>
                       </div>
@@ -321,7 +320,7 @@ export function CardsPage() {
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <div className="flex justify-between text-[11px] text-white/75">
+                      <div className="flex justify-between text-[11px] text-foreground">
                         <span>Usado: {formatMoney(card.usedLimitMinor, card.currency)}</span>
                         <span>
                           {card.creditLimitMinor > 0n
@@ -330,7 +329,7 @@ export function CardsPage() {
                         </span>
                       </div>
                       {card.spendingLimitMinor && card.spendingLimitMinor > 0n ? (
-                        <div className="pt-1 text-[11px] text-white/80">
+                        <div className="pt-1 text-[11px] text-foreground">
                           {(() => {
                             const spent = Number(card.currentStatement?.chargesMinor ?? 0n);
                             const cap = Number(card.spendingLimitMinor);
@@ -369,7 +368,7 @@ export function CardsPage() {
           </div>
 
           {activeCard ? (
-            <GlassCard large className="space-y-5 lg:col-span-8">
+            <Card className="p-5 sm:p-6 space-y-5 lg:col-span-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-semibold">Faturas · {activeCard.name}</h2>
@@ -379,7 +378,7 @@ export function CardsPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <GlassButton
+                  <Button
                     variant="secondary"
                     onClick={() => {
                       setCardBrand(activeCard.brand);
@@ -397,13 +396,13 @@ export function CardsPage() {
                   >
                     <Settings2 className="h-4 w-4" />
                     {activeCard.creditLimitMinor > 0n ? 'Limites & Fechamento' : 'Definir limite'}
-                  </GlassButton>
+                  </Button>
 
                   {activeStatement &&
                   activeStatement.status !== 'paid' &&
                   activeStatement.remainingDueMinor > 0n ? (
-                    <GlassButton
-                      variant="primary"
+                    <Button
+                      variant="default"
                       onClick={() => {
                         setPayFromAccountId(
                           activeCard.defaultPaymentAccountId ?? paymentAccounts[0]?.id ?? '',
@@ -416,7 +415,7 @@ export function CardsPage() {
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       Pagar fatura ({formatMoney(activeStatement.remainingDueMinor, activeCard.currency)})
-                    </GlassButton>
+                    </Button>
                   ) : null}
                 </div>
               </div>
@@ -433,14 +432,14 @@ export function CardsPage() {
                       className={`shrink-0 cursor-pointer rounded-2xl border px-3.5 py-2 text-left transition ${
                         isCurrentTab
                           ? 'border-[#FF6A1A] bg-[#FF6A1A]/15'
-                          : 'border-white/10 bg-white/[0.04] hover:bg-white/[0.08]'
+                          : 'border-border bg-muted hover:bg-muted'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-white">{st.referenceMonth}</span>
-                        <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
+                        <span className="font-semibold text-foreground">{st.referenceMonth}</span>
+                        <Badge variant={badge.tone}>{badge.label}</Badge>
                       </div>
-                      <div className="tabular-nums mt-1 text-sm font-semibold text-white">
+                      <div className="tabular-nums mt-1 text-sm font-semibold text-foreground">
                         {formatMoney(st.totalDueMinor, activeCard.currency)}
                       </div>
                     </button>
@@ -450,7 +449,7 @@ export function CardsPage() {
 
               {activeStatement ? (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-xs sm:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-3 rounded-2xl border border-border bg-muted p-4 text-xs sm:grid-cols-4">
                     <div>
                       <span className="text-[var(--Upside-text-muted)]">Período</span>
                       <div className="mt-1 font-medium">
@@ -467,7 +466,7 @@ export function CardsPage() {
                     </div>
                     <div>
                       <span className="text-[var(--Upside-text-muted)]">Total da fatura</span>
-                      <div className="tabular-nums mt-1 text-sm font-bold text-white">
+                      <div className="tabular-nums mt-1 text-sm font-bold text-foreground">
                         {formatMoney(activeStatement.totalDueMinor, activeCard.currency)}
                       </div>
                     </div>
@@ -488,14 +487,14 @@ export function CardsPage() {
                             <div className="flex items-center gap-2 font-medium">
                               <span>{tx.description}</span>
                               {tx.status === 'pending' ? (
-                                <StatusPill>Prevista</StatusPill>
+                                <Badge>Prevista</Badge>
                               ) : null}
                             </div>
                             <div className="text-xs text-[var(--Upside-text-muted)]">{tx.date}</div>
                           </div>
                           <div
                             className={`tabular-nums font-semibold ${
-                              tx.kind === 'transfer' ? 'text-[#2BD97C]' : 'text-white'
+                              tx.kind === 'transfer' ? 'text-[var(--status-success)]' : 'text-foreground'
                             }`}
                           >
                             {formatMoney(tx.amountMinor, tx.currency as Currency)}
@@ -506,7 +505,7 @@ export function CardsPage() {
                   )}
                 </div>
               ) : null}
-            </GlassCard>
+            </Card>
           ) : null}
         </div>
         </div>
@@ -514,10 +513,10 @@ export function CardsPage() {
 
       {newCardOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <GlassCard large className="w-full max-w-md bg-[#131317]/95">
+          <Card className="p-5 sm:p-6 w-full max-w-md bg-card">
             <h2 className="text-lg font-semibold">Novo cartão de crédito</h2>
             <form onSubmit={handleCreateCard} className="mt-4 space-y-3.5">
-              <GlassInput
+              <FormInput
                 label="Nome do cartão"
                 placeholder="Ex.: Nubank Ultravioleta"
                 value={cardName}
@@ -530,7 +529,7 @@ export function CardsPage() {
                   <select
                     value={cardBrand}
                     onChange={(e) => setCardBrand(e.target.value as CardBrand)}
-                    className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+                    className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
                   >
                     {Object.entries(BRAND_LABELS).map(([k, lbl]) => (
                       <option key={k} value={k}>
@@ -539,7 +538,7 @@ export function CardsPage() {
                     ))}
                   </select>
                 </label>
-                <GlassInput
+                <FormInput
                   label="Últimos 4 dígitos"
                   placeholder="1234"
                   maxLength={4}
@@ -548,7 +547,7 @@ export function CardsPage() {
                 />
               </div>
               <div className="grid grid-cols-3 gap-3">
-                <GlassInput
+                <FormInput
                   label="Dia fechamento"
                   type="number"
                   min={1}
@@ -557,7 +556,7 @@ export function CardsPage() {
                   onChange={(e) => setClosingDay(e.target.value)}
                   required
                 />
-                <GlassInput
+                <FormInput
                   label="Dia vencimento"
                   type="number"
                   min={1}
@@ -566,7 +565,7 @@ export function CardsPage() {
                   onChange={(e) => setDueDay(e.target.value)}
                   required
                 />
-                <GlassInput
+                <FormInput
                   label="Limite (R$)"
                   value={limitInput}
                   onChange={(e) => setLimitInput(e.target.value)}
@@ -587,24 +586,24 @@ export function CardsPage() {
                 ))}
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <GlassButton type="button" variant="ghost" onClick={() => setNewCardOpen(false)}>
+                <Button type="button" variant="ghost" onClick={() => setNewCardOpen(false)}>
                   Cancelar
-                </GlassButton>
-                <GlassButton type="submit" variant="primary" disabled={createCard.isPending}>
+                </Button>
+                <Button type="submit" variant="default" disabled={createCard.isPending}>
                   Criar cartão
-                </GlassButton>
+                </Button>
               </div>
             </form>
-          </GlassCard>
+          </Card>
         </div>
       ) : null}
 
       {purchaseOpen && activeCard ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <GlassCard large className="w-full max-w-md bg-[#131317]/95">
+          <Card className="p-5 sm:p-6 w-full max-w-md bg-card">
             <h2 className="text-lg font-semibold">Compra no cartão · {activeCard.name}</h2>
             <form onSubmit={handleCreatePurchase} className="mt-4 space-y-3.5">
-              <GlassInput
+              <FormInput
                 label="Descrição"
                 placeholder="Ex.: Notebook, Passagem aérea"
                 value={pDesc}
@@ -612,14 +611,14 @@ export function CardsPage() {
                 required
               />
               <div className="grid grid-cols-3 gap-3">
-                <GlassInput
+                <FormInput
                   label={`Total (${activeCard.currency})`}
                   placeholder="1200,00"
                   value={pAmount}
                   onChange={(e) => setPAmount(e.target.value)}
                   required
                 />
-                <GlassInput
+                <FormInput
                   label="Parcelas"
                   type="number"
                   min={1}
@@ -628,7 +627,7 @@ export function CardsPage() {
                   onChange={(e) => setPInstallments(e.target.value)}
                   required
                 />
-                <GlassInput
+                <FormInput
                   label="1ª data"
                   type="date"
                   value={pDate}
@@ -643,7 +642,7 @@ export function CardsPage() {
                 <select
                   value={pCategoryId}
                   onChange={(e) => setPCategoryId(e.target.value)}
-                  className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+                  className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
                 >
                   <option value="">Automática / Sem categoria</option>
                   {(categoriesQuery.data ?? [])
@@ -656,21 +655,21 @@ export function CardsPage() {
                 </select>
               </label>
               <div className="flex justify-end gap-2 pt-2">
-                <GlassButton type="button" variant="ghost" onClick={() => setPurchaseOpen(false)}>
+                <Button type="button" variant="ghost" onClick={() => setPurchaseOpen(false)}>
                   Cancelar
-                </GlassButton>
-                <GlassButton type="submit" variant="primary" disabled={createInstallment.isPending}>
+                </Button>
+                <Button type="submit" variant="default" disabled={createInstallment.isPending}>
                   Lançar compra
-                </GlassButton>
+                </Button>
               </div>
             </form>
-          </GlassCard>
+          </Card>
         </div>
       ) : null}
 
       {payOpen && activeCard && activeStatement ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <GlassCard large className="w-full max-w-md bg-[#131317]/95">
+          <Card className="p-5 sm:p-6 w-full max-w-md bg-card">
             <h2 className="text-lg font-semibold">
               Pagar fatura {activeStatement.referenceMonth}
             </h2>
@@ -683,7 +682,7 @@ export function CardsPage() {
                 <select
                   value={payFromAccountId}
                   onChange={(e) => setPayFromAccountId(e.target.value)}
-                  className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+                  className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
                   required
                 >
                   {paymentAccounts.map((acc) => (
@@ -693,32 +692,32 @@ export function CardsPage() {
                   ))}
                 </select>
               </label>
-              <GlassInput
+              <FormInput
                 label={`Valor a pagar (${activeCard.currency})`}
                 value={payAmountInput}
                 onChange={(e) => setPayAmountInput(e.target.value)}
                 required
               />
               <div className="flex justify-end gap-2 pt-2">
-                <GlassButton type="button" variant="ghost" onClick={() => setPayOpen(false)}>
+                <Button type="button" variant="ghost" onClick={() => setPayOpen(false)}>
                   Cancelar
-                </GlassButton>
-                <GlassButton type="submit" variant="primary" disabled={payStatement.isPending}>
+                </Button>
+                <Button type="submit" variant="default" disabled={payStatement.isPending}>
                   Confirmar pagamento
-                </GlassButton>
+                </Button>
               </div>
             </form>
-          </GlassCard>
+          </Card>
         </div>
       ) : null}
 
       {configOpen && activeCard ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <GlassCard large className="w-full max-w-md bg-[#131317]/95">
+          <Card className="p-5 sm:p-6 w-full max-w-md bg-card">
             <h2 className="text-lg font-semibold">Configurar · {activeCard.name}</h2>
             <form onSubmit={handleSaveConfig} className="mt-4 space-y-3.5">
               <div className="grid grid-cols-3 gap-3">
-                <GlassInput
+                <FormInput
                   label="Fechamento"
                   type="number"
                   min={1}
@@ -727,7 +726,7 @@ export function CardsPage() {
                   onChange={(e) => setClosingDay(e.target.value)}
                   required
                 />
-                <GlassInput
+                <FormInput
                   label="Vencimento"
                   type="number"
                   min={1}
@@ -736,29 +735,29 @@ export function CardsPage() {
                   onChange={(e) => setDueDay(e.target.value)}
                   required
                 />
-                <GlassInput
+                <FormInput
                   label="Limite total"
                   value={limitInput}
                   onChange={(e) => setLimitInput(e.target.value)}
                   required
                 />
               </div>
-              <GlassInput
+              <FormInput
                 label="Limite de gasto mensal (opcional · teto pessoal)"
                 placeholder="Ex: 1500"
                 value={spendingLimitInput}
                 onChange={(e) => setSpendingLimitInput(e.target.value)}
               />
               <div className="flex justify-end gap-2">
-                <GlassButton type="button" variant="ghost" onClick={() => setConfigOpen(false)}>
+                <Button type="button" variant="ghost" onClick={() => setConfigOpen(false)}>
                   Cancelar
-                </GlassButton>
-                <GlassButton type="submit" variant="primary">
+                </Button>
+                <Button type="submit" variant="default">
                   Salvar
-                </GlassButton>
+                </Button>
               </div>
             </form>
-          </GlassCard>
+          </Card>
         </div>
       ) : null}
     </div>

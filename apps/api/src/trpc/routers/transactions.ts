@@ -67,6 +67,8 @@ export const transactionsRouter = createTRPCRouter({
         inArray(transaction.accountId, activeAccountIds),
       ];
 
+      if (filters.origin) conditions.push(eq(transaction.origin, filters.origin));
+      if (filters.reviewStatus) conditions.push(eq(transaction.reviewStatus, filters.reviewStatus));
       if (filters.accountId) conditions.push(eq(transaction.accountId, filters.accountId));
       if (filters.categoryId) conditions.push(eq(transaction.categoryId, filters.categoryId));
       if (filters.kind) conditions.push(eq(transaction.kind, filters.kind));
@@ -91,13 +93,18 @@ export const transactionsRouter = createTRPCRouter({
         conditions.push(inArray(transaction.id, taggedIds));
       }
 
-      const rows = await ctx.db
-        .select()
-        .from(transaction)
-        .where(and(...conditions))
-        .orderBy(desc(transaction.date), desc(transaction.createdAt))
-        .limit(filters.limit)
-        .offset(filters.offset);
+      // Compare the original timestamp in PostgreSQL to retain sub-millisecond precision.
+      const cursor = filters.afterId ? sql`
+        (${transaction.date}, ${transaction.createdAt}, ${transaction.id}) <
+        (select c.date, c.created_at, c.id from "transaction" c
+          where c.id = ${filters.afterId} and c.space_id = ${ctx.spaceId})` : undefined;
+      const rows = await ctx.db.select().from(transaction)
+        .where(and(...conditions, cursor))
+        .orderBy(desc(transaction.date), desc(transaction.createdAt), desc(transaction.id))
+        .limit(filters.limit + 1)
+        .offset(cursor ? 0 : filters.offset);
+      const more = rows.length > filters.limit;
+      if (more) rows.pop();
 
       const [countRow] = await ctx.db
         .select({ count: sql<number>`count(*)::int` })
@@ -146,6 +153,7 @@ export const transactionsRouter = createTRPCRouter({
       }
 
       return {
+        nextCursor: more ? rows.at(-1)?.id : undefined,
         totalCount: countRow?.count ?? rows.length,
         items: rows.map((row) => {
           const acc = accountMap.get(row.accountId);
@@ -739,7 +747,9 @@ export const transactionsRouter = createTRPCRouter({
       parsedRows = parseOfxTransactions(input.content, currency);
     }
 
-    const extIds = parsedRows.map((r) => r.externalId);
+    // CSV hashes and OFX FITIDs are account-specific. Recognize legacy unprefixed IDs too.
+    const importId = (id: string) => `file:${acc.id}:${id}`;
+    const extIds = parsedRows.flatMap(r => [r.externalId, importId(r.externalId)]);
     const existingExternal =
       extIds.length > 0
         ? await ctx.db
@@ -776,7 +786,7 @@ export const transactionsRouter = createTRPCRouter({
       );
       return {
         ...row,
-        isDuplicate: existingSet.has(row.externalId),
+        isDuplicate: existingSet.has(row.externalId) || existingSet.has(importId(row.externalId)),
         suggestedCategoryId: match.categoryId ?? null,
       };
     });
@@ -816,7 +826,9 @@ export const transactionsRouter = createTRPCRouter({
         ? normalizeCsvTransactions(input.content, currency, input.mapping).rows
         : parseOfxTransactions(input.content, currency);
 
-    const extIds = parsedRows.map((r) => r.externalId);
+    // CSV hashes and OFX FITIDs are account-specific. Recognize legacy unprefixed IDs too.
+    const importId = (id: string) => `file:${acc.id}:${id}`;
+    const extIds = parsedRows.flatMap(r => [r.externalId, importId(r.externalId)]);
     const existingExternal =
       extIds.length > 0
         ? await ctx.db
@@ -836,7 +848,7 @@ export const transactionsRouter = createTRPCRouter({
     );
 
     const toInsert = input.skipDuplicates
-      ? parsedRows.filter((r) => !existingSet.has(r.externalId))
+      ? parsedRows.filter((r) => !existingSet.has(r.externalId) && !existingSet.has(importId(r.externalId)))
       : parsedRows;
     const skippedDuplicates = parsedRows.length - toInsert.length;
 
@@ -850,7 +862,11 @@ export const transactionsRouter = createTRPCRouter({
       .where(and(eq(rule.spaceId, ctx.spaceId), eq(rule.enabled, true)))
       .orderBy(asc(rule.priority));
 
+    let insertedCount = 0;
     await ctx.db.transaction(async (tx) => {
+      const [locked] = await tx.select().from(account).where(and(eq(account.id, acc.id),
+        eq(account.spaceId, ctx.spaceId), isNull(account.deletedAt))).for('update');
+      if (!locked) throw new TRPCError({ code: 'NOT_FOUND' });
       let totalDelta = 0n;
       const ruleHits = new Map<string, number>();
 
@@ -866,7 +882,7 @@ export const transactionsRouter = createTRPCRouter({
         );
 
         const txId = randomUUID();
-        await tx.insert(transaction).values({
+        const [saved] = await tx.insert(transaction).values({
           id: txId,
           spaceId: ctx.spaceId,
           accountId: acc.id,
@@ -878,8 +894,11 @@ export const transactionsRouter = createTRPCRouter({
           currency: acc.currency,
           kind: row.kind,
           status: 'posted',
-          externalId: row.externalId,
-        });
+          origin: 'import',
+          externalId: importId(row.externalId),
+        }).onConflictDoNothing().returning({id:transaction.id});
+        if (!saved) continue;
+        insertedCount++;
 
         if (match.tagIds.length > 0) {
           await tx
@@ -895,7 +914,8 @@ export const transactionsRouter = createTRPCRouter({
         totalDelta += row.amountMinor;
       }
 
-      const nextBalance = acc.balanceMinor + totalDelta;
+      if (!insertedCount) return;
+      const nextBalance = locked.balanceMinor + totalDelta;
       await tx
         .update(account)
         .set({ balanceMinor: nextBalance, updatedAt: new Date() })
@@ -917,58 +937,9 @@ export const transactionsRouter = createTRPCRouter({
     });
 
     return {
-      importedCount: toInsert.length,
-      skippedDuplicates,
+      importedCount: insertedCount,
+      skippedDuplicates: parsedRows.length - insertedCount,
     };
   }),
 
-  removeDuplicates: spaceProcedure.mutation(async ({ ctx }) => {
-    const rows = await ctx.db
-      .select({
-        id: transaction.id,
-        accountId: transaction.accountId,
-        date: transaction.date,
-        description: transaction.description,
-        amountMinor: transaction.amountMinor,
-        externalId: transaction.externalId,
-      })
-      .from(transaction)
-      .where(and(eq(transaction.spaceId, ctx.spaceId), isNull(transaction.deletedAt)))
-      .orderBy(asc(transaction.createdAt), asc(transaction.id));
-
-    const seenExternalIds = new Set<string>();
-    const seenImportedKeys = new Set<string>();
-    const duplicateIds: string[] = [];
-
-    for (const row of rows) {
-      if (row.externalId) {
-        if (seenExternalIds.has(row.externalId)) {
-          duplicateIds.push(row.id);
-          continue;
-        }
-        seenExternalIds.add(row.externalId);
-
-        const normDesc = row.description.trim().toLowerCase().replace(/\s+/g, ' ');
-        const importedKey = `${row.accountId}|${row.date}|${row.amountMinor.toString()}|${normDesc}`;
-        if (seenImportedKeys.has(importedKey)) {
-          duplicateIds.push(row.id);
-          continue;
-        }
-        seenImportedKeys.add(importedKey);
-      }
-    }
-
-    if (duplicateIds.length > 0) {
-      const now = new Date();
-      for (let i = 0; i < duplicateIds.length; i += 500) {
-        const chunk = duplicateIds.slice(i, i + 500);
-        await ctx.db
-          .update(transaction)
-          .set({ deletedAt: now, updatedAt: now })
-          .where(and(eq(transaction.spaceId, ctx.spaceId), inArray(transaction.id, chunk)));
-      }
-    }
-
-    return { removedCount: duplicateIds.length };
-  }),
 });

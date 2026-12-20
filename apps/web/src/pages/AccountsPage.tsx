@@ -1,3 +1,7 @@
+import { Badge } from '@/components/ui/badge';
+import { FormInput } from '@/components/ui/form-input';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useTRPC } from '@upside/api-client';
 import { toMinorUnits } from '@upside/core';
 import { useFormatMoney, useSpaces } from '@upside/shared-hooks';
@@ -18,7 +22,7 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { PluggyConnectButton } from '../components/pluggy/PluggyConnectButton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
-import { GlassButton, GlassCard, GlassInput, StatusPill } from '../components/ui/Glass';
+
 import { InstitutionLogo } from '../components/ui/InstitutionLogo';
 import { fileToDataUrl } from '../lib/utils';
 
@@ -290,7 +294,7 @@ export function AccountsPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-3xl font-semibold tracking-tight">Contas & Câmbio</h1>
-            {activeSpace ? <StatusPill tone="accent">{activeSpace.name}</StatusPill> : null}
+            {activeSpace ? <Badge variant="accent">{activeSpace.name}</Badge> : null}
           </div>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
             Bancos, cartões, corretoras (BTG, C6, Avenue), contas no exterior (Wise via Pluggy) e câmbio
@@ -298,31 +302,31 @@ export function AccountsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {pluggyConfigQuery.data?.configured ? (
+          {pluggyConfigQuery.data?.configured && pluggyConfigQuery.data.canManage ? (
             <PluggyConnectButton label="Conectar banco" variant="secondary" />
           ) : (
             <Link to="/settings">
-              <GlassButton variant="secondary">Open Finance</GlassButton>
+              <Button variant="secondary">Open Finance</Button>
             </Link>
           )}
-          <GlassButton variant="primary" onClick={() => setNewOpen(true)}>
+          <Button variant="default" onClick={() => setNewOpen(true)}>
             <IconPlus size={16} />
             Nova conta
-          </GlassButton>
+          </Button>
         </div>
       </header>
 
-      <GlassCard className="flex flex-wrap items-center justify-between gap-4">
+      <Card className="p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2.5 text-xs">
           <span className="font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
             Câmbio base BRL
           </span>
           {rates ? (
             <>
-              <StatusPill>1 USD = R$ {rates.USD.toFixed(2)}</StatusPill>
-              <StatusPill>1 EUR = R$ {rates.EUR.toFixed(2)}</StatusPill>
-              <StatusPill>1 GBP = R$ {rates.GBP.toFixed(2)}</StatusPill>
-              <StatusPill>1 BTC = R$ {rates.BTC.toLocaleString('pt-BR')}</StatusPill>
+              <Badge>1 USD = R$ {rates.USD.toFixed(2)}</Badge>
+              <Badge>1 EUR = R$ {rates.EUR.toFixed(2)}</Badge>
+              <Badge>1 GBP = R$ {rates.GBP.toFixed(2)}</Badge>
+              <Badge>1 BTC = R$ {rates.BTC.toLocaleString('pt-BR')}</Badge>
             </>
           ) : null}
           {fxQuery.data?.lastUpdated ? (
@@ -332,21 +336,21 @@ export function AccountsPage() {
           ) : null}
         </div>
         <div className="flex items-center gap-2">
-          <GlassButton type="button" onClick={() => setFxEditOpen(true)}>
+          <Button variant="secondary" type="button" onClick={() => setFxEditOpen(true)}>
             Ajustar manual
-          </GlassButton>
-          <GlassButton type="button" onClick={() => syncFx.mutate()} disabled={syncFx.isPending}>
+          </Button>
+          <Button variant="secondary" type="button" onClick={() => syncFx.mutate()} disabled={syncFx.isPending}>
             <IconRefresh size={15} className={syncFx.isPending ? 'animate-spin' : ''} />
             Atualizar cotações
-          </GlassButton>
+          </Button>
         </div>
-      </GlassCard>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <GlassCard large className="space-y-4">
+        <Card className="p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold">Contas Bancárias ({bankingAssets.length})</h2>
-            <StatusPill tone="success">Conta corrente & caixa</StatusPill>
+            <Badge variant="success">Conta corrente & caixa</Badge>
           </div>
           {bankingAssets.length === 0 ? (
             <p className="text-xs text-[var(--text-muted)]">
@@ -355,12 +359,12 @@ export function AccountsPage() {
           ) : (
             <div className="space-y-2.5">{bankingAssets.map((acc) => renderAccountRow(acc))}</div>
           )}
-        </GlassCard>
+        </Card>
 
-        <GlassCard large className="space-y-4">
+        <Card className="p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold">Cartões & Passivos ({liabilities.length})</h2>
-            <StatusPill tone="warning">Cartões e dívidas</StatusPill>
+            <Badge variant="warning">Cartões e dívidas</Badge>
           </div>
           {liabilities.length === 0 ? (
             <p className="text-xs text-[var(--text-muted)]">
@@ -371,11 +375,11 @@ export function AccountsPage() {
               {liabilities.map((acc) => renderAccountRow(acc, true))}
             </div>
           )}
-        </GlassCard>
+        </Card>
       </div>
 
       {/* Dedicated Brokerage / Investment Accounts Section */}
-      <GlassCard large className="space-y-4">
+      <Card className="p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <IconTrendingUp size={18} className="text-[var(--text-accent)]" />
@@ -400,7 +404,7 @@ export function AccountsPage() {
             {investmentAccounts.map((acc) => renderAccountRow(acc))}
           </div>
         )}
-      </GlassCard>
+      </Card>
 
       <Dialog open={newOpen} onOpenChange={setNewOpen}>
         <DialogContent>
@@ -408,7 +412,7 @@ export function AccountsPage() {
             <DialogTitle>Nova conta</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleCreate} className="mt-4 space-y-3.5">
-            <GlassInput
+            <FormInput
               label="Nome da conta"
               placeholder="Ex.: Nubank, BTG Investimentos, Avenue USD"
               value={name}
@@ -445,12 +449,12 @@ export function AccountsPage() {
                 </select>
               </label>
             </div>
-            <GlassInput
+            <FormInput
               label="Saldo inicial (negativo para fatura/dívida)"
               value={initialAmount}
               onChange={(e) => setInitialAmount(e.target.value)}
             />
-            <GlassInput
+            <FormInput
               label="Instituição (opcional — detecta logo automaticamente)"
               placeholder="Ex.: Itaú, BTG Pactual, C6 Bank, Avenue, Wise"
               value={institution}
@@ -502,12 +506,12 @@ export function AccountsPage() {
               ))}
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <GlassButton type="button" variant="ghost" onClick={() => setNewOpen(false)}>
+              <Button type="button" variant="ghost" onClick={() => setNewOpen(false)}>
                 Cancelar
-              </GlassButton>
-              <GlassButton type="submit" variant="primary" disabled={createAccount.isPending}>
+              </Button>
+              <Button type="submit" variant="default" disabled={createAccount.isPending}>
                 {createAccount.isPending ? 'Salvando...' : 'Criar conta'}
-              </GlassButton>
+              </Button>
             </div>
           </form>
         </DialogContent>
@@ -541,27 +545,27 @@ export function AccountsPage() {
                 />
               </label>
             </div>
-            <GlassInput
+            <FormInput
               label="Ou cole uma URL da imagem (vazio usa o logo automático do banco)"
               placeholder="https://..."
               value={logoEditInput.startsWith('data:') ? '' : logoEditInput}
               onChange={(e) => setLogoEditInput(e.target.value)}
             />
             <div className="flex justify-between gap-2">
-              <GlassButton
+              <Button
                 type="button"
                 variant="ghost"
                 onClick={() => setLogoEditInput('')}
               >
                 Usar logo automático
-              </GlassButton>
+              </Button>
               <div className="flex gap-2">
-                <GlassButton type="button" variant="ghost" onClick={() => setLogoTarget(null)}>
+                <Button type="button" variant="ghost" onClick={() => setLogoTarget(null)}>
                   Cancelar
-                </GlassButton>
-                <GlassButton type="submit" variant="primary" disabled={updateAccount.isPending}>
+                </Button>
+                <Button type="submit" variant="default" disabled={updateAccount.isPending}>
                   Salvar
-                </GlassButton>
+                </Button>
               </div>
             </div>
           </form>
@@ -574,7 +578,7 @@ export function AccountsPage() {
             <DialogTitle>Ajustar saldo · {adjustTarget?.name}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleAdjustSubmit} className="mt-4 space-y-3.5">
-            <GlassInput
+            <FormInput
               label={`Novo saldo (${adjustTarget?.currency ?? 'BRL'})`}
               value={adjustValue}
               onChange={(e) => setAdjustValue(e.target.value)}
@@ -589,12 +593,12 @@ export function AccountsPage() {
               Registrar transação automática de ajuste
             </label>
             <div className="flex justify-end gap-2">
-              <GlassButton type="button" variant="ghost" onClick={() => setAdjustTarget(null)}>
+              <Button type="button" variant="ghost" onClick={() => setAdjustTarget(null)}>
                 Cancelar
-              </GlassButton>
-              <GlassButton type="submit" variant="primary">
+              </Button>
+              <Button type="submit" variant="default">
                 Salvar saldo
-              </GlassButton>
+              </Button>
             </div>
           </form>
         </DialogContent>
@@ -616,19 +620,19 @@ export function AccountsPage() {
               <option value="GBP">GBP</option>
               <option value="BTC">BTC</option>
             </select>
-            <GlassInput
+            <FormInput
               label="Valor de 1 unidade em BRL"
               value={fxRateInput}
               onChange={(e) => setFxRateInput(e.target.value)}
               required
             />
             <div className="flex justify-end gap-2">
-              <GlassButton type="button" variant="ghost" onClick={() => setFxEditOpen(false)}>
+              <Button type="button" variant="ghost" onClick={() => setFxEditOpen(false)}>
                 Cancelar
-              </GlassButton>
-              <GlassButton type="submit" variant="primary">
+              </Button>
+              <Button type="submit" variant="default">
                 Salvar cotação
-              </GlassButton>
+              </Button>
             </div>
           </form>
         </DialogContent>
@@ -652,12 +656,12 @@ export function AccountsPage() {
             Apagar também todas as transações desta conta
           </label>
           <div className="mt-4 flex justify-end gap-2">
-            <GlassButton type="button" variant="ghost" onClick={() => setDeleteTarget(null)}>
+            <Button type="button" variant="ghost" onClick={() => setDeleteTarget(null)}>
               Cancelar
-            </GlassButton>
-            <GlassButton
+            </Button>
+            <Button
               type="button"
-              variant="danger"
+              variant="destructive"
               disabled={deleteAccount.isPending}
               onClick={async () => {
                 if (!deleteTarget) return;
@@ -669,7 +673,7 @@ export function AccountsPage() {
               }}
             >
               Confirmar exclusão
-            </GlassButton>
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

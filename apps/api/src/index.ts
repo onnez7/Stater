@@ -1,5 +1,6 @@
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
+  user as userTable,
   bankConnection,
   member,
   pluggyCredential,
@@ -9,10 +10,11 @@ import { verifyPluggyWebhookSignature } from '@upside/integrations';
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch';
 import { and, asc, eq } from 'drizzle-orm';
 import { Hono, type Context } from 'hono';
+import { secureHeaders } from 'hono/secure-headers';
 import { cors } from 'hono/cors';
 import { auth } from './auth';
 import { getDb } from './db';
-import { isOriginAllowed, trustedOriginsList } from './env';
+import { isOriginAllowed } from './env';
 import { resolvePluggyCredentials } from './lib/pluggy-credentials';
 import { syncPluggyConnection } from './lib/pluggy-sync';
 import { syncBus } from './lib/sync-bus';
@@ -24,12 +26,13 @@ import { appRouter } from './trpc/routers/_app';
 import { registerMcpRoutes } from './lib/mcp-server';
 
 export const app = new Hono();
+app.use('*', secureHeaders({ xFrameOptions: 'DENY', crossOriginResourcePolicy: false }));
 
 app.use(
   '*',
   cors({
     origin: (origin) => {
-      if (!origin) return trustedOriginsList[0] ?? '*';
+      if (!origin) return '';
       if (isOriginAllowed(origin)) return origin;
       return '';
     },
@@ -77,13 +80,6 @@ app.get('/health', (c) =>
   }),
 );
 
-function safeTokenEqual(a: string, b: string): boolean {
-  const bufA = Buffer.from(a, 'utf8');
-  const bufB = Buffer.from(b, 'utf8');
-  if (bufA.length !== bufB.length) return false;
-  return timingSafeEqual(bufA, bufB);
-}
-
 const SYNC_WEBHOOK_EVENTS = new Set([
   'item/created',
   'item/updated',
@@ -126,6 +122,7 @@ async function handlePluggyWebhook(c: Context, webhookKeyParam?: string) {
       .from(pluggyCredential)
       .where(eq(pluggyCredential.webhookKey, webhookKeyParam))
       .limit(1);
+    if (!cred) return c.json({ ok: false, error: 'Unknown webhook space' }, 401);
     if (cred) {
       targetSpaceId = cred.spaceId;
       targetUserId = cred.updatedByUserId;
@@ -165,33 +162,110 @@ async function handlePluggyWebhook(c: Context, webhookKeyParam?: string) {
     return c.json({ ok: false, error: 'Invalid X-Pluggy-Signature' }, 401);
   }
 
-  // 3. Deduplicar por eventId
-  if (payload.eventId) {
-    const [seenEvent] = await db
-      .select({ id: pluggyWebhookEvent.id })
-      .from(pluggyWebhookEvent)
-      .where(eq(pluggyWebhookEvent.eventId, payload.eventId))
+  if (payload.clientUserId?.includes(':') && payload.clientUserId.split(':')[1] !== targetSpaceId) {
+    return c.json({ ok: false, error: 'Webhook space mismatch' }, 403);
+  }
+  if (targetUserId) {
+    const [eligible] = await db
+      .select({ id: userTable.id })
+      .from(userTable)
+      .innerJoin(member, eq(member.userId, userTable.id))
+      .where(
+        and(
+          eq(userTable.id, targetUserId),
+          eq(member.organizationId, targetSpaceId),
+          eq(userTable.role, 'user'),
+          eq(userTable.suspended, false),
+        ),
+      )
       .limit(1);
-    if (seenEvent) {
-      return c.json({ ok: true, duplicate: true });
-    }
+    if (!eligible) return c.json({ ok: false, error: 'Inactive membership' }, 403);
   }
 
   if (!targetUserId) {
     const [firstSpaceMember] = await db
       .select({ userId: member.userId })
       .from(member)
-      .where(eq(member.organizationId, targetSpaceId))
+      .innerJoin(userTable, eq(userTable.id, member.userId))
+      .where(
+        and(
+          eq(member.organizationId, targetSpaceId),
+          eq(userTable.role, 'user'),
+          eq(userTable.suspended, false),
+        ),
+      )
       .orderBy(asc(member.createdAt))
       .limit(1);
     targetUserId = firstSpaceMember?.userId ?? null;
   }
 
   const eventName = payload.event ?? 'unknown';
-  let errorMsg: string | null = payload.error?.message ?? null;
+  if (!targetUserId) return c.json({ ok: false, error: 'Inactive membership' }, 403);
+  const eventKey = payload.eventId
+    ? createHash('sha256')
+        .update(JSON.stringify([targetSpaceId, payload.eventId]))
+        .digest('hex')
+    : randomUUID();
+  const [claim] = await db
+    .insert(pluggyWebhookEvent)
+    .values({
+      id: eventKey,
+      userId: targetUserId,
+      event: eventName,
+      itemId: itemId || null,
+      eventId: payload.eventId ?? null,
+      verified: true,
+      error: 'processing',
+    })
+    .onConflictDoNothing()
+    .returning({ id: pluggyWebhookEvent.id });
+  if (!claim) return c.json({ ok: true, duplicate: true });
+  const errorMsg: string | null = payload.error ? 'Erro informado pela integração.' : null;
+  try {
+    let connections = itemId
+      ? await db
+          .select()
+          .from(bankConnection)
+          .where(
+            and(
+              eq(bankConnection.spaceId, targetSpaceId),
+              eq(bankConnection.provider, 'pluggy'),
+              eq(bankConnection.externalItemId, itemId),
+            ),
+          )
+      : [];
 
-  let connections = itemId
-    ? await db
+    if (itemId && eventName === 'item/deleted') {
+      await db
+        .update(bankConnection)
+        .set({ status: 'disconnected', updatedAt: new Date() })
+        .where(
+          and(
+            eq(bankConnection.spaceId, targetSpaceId),
+            eq(bankConnection.provider, 'pluggy'),
+            eq(bankConnection.externalItemId, itemId),
+          ),
+        );
+    } else if (
+      itemId &&
+      connections.length === 0 &&
+      SYNC_WEBHOOK_EVENTS.has(eventName) &&
+      targetUserId
+    ) {
+      await db
+        .insert(bankConnection)
+        .values({
+          id: randomUUID(),
+          spaceId: targetSpaceId,
+          userId: targetUserId,
+          provider: 'pluggy',
+          externalItemId: itemId,
+          institutionName: 'Instituição Pluggy',
+          status: 'connected',
+        })
+        .onConflictDoNothing();
+
+      connections = await db
         .select()
         .from(bankConnection)
         .where(
@@ -200,86 +274,42 @@ async function handlePluggyWebhook(c: Context, webhookKeyParam?: string) {
             eq(bankConnection.provider, 'pluggy'),
             eq(bankConnection.externalItemId, itemId),
           ),
-        )
-    : [];
-
-  if (itemId && eventName === 'item/deleted') {
-    await db
-      .update(bankConnection)
-      .set({ status: 'disconnected', updatedAt: new Date() })
-      .where(
-        and(
-          eq(bankConnection.spaceId, targetSpaceId),
-          eq(bankConnection.provider, 'pluggy'),
-          eq(bankConnection.externalItemId, itemId),
-        ),
-      );
-  } else if (itemId && connections.length === 0 && SYNC_WEBHOOK_EVENTS.has(eventName) && targetUserId) {
-    await db
-      .insert(bankConnection)
-      .values({
-        id: randomUUID(),
-        spaceId: targetSpaceId,
-        userId: targetUserId,
-        provider: 'pluggy',
-        externalItemId: itemId,
-        institutionName: 'Instituição Pluggy',
-        status: 'connected',
-      })
-      .onConflictDoNothing();
-
-    connections = await db
-      .select()
-      .from(bankConnection)
-      .where(
-        and(
-          eq(bankConnection.spaceId, targetSpaceId),
-          eq(bankConnection.provider, 'pluggy'),
-          eq(bankConnection.externalItemId, itemId),
-        ),
-      );
-  }
-
-  if (eventName === 'item/error' || eventName === 'item/login_error') {
-    for (const conn of connections) {
-      await db
-        .update(bankConnection)
-        .set({
-          status: 'login_error',
-          lastError: `Evento Pluggy: ${eventName}`,
-          updatedAt: new Date(),
-        })
-        .where(eq(bankConnection.id, conn.id));
+        );
     }
-  } else if (SYNC_WEBHOOK_EVENTS.has(eventName)) {
-    for (const conn of connections) {
-      try {
+
+    if (eventName === 'item/error' || eventName === 'item/login_error') {
+      for (const conn of connections) {
+        if (conn.status === 'disconnected') continue;
+        await db
+          .update(bankConnection)
+          .set({
+            status: 'login_error',
+            lastError: `Evento Pluggy: ${eventName}`,
+            updatedAt: new Date(),
+          })
+          .where(eq(bankConnection.id, conn.id));
+      }
+    } else if (SYNC_WEBHOOK_EVENTS.has(eventName)) {
+      for (const conn of connections) {
+        if (conn.status === 'disconnected') continue;
         await syncPluggyConnection(db, { connectionId: conn.id, force: true });
         syncBus.publish({
           userId: conn.userId,
           spaceId: conn.spaceId,
           source: `pluggy.webhook:${eventName}`,
         });
-      } catch (err) {
-        errorMsg = err instanceof Error ? err.message : 'Sync failed';
-        console.error(`[pluggy-webhook] failed syncing ${conn.id}:`, err);
       }
     }
-  }
 
-  if (targetUserId) {
-    await db.insert(pluggyWebhookEvent).values({
-      id: randomUUID(),
-      userId: targetUserId,
-      event: eventName,
-      itemId: itemId || null,
-      eventId: payload.eventId ?? null,
-      verified: true,
-      error: errorMsg,
-    });
+    await db
+      .update(pluggyWebhookEvent)
+      .set({ error: errorMsg })
+      .where(eq(pluggyWebhookEvent.id, eventKey));
+    return c.json({ ok: true, event: eventName, connections: connections.length });
+  } catch {
+    await db.delete(pluggyWebhookEvent).where(eq(pluggyWebhookEvent.id, eventKey));
+    return c.json({ ok: false, error: 'Synchronization failed' }, 503);
   }
-
-  return c.json({ ok: true, event: eventName, connections: connections.length });
 }
 
 app.post('/api/webhooks/pluggy', (c) => handlePluggyWebhook(c));
@@ -332,6 +362,8 @@ async function resolveSyncIdentity(req: Request) {
   if (!user) return null;
 
   const db = getDb();
+  const [account] = await db.select().from(userTable).where(eq(userTable.id, user.id));
+  if (!account || account.suspended || account.role === 'admin') return null;
   const memberships = await db
     .select({ organizationId: member.organizationId })
     .from(member)

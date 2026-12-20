@@ -1,8 +1,10 @@
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 import { useTRPC } from '@upside/api-client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link2, Loader2 } from 'lucide-react';
 import { useState } from 'react';
-import { GlassButton } from '../ui/Glass';
+
 
 const PLUGGY_SDK_URL = 'https://cdn.pluggy.ai/pluggy-connect/v2.8.2/pluggy-connect.js';
 
@@ -76,14 +78,14 @@ function loadPluggyConnectSdk(): Promise<void> {
 export function PluggyConnectButton({
   itemId,
   label = 'Conectar banco',
-  variant = 'primary',
+  variant = 'default',
   className = '',
   onConnected,
   onError,
 }: {
   itemId?: string;
   label?: string;
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  variant?: 'default' | 'secondary' | 'destructive' | 'ghost';
   className?: string;
   onConnected?: (info: { accountsSynced: number; transactionsImported: number }) => void;
   onError?: (msg: string) => void;
@@ -135,6 +137,10 @@ export function PluggyConnectButton({
               itemId: newId,
               institutionName: itemData.item?.connector?.name,
             });
+            if (res.reviewRequired) {
+              toast.warning('Importação pausada. Confira a conexão em Configurações → Open Finance.');
+              return;
+            }
             onConnected?.({
               accountsSynced: res.accountsSynced,
               transactionsImported: res.transactionsImported,
@@ -164,7 +170,7 @@ export function PluggyConnectButton({
   }
 
   return (
-    <GlassButton
+    <Button
       type="button"
       variant={variant}
       className={className}
@@ -181,6 +187,6 @@ export function PluggyConnectButton({
         : busy || createConnectToken.isPending
           ? 'Abrindo...'
           : label}
-    </GlassButton>
+    </Button>
   );
 }

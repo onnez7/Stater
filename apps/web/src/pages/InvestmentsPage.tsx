@@ -1,3 +1,7 @@
+import { Badge } from '@/components/ui/badge';
+import { FormInput } from '@/components/ui/form-input';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useTRPC } from '@upside/api-client';
 import { toMinorUnits } from '@upside/core';
 import { useFormatMoney } from '@upside/shared-hooks';
@@ -24,12 +28,7 @@ import {
 } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import {
-  GlassButton,
-  GlassCard,
-  GlassInput,
-  StatusPill,
-} from '../components/ui/Glass';
+
 import { InstitutionLogo } from '../components/ui/InstitutionLogo';
 
 const ASSET_CLASS_LABELS: Record<AssetClass, string> = {
@@ -228,7 +227,7 @@ export function InvestmentsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <GlassButton
+          <Button variant="secondary"
             onClick={async () => {
               const res = await refreshQuotes.mutateAsync();
               setBanner(`${res.updatedCount} cotação(ões) atualizada(s).`);
@@ -237,9 +236,9 @@ export function InvestmentsPage() {
           >
             <IconRefresh size={16} />
             {refreshQuotes.isPending ? 'Atualizando...' : 'Atualizar cotações'}
-          </GlassButton>
+          </Button>
           {positions.length > 0 ? (
-            <GlassButton
+            <Button variant="secondary"
               onClick={() => {
                 setTradePosId(positions[0]!.id);
                 setTradeOpen(true);
@@ -247,12 +246,12 @@ export function InvestmentsPage() {
             >
               <IconArrowUpRight size={16} />
               Lançar operação
-            </GlassButton>
+            </Button>
           ) : null}
-          <GlassButton variant="primary" onClick={() => setNewPosOpen(true)}>
+          <Button variant="default" onClick={() => setNewPosOpen(true)}>
             <IconPlus size={16} />
             Novo ativo
-          </GlassButton>
+          </Button>
         </div>
       </div>
 
@@ -272,7 +271,7 @@ export function InvestmentsPage() {
 
       {/* Bento Summary */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <GlassCard>
+        <Card className="p-5">
           <div className="text-xs text-[var(--text-muted)]">Patrimônio investido</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums">
             {formatMoney(
@@ -284,9 +283,9 @@ export function InvestmentsPage() {
             Posições: {formatMoney(portfolio?.totalValueMinor ?? 0n, baseCurr)} · Custo:{' '}
             {formatMoney(portfolio?.totalCostMinor ?? 0n, baseCurr)}
           </div>
-        </GlassCard>
+        </Card>
 
-        <GlassCard>
+        <Card className="p-5">
           <div className="text-xs text-[var(--text-muted)]">Resultado não realizado</div>
           <div
             className={`mt-1 text-2xl font-semibold tabular-nums ${
@@ -301,9 +300,9 @@ export function InvestmentsPage() {
             {(portfolio?.unrealizedGainPct ?? 0) >= 0 ? '+' : ''}
             {portfolio?.unrealizedGainPct ?? 0}% sobre o custo
           </div>
-        </GlassCard>
+        </Card>
 
-        <GlassCard>
+        <Card className="p-5">
           <div className="text-xs text-[var(--text-muted)]">Cripto & Exterior</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums text-[var(--status-warning)]">
             {formatMoney(portfolio?.cryptoTotalMinor ?? 0n, baseCurr)}
@@ -311,9 +310,9 @@ export function InvestmentsPage() {
           <div className="mt-1 text-xs text-[var(--text-secondary)]">
             {investmentAccounts.length} conta(s) · {connections.length} exchange(s)
           </div>
-        </GlassCard>
+        </Card>
 
-        <GlassCard>
+        <Card className="p-5">
           <div className="text-xs text-[var(--text-muted)]">Proventos & Earn (12m)</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums text-[var(--status-success)]">
             {formatMoney(portfolio?.dividends12mMinor ?? 0n, baseCurr)}
@@ -321,7 +320,7 @@ export function InvestmentsPage() {
           <div className="mt-1 text-xs text-[var(--text-secondary)]">
             Dividendos, JCP e Staking
           </div>
-        </GlassCard>
+        </Card>
       </div>
 
       {/* Tabs */}
@@ -352,7 +351,7 @@ export function InvestmentsPage() {
       {tab === 'portfolio' ? (
         <div className="space-y-4">
           {investmentAccounts.length > 0 ? (
-            <GlassCard className="space-y-3">
+            <Card className="p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold">
                   Contas & Corretoras Conectadas ({investmentAccounts.length})
@@ -397,12 +396,12 @@ export function InvestmentsPage() {
                   </div>
                 ))}
               </div>
-            </GlassCard>
+            </Card>
           ) : null}
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             {/* Allocation */}
-            <GlassCard className="lg:col-span-6 space-y-3">
+            <Card className="p-5 lg:col-span-6 space-y-3">
               <h2 className="text-sm font-semibold">Alocação por classe</h2>
               {(portfolio?.byClass.length ?? 0) === 0 ? (
                 <p className="text-xs text-[var(--Upside-text-muted)]">
@@ -418,7 +417,7 @@ export function InvestmentsPage() {
                           {formatMoney(c.valueMinor, baseCurr)} ({c.pct}%)
                         </span>
                       </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-white/[0.07]">
+                      <div className="h-2 overflow-hidden rounded-full bg-muted">
                         <div
                           className="h-full rounded-full"
                           style={{
@@ -431,10 +430,10 @@ export function InvestmentsPage() {
                   ))}
                 </div>
               )}
-            </GlassCard>
+            </Card>
 
             {/* Benchmarks */}
-            <GlassCard className="lg:col-span-6 space-y-3">
+            <Card className="p-5 lg:col-span-6 space-y-3">
               <h2 className="flex items-center gap-2 text-sm font-semibold">
                 <IconTrendingUp size={16} className="text-[var(--text-accent)]" />
                 Rentabilidade comparada a benchmarks
@@ -446,13 +445,13 @@ export function InvestmentsPage() {
                     className={`rounded-2xl border p-3 ${
                       bm.key === 'portfolio'
                         ? 'border-[#FF6A1A]/40 bg-[#FF6A1A]/10'
-                        : 'border-white/10 bg-white/[0.03]'
+                        : 'border-border bg-muted'
                     }`}
                   >
                     <div className="text-[11px] text-[var(--Upside-text-muted)]">{bm.label}</div>
                     <div
                       className={`mt-1 text-base font-semibold tabular-nums ${
-                        bm.returnPct >= 0 ? 'text-[#2BD97C]' : 'text-[#FF8A98]'
+                        bm.returnPct >= 0 ? 'text-[var(--status-success)]' : 'text-[#FF8A98]'
                       }`}
                     >
                       {bm.returnPct >= 0 ? '+' : ''}
@@ -461,11 +460,11 @@ export function InvestmentsPage() {
                   </div>
                 ))}
               </div>
-            </GlassCard>
+            </Card>
           </div>
 
           {/* Holdings Table */}
-          <GlassCard>
+          <Card className="p-5">
             <h2 className="mb-3 text-sm font-semibold">Posições em carteira ({positions.length})</h2>
             {positions.length === 0 ? (
               <p className="py-6 text-center text-xs text-[var(--Upside-text-muted)]">
@@ -474,7 +473,7 @@ export function InvestmentsPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-white/10 text-[var(--Upside-text-muted)]">
+                  <thead className="border-b border-border text-[var(--Upside-text-muted)]">
                     <tr>
                       <th className="py-2 pr-4">Ativo</th>
                       <th className="py-2 pr-4">Classe</th>
@@ -509,7 +508,7 @@ export function InvestmentsPage() {
                           </div>
                         </td>
                         <td className="py-2.5 pr-4">
-                          <StatusPill tone="neutral">{ASSET_CLASS_LABELS[pos.assetClass]}</StatusPill>
+                          <Badge variant="neutral">{ASSET_CLASS_LABELS[pos.assetClass]}</Badge>
                         </td>
                         <td className="py-2.5 pr-4 text-right tabular-nums">{pos.quantity}</td>
                         <td className="py-2.5 pr-4 text-right tabular-nums">
@@ -519,12 +518,12 @@ export function InvestmentsPage() {
                           {formatMoney(pos.currentPriceMinor, pos.currency)}
                         </td>
                         <td className="py-2.5 pr-4 text-right">
-                          <div className="font-semibold text-white tabular-nums">
+                          <div className="font-semibold text-foreground tabular-nums">
                             {formatMoney(pos.valueSpaceMinor, baseCurr)}
                           </div>
                           <div
                             className={`text-[10px] tabular-nums ${
-                              pos.gainPct >= 0 ? 'text-[#2BD97C]' : 'text-[#FF8A98]'
+                              pos.gainPct >= 0 ? 'text-[var(--status-success)]' : 'text-[#FF8A98]'
                             }`}
                           >
                             {pos.gainPct >= 0 ? '+' : ''}
@@ -533,7 +532,7 @@ export function InvestmentsPage() {
                         </td>
                         <td className="py-2.5 text-right">
                           <div className="inline-flex items-center gap-1">
-                            <GlassButton
+                            <Button variant="secondary"
                               className="px-2.5 py-1 text-[11px]"
                               onClick={() => {
                                 setTradePosId(pos.id);
@@ -541,7 +540,7 @@ export function InvestmentsPage() {
                               }}
                             >
                               + Op.
-                            </GlassButton>
+                            </Button>
                             <button
                               type="button"
                               onClick={() => deletePos.mutate({ id: pos.id })}
@@ -557,14 +556,14 @@ export function InvestmentsPage() {
                 </table>
               </div>
             )}
-          </GlassCard>
+          </Card>
         </div>
       ) : null}
 
       {tab === 'connections' ? (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <GlassCard className="space-y-3">
+            <Card className="p-5 space-y-3">
               <div className="flex items-center gap-2.5 font-semibold">
                 <InstitutionLogo name="Binance" size="sm" />
                 Binance
@@ -573,8 +572,8 @@ export function InvestmentsPage() {
                 Importa Spot + Simple Earn com verificação automática de chave somente leitura (sem
                 saque).
               </p>
-              <GlassButton
-                variant="primary"
+              <Button
+                variant="default"
                 onClick={() => {
                   setErrorMsg(null);
                   setConnProvider('binance');
@@ -583,10 +582,10 @@ export function InvestmentsPage() {
               >
                 <IconCoins size={15} />
                 Conectar Binance
-              </GlassButton>
-            </GlassCard>
+              </Button>
+            </Card>
 
-            <GlassCard className="space-y-3">
+            <Card className="p-5 space-y-3">
               <div className="flex items-center gap-2.5 font-semibold">
                 <InstitutionLogo name="Mercado Bitcoin" size="sm" />
                 Mercado Bitcoin (v4)
@@ -594,8 +593,8 @@ export function InvestmentsPage() {
               <p className="text-xs text-[var(--text-secondary)]">
                 Lê saldos em cripto e BRL direto da API v4 oficial e atualiza cotações em reais.
               </p>
-              <GlassButton
-                variant="primary"
+              <Button
+                variant="default"
                 onClick={() => {
                   setErrorMsg(null);
                   setConnProvider('mercado_bitcoin');
@@ -604,10 +603,10 @@ export function InvestmentsPage() {
               >
                 <IconBuildingBank size={15} />
                 Conectar Mercado Bitcoin
-              </GlassButton>
-            </GlassCard>
+              </Button>
+            </Card>
 
-            <GlassCard className="space-y-3">
+            <Card className="p-5 space-y-3">
               <div className="flex items-center gap-2.5 font-semibold">
                 <InstitutionLogo name="BTG Pactual" size="sm" />
                 BTG, C6, Avenue, XP & Wise
@@ -617,12 +616,12 @@ export function InvestmentsPage() {
                 Open Finance em Configurações.
               </p>
               <Link to="/settings">
-                <GlassButton variant="secondary">Abrir Conexões Pluggy</GlassButton>
+                <Button variant="secondary">Abrir Conexões Pluggy</Button>
               </Link>
-            </GlassCard>
+            </Card>
           </div>
 
-          <GlassCard className="space-y-3">
+          <Card className="p-5 space-y-3">
             <h2 className="text-sm font-semibold">Integrações conectadas ({connections.length})</h2>
             {connections.length === 0 ? (
               <p className="text-xs text-[var(--Upside-text-muted)]">
@@ -633,14 +632,14 @@ export function InvestmentsPage() {
                 {connections.map((conn) => (
                   <div
                     key={conn.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-muted p-3 text-xs"
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-white">{conn.label}</span>
-                        <StatusPill tone={conn.status === 'error' ? 'warning' : 'success'}>
+                        <span className="font-semibold text-foreground">{conn.label}</span>
+                        <Badge variant={conn.status === 'error' ? 'warning' : 'success'}>
                           {conn.readOnlyVerified ? 'Somente leitura ✓' : conn.status}
-                        </StatusPill>
+                        </Badge>
                       </div>
                       <div className="text-[var(--Upside-text-muted)]">
                         Provedor: {conn.provider}
@@ -650,30 +649,30 @@ export function InvestmentsPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <GlassButton
+                      <Button variant="secondary"
                         onClick={() => syncExchange.mutate({ id: conn.id })}
                         disabled={syncExchange.isPending}
                       >
                         <IconRefresh size={14} />
                         Sincronizar
-                      </GlassButton>
-                      <GlassButton
-                        variant="danger"
+                      </Button>
+                      <Button
+                        variant="destructive"
                         onClick={() => disconnectExchange.mutate({ id: conn.id })}
                       >
                         <IconTrash size={14} />
-                      </GlassButton>
+                      </Button>
                     </div>
                   </div>
                 ))}
               </div>
             )}
-          </GlassCard>
+          </Card>
         </div>
       ) : null}
 
       {tab === 'dividends' ? (
-        <GlassCard className="space-y-3">
+        <Card className="p-5 space-y-3">
           <h2 className="text-sm font-semibold">
             Histórico de operações & proventos ({txs.length}, {dividendTxs.length} provento(s))
           </h2>
@@ -686,7 +685,7 @@ export function InvestmentsPage() {
               {txs.map((t) => (
                 <div key={t.id} className="flex items-center justify-between py-2.5">
                   <div>
-                    <div className="font-semibold text-white">
+                    <div className="font-semibold text-foreground">
                       {t.ticker} · {TX_TYPE_LABELS[t.type]}
                     </div>
                     <div className="text-[var(--Upside-text-muted)]">
@@ -694,13 +693,13 @@ export function InvestmentsPage() {
                     </div>
                   </div>
                   <div className="text-right tabular-nums">
-                    <div className="font-semibold text-white">
+                    <div className="font-semibold text-foreground">
                       {formatMoney(t.totalMinor, t.currency)}
                     </div>
                     {t.realizedGainMinor !== null ? (
                       <div
                         className={`text-[10px] ${
-                          t.realizedGainMinor >= 0n ? 'text-[#2BD97C]' : 'text-[#FF8A98]'
+                          t.realizedGainMinor >= 0n ? 'text-[var(--status-success)]' : 'text-[#FF8A98]'
                         }`}
                       >
                         Ganho realizado: {formatMoney(t.realizedGainMinor, t.currency)}
@@ -711,12 +710,12 @@ export function InvestmentsPage() {
               ))}
             </div>
           )}
-        </GlassCard>
+        </Card>
       ) : null}
 
       {tab === 'ir' ? (
         <div className="space-y-4">
-          <GlassCard className="flex flex-wrap items-center justify-between gap-3">
+          <Card className="p-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <IconFileSpreadsheet size={18} className="text-[var(--text-accent)]" />
               Apoio ao Imposto de Renda · Ano-base
@@ -727,11 +726,11 @@ export function InvestmentsPage() {
               max={2035}
               value={irYear}
               onChange={(e) => setIrYear(Number(e.target.value) || new Date().getFullYear())}
-              className="w-28 rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-1.5 text-sm text-white"
+              className="w-28 rounded-2xl border border-border bg-card px-3 py-1.5 text-sm text-foreground"
             />
-          </GlassCard>
+          </Card>
 
-          <GlassCard className="space-y-3">
+          <Card className="p-5 space-y-3">
             <h3 className="text-sm font-semibold">Bens e Direitos (Custo de aquisição em BRL)</h3>
             {(taxQuery.data?.bensEDireitos.length ?? 0) === 0 ? (
               <p className="text-xs text-[var(--Upside-text-muted)]">Nenhum ativo em custódia.</p>
@@ -740,11 +739,11 @@ export function InvestmentsPage() {
                 {taxQuery.data?.bensEDireitos.map((b) => (
                   <div key={b.positionId} className="flex items-center justify-between py-2">
                     <div>
-                      <span className="font-semibold text-white">{b.ticker}</span> · {b.name} (Qtd:{' '}
+                      <span className="font-semibold text-foreground">{b.ticker}</span> · {b.name} (Qtd:{' '}
                       {b.quantity})
                     </div>
                     <div className="tabular-nums text-right">
-                      <div className="font-semibold text-white">
+                      <div className="font-semibold text-foreground">
                         Custo: {formatMoney(b.costBrlMinor, 'BRL')}
                       </div>
                       <div className="text-[11px] text-[var(--Upside-text-muted)]">
@@ -755,9 +754,9 @@ export function InvestmentsPage() {
                 ))}
               </div>
             )}
-          </GlassCard>
+          </Card>
 
-          <GlassCard className="space-y-3">
+          <Card className="p-5 space-y-3">
             <h3 className="text-sm font-semibold">Vendas & Isenções mensais ({irYear})</h3>
             {(taxQuery.data?.monthlyGains.length ?? 0) === 0 ? (
               <p className="text-xs text-[var(--Upside-text-muted)]">
@@ -768,11 +767,11 @@ export function InvestmentsPage() {
                 {taxQuery.data?.monthlyGains.map((m) => (
                   <div
                     key={m.yearMonth}
-                    className="rounded-2xl border border-white/10 bg-white/[0.03] p-3"
+                    className="rounded-2xl border border-border bg-muted p-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-white">{m.yearMonth}</span>
-                      <span className="tabular-nums text-[#2BD97C]">
+                      <span className="font-semibold text-foreground">{m.yearMonth}</span>
+                      <span className="tabular-nums text-[var(--status-success)]">
                         Ganho realizado: {formatMoney(m.realizedGainBrlMinor, 'BRL')}
                       </span>
                     </div>
@@ -794,7 +793,7 @@ export function InvestmentsPage() {
                 ))}
               </div>
             )}
-          </GlassCard>
+          </Card>
         </div>
       ) : null}
 
@@ -805,18 +804,18 @@ export function InvestmentsPage() {
           onClick={() => setNewPosOpen(false)}
         >
           <div className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <GlassCard large className="space-y-4 bg-[#131317]/95">
+            <Card className="p-5 sm:p-6 space-y-4 bg-card">
               <h2 className="text-lg font-semibold">Adicionar ativo</h2>
               <form onSubmit={handleCreatePos} className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
-                  <GlassInput
+                  <FormInput
                     label="Ticker"
                     placeholder="PETR4, AAPL, BTC"
                     value={posTicker}
                     onChange={(e) => setPosTicker(e.target.value)}
                     required
                   />
-                  <GlassInput
+                  <FormInput
                     label="Nome"
                     placeholder="Petrobras PN"
                     value={posName}
@@ -828,7 +827,7 @@ export function InvestmentsPage() {
                   <select
                     value={posClass}
                     onChange={(e) => setPosClass(e.target.value as AssetClass)}
-                    className="rounded-2xl border border-white/10 bg-[#1B1B20] px-2.5 py-2 text-xs text-white"
+                    className="rounded-2xl border border-border bg-card px-2.5 py-2 text-xs text-foreground"
                   >
                     {Object.entries(ASSET_CLASS_LABELS).map(([k, lbl]) => (
                       <option key={k} value={k}>
@@ -839,7 +838,7 @@ export function InvestmentsPage() {
                   <select
                     value={posCurrency}
                     onChange={(e) => setPosCurrency(e.target.value as Currency)}
-                    className="rounded-2xl border border-white/10 bg-[#1B1B20] px-2.5 py-2 text-xs text-white"
+                    className="rounded-2xl border border-border bg-card px-2.5 py-2 text-xs text-foreground"
                   >
                     <option value="BRL">BRL</option>
                     <option value="USD">USD</option>
@@ -848,7 +847,7 @@ export function InvestmentsPage() {
                   <select
                     value={posCountry}
                     onChange={(e) => setPosCountry(e.target.value as AssetCountry)}
-                    className="rounded-2xl border border-white/10 bg-[#1B1B20] px-2.5 py-2 text-xs text-white"
+                    className="rounded-2xl border border-border bg-card px-2.5 py-2 text-xs text-foreground"
                   >
                     <option value="BR">BR</option>
                     <option value="US">US</option>
@@ -857,19 +856,19 @@ export function InvestmentsPage() {
                   </select>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
-                  <GlassInput
+                  <FormInput
                     label="Quantidade"
                     value={posQty}
                     onChange={(e) => setPosQty(e.target.value)}
                     required
                   />
-                  <GlassInput
+                  <FormInput
                     label="Preço médio"
                     value={posAvgPrice}
                     onChange={(e) => setPosAvgPrice(e.target.value)}
                     required
                   />
-                  <GlassInput
+                  <FormInput
                     label="Preço atual"
                     value={posCurrPrice}
                     onChange={(e) => setPosCurrPrice(e.target.value)}
@@ -878,7 +877,7 @@ export function InvestmentsPage() {
                 <select
                   value={posAccId}
                   onChange={(e) => setPosAccId(e.target.value)}
-                  className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2 text-xs text-white"
+                  className="w-full rounded-2xl border border-border bg-card px-3 py-2 text-xs text-foreground"
                 >
                   <option value="">Sem conta vinculada</option>
                   {(accountsQuery.data ?? []).map((a) => (
@@ -888,15 +887,15 @@ export function InvestmentsPage() {
                   ))}
                 </select>
                 <div className="flex justify-end gap-2">
-                  <GlassButton type="button" variant="ghost" onClick={() => setNewPosOpen(false)}>
+                  <Button type="button" variant="ghost" onClick={() => setNewPosOpen(false)}>
                     Cancelar
-                  </GlassButton>
-                  <GlassButton type="submit" variant="primary" disabled={createPos.isPending}>
+                  </Button>
+                  <Button type="submit" variant="default" disabled={createPos.isPending}>
                     Salvar ativo
-                  </GlassButton>
+                  </Button>
                 </div>
               </form>
-            </GlassCard>
+            </Card>
           </div>
         </div>
       ) : null}
@@ -908,13 +907,13 @@ export function InvestmentsPage() {
           onClick={() => setTradeOpen(false)}
         >
           <div className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <GlassCard large className="space-y-4 bg-[#131317]/95">
+            <Card className="p-5 sm:p-6 space-y-4 bg-card">
               <h2 className="text-lg font-semibold">Lançar operação / provento</h2>
               <form onSubmit={handleRecordTrade} className="space-y-3">
                 <select
                   value={tradePosId}
                   onChange={(e) => setTradePosId(e.target.value)}
-                  className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2 text-sm text-white"
+                  className="w-full rounded-2xl border border-border bg-card px-3 py-2 text-sm text-foreground"
                 >
                   {positions.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -926,7 +925,7 @@ export function InvestmentsPage() {
                   <select
                     value={tradeType}
                     onChange={(e) => setTradeType(e.target.value as InvestmentTxType)}
-                    className="rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2 text-sm text-white"
+                    className="rounded-2xl border border-border bg-card px-3 py-2 text-sm text-foreground"
                   >
                     {Object.entries(TX_TYPE_LABELS).map(([k, lbl]) => (
                       <option key={k} value={k}>
@@ -934,7 +933,7 @@ export function InvestmentsPage() {
                       </option>
                     ))}
                   </select>
-                  <GlassInput
+                  <FormInput
                     type="date"
                     value={tradeDate}
                     onChange={(e) => setTradeDate(e.target.value)}
@@ -942,32 +941,32 @@ export function InvestmentsPage() {
                   />
                 </div>
                 <div className="grid grid-cols-3 gap-2">
-                  <GlassInput
+                  <FormInput
                     label="Quantidade"
                     value={tradeQty}
                     onChange={(e) => setTradeQty(e.target.value)}
                   />
-                  <GlassInput
+                  <FormInput
                     label="Preço unitário"
                     value={tradePrice}
                     onChange={(e) => setTradePrice(e.target.value)}
                   />
-                  <GlassInput
+                  <FormInput
                     label="Total (provento)"
                     value={tradeTotal}
                     onChange={(e) => setTradeTotal(e.target.value)}
                   />
                 </div>
                 <div className="flex justify-end gap-2">
-                  <GlassButton type="button" variant="ghost" onClick={() => setTradeOpen(false)}>
+                  <Button type="button" variant="ghost" onClick={() => setTradeOpen(false)}>
                     Cancelar
-                  </GlassButton>
-                  <GlassButton type="submit" variant="primary" disabled={recordTrade.isPending}>
+                  </Button>
+                  <Button type="submit" variant="default" disabled={recordTrade.isPending}>
                     Registrar
-                  </GlassButton>
+                  </Button>
                 </div>
               </form>
-            </GlassCard>
+            </Card>
           </div>
         </div>
       ) : null}
@@ -979,7 +978,7 @@ export function InvestmentsPage() {
           onClick={() => setConnProvider(null)}
         >
           <div className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <GlassCard large className="space-y-4">
+            <Card className="p-5 sm:p-6 space-y-4">
               <div className="flex items-center gap-2 text-lg font-semibold">
                 <IconShieldCheck size={20} className="text-[var(--status-success)]" />
                 Conectar {connLabel || connProvider}
@@ -990,18 +989,18 @@ export function InvestmentsPage() {
                   : 'Informe o Login e Password gerados na API v4 do Mercado Bitcoin.'}
               </p>
               <form onSubmit={handleConnectExchange} className="space-y-3">
-                <GlassInput
+                <FormInput
                   label="Nome da conexão"
                   value={connLabel}
                   onChange={(e) => setConnLabel(e.target.value)}
                 />
-                <GlassInput
+                <FormInput
                   label={connProvider === 'mercado_bitcoin' ? 'Login (API v4)' : 'API Key'}
                   value={connKey}
                   onChange={(e) => setConnKey(e.target.value)}
                   required
                 />
-                <GlassInput
+                <FormInput
                   label={connProvider === 'mercado_bitcoin' ? 'Password (API v4)' : 'API Secret'}
                   type="password"
                   value={connSecret}
@@ -1009,19 +1008,19 @@ export function InvestmentsPage() {
                   required
                 />
                 <div className="flex justify-end gap-2">
-                  <GlassButton
+                  <Button
                     type="button"
                     variant="ghost"
                     onClick={() => setConnProvider(null)}
                   >
                     Cancelar
-                  </GlassButton>
-                  <GlassButton type="submit" variant="primary" disabled={connectExchange.isPending}>
+                  </Button>
+                  <Button type="submit" variant="default" disabled={connectExchange.isPending}>
                     {connectExchange.isPending ? 'Validando...' : 'Conectar e sincronizar'}
-                  </GlassButton>
+                  </Button>
                 </div>
               </form>
-            </GlassCard>
+            </Card>
           </div>
         </div>
       ) : null}

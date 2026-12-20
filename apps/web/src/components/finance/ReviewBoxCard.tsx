@@ -1,3 +1,4 @@
+import { usePrivacyMode } from '@upside/shared-hooks';
 import { useTRPC } from '@upside/api-client';
 import { IconArrowsLeftRight, IconCheck, IconSparkles, IconX } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,13 +10,20 @@ import type { Currency } from '@upside/validators';
 
 export function ReviewBoxCard() {
   const trpc = useTRPC();
+  const { privacyMode } = usePrivacyMode();
   const queryClient = useQueryClient();
   const pendingQ = useQuery(trpc.reconciliation.listPending.queryOptions());
 
+  const restore = useMutation(trpc.reconciliation.unmerge.mutationOptions({
+    onSuccess: () => void queryClient.invalidateQueries(),
+    onError: e => toast.error(e.message),
+  }));
   const mergeMutation = useMutation(
     trpc.reconciliation.merge.mutationOptions({
-      onSuccess: () => {
-        toast.success('Transações mescladas sem duplicidade!');
+      onSuccess: (_, input) => {
+        toast.success('Lançamento provisório conciliado', {
+          action: { label: 'Restaurar provisório', onClick: () => restore.mutate({ provisionalTxId: input.provisionalTxId }) },
+        });
         void queryClient.invalidateQueries();
       },
       onError: (e) => toast.error(e.message),
@@ -118,7 +126,7 @@ export function ReviewBoxCard() {
                   <div className="mt-1 flex items-center justify-between text-xs text-[var(--text-secondary)]">
                     <span>{m.provisionalTx?.date}</span>
                     {m.provisionalTx && (
-                      <MoneyText
+                      <MoneyText hidden={privacyMode}
                         amountMinor={m.provisionalTx.amountMinor}
                         currency={m.provisionalTx.currency as Currency}
                       />
@@ -134,7 +142,7 @@ export function ReviewBoxCard() {
                   <div className="mt-1 flex items-center justify-between text-xs text-[var(--text-secondary)]">
                     <span>{m.pluggyTx?.date}</span>
                     {m.pluggyTx && (
-                      <MoneyText
+                      <MoneyText hidden={privacyMode}
                         amountMinor={m.pluggyTx.amountMinor}
                         currency={m.pluggyTx.currency as Currency}
                       />

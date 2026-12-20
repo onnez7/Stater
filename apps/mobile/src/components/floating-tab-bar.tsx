@@ -1,11 +1,13 @@
 import {
   IconArrowsLeftRight,
-  IconBuildingBank,
+  IconCalendarEvent,
+  IconPlus,
   IconLayoutGrid,
   IconSparkles,
 } from '@tabler/icons-react-native';
 import { BlurView } from 'expo-blur';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/lib/theme';
 
@@ -15,19 +17,15 @@ interface TabBarProps {
     routes: Array<{ key: string; name: string }>;
   };
   navigation?: {
-    emit: (event: {
-      type: 'tabPress';
-      target: string;
-      canPreventDefault: true;
-    }) => { defaultPrevented?: boolean };
+    emit: (event: { type: 'tabPress'; target: string; canPreventDefault: true }) => {
+      defaultPrevented?: boolean;
+    };
     navigate: (name: string) => void;
   };
   emitter?: {
-    emit: (event: {
-      type: 'tabPress';
-      target: string;
-      canPreventDefault: true;
-    }) => { defaultPrevented?: boolean };
+    emit: (event: { type: 'tabPress'; target: string; canPreventDefault: true }) => {
+      defaultPrevented?: boolean;
+    };
   };
   navigateToTab?: (routeKey: string) => void;
 }
@@ -35,18 +33,19 @@ interface TabBarProps {
 const ICONS = {
   index: IconLayoutGrid,
   transactions: IconArrowsLeftRight,
-  accounts: IconBuildingBank,
+  plan: IconCalendarEvent,
   insights: IconSparkles,
 };
 
 const LABELS: Record<string, string> = {
   index: 'Início',
   transactions: 'Transações',
-  accounts: 'Contas',
+  plan: 'Planejar',
   insights: 'Assistente',
 };
 
 export function FloatingTabBar({ state, navigation, emitter, navigateToTab }: TabBarProps) {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { palette } = useAppTheme();
 
@@ -56,19 +55,48 @@ export function FloatingTabBar({ state, navigation, emitter, navigateToTab }: Ta
         style={[
           styles.pill,
           {
-            backgroundColor: palette.surfaceNav,
+            backgroundColor: Platform.OS === 'android' ? palette.surfaceCard : palette.surfaceNav,
             borderColor: palette.borderDefault,
           },
         ]}
       >
-        <BlurView
-          intensity={32}
-          tint={palette.isLight ? 'light' : 'dark'}
-          style={StyleSheet.absoluteFill}
-        />
+        {Platform.OS === 'ios' && (
+          <BlurView
+            intensity={32}
+            tint={palette.isLight ? 'light' : 'dark'}
+            style={StyleSheet.absoluteFill}
+          />
+        )}
         <View style={styles.row}>
-          {state.routes.map((route, index) => {
-            const focused = state.index === index;
+          {['index', 'transactions', 'add', 'plan', 'insights'].map((name) => {
+            if (name === 'add')
+              return (
+                <Pressable
+                  key={name}
+                  accessibilityRole="button"
+                  accessibilityLabel="Novo lançamento"
+                  style={{
+                    width: 46,
+                    height: 46,
+                    borderRadius: 23,
+                    alignSelf: 'center',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: palette.isLight ? palette.actionPrimary : palette.actionSignal,
+                  }}
+                  onPress={() =>
+                    router.navigate({
+                      pathname: '/(tabs)/transactions',
+                      params: { add: String(Date.now()) },
+                    })
+                  }
+                >
+                  <IconPlus size={24} color={palette.isLight ? '#fff' : '#0a0a0c'} />
+                </Pressable>
+              );
+            const route = state.routes.find((r) => r.name === name);
+            if (!route) return null;
+            const focused = state.routes[state.index]?.key === route.key;
             const Icon = ICONS[route.name as keyof typeof ICONS] ?? IconLayoutGrid;
             const label = LABELS[route.name] ?? route.name;
 
@@ -91,10 +119,7 @@ export function FloatingTabBar({ state, navigation, emitter, navigateToTab }: Ta
                     }
                   }
                 }}
-                style={[
-                  styles.tabButton,
-                  focused && { backgroundColor: palette.accentSoft },
-                ]}
+                style={[styles.tabButton, focused && { backgroundColor: palette.accentSoft }]}
               >
                 <Icon
                   size={20}
@@ -113,6 +138,7 @@ export function FloatingTabBar({ state, navigation, emitter, navigateToTab }: Ta
                     { color: focused ? palette.navTextActive : palette.navTextInactive },
                     focused && styles.labelActive,
                   ]}
+                  adjustsFontSizeToFit
                   numberOfLines={1}
                 >
                   {label}

@@ -1,6 +1,6 @@
-import { member, user as userTable } from '@upside/db';
+import { verification, member, user as userTable } from '@upside/db';
 import { TRPCError, initTRPC } from '@trpc/server';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, gt } from 'drizzle-orm';
 import superjson from 'superjson';
 import { auth } from '../auth';
 import { getDb } from '../db';
@@ -27,11 +27,13 @@ export async function createTRPCContext(opts: { req: Request }) {
 
   let userRole: 'user' | 'admin' = 'user';
   let userSuspended = false;
+  let adminVerified = false;
   let mustChangePassword = false;
 
   if (user) {
     const [dbUser] = await db
       .select({
+        twoFactorEnabled: userTable.twoFactorEnabled,
         role: userTable.role,
         suspended: userTable.suspended,
         mustChangePassword: userTable.mustChangePassword,
@@ -39,6 +41,21 @@ export async function createTRPCContext(opts: { req: Request }) {
       .from(userTable)
       .where(eq(userTable.id, user.id))
       .limit(1);
+    if (!dbUser) throw new TRPCError({ code: 'UNAUTHORIZED' });
+    if (session && dbUser.role === 'admin' && dbUser.twoFactorEnabled) {
+      const [proof] = await db
+        .select({ id: verification.id })
+        .from(verification)
+        .where(
+          and(
+            eq(verification.identifier, 'admin-mfa:' + session.id),
+            eq(verification.value, user.id),
+            gt(verification.expiresAt, new Date()),
+          ),
+        )
+        .limit(1);
+      adminVerified = !!proof;
+    }
     if (dbUser) {
       userRole = dbUser.role === 'admin' ? 'admin' : 'user';
       userSuspended = dbUser.suspended;
@@ -69,6 +86,7 @@ export async function createTRPCContext(opts: { req: Request }) {
     userRole,
     userSuspended,
     mustChangePassword,
+    adminVerified,
     activeSpaceId: userRole === 'admin' ? null : activeSpaceId,
   };
 }
@@ -97,6 +115,15 @@ export const protectedProcedure = t.procedure.use(async ({ ctx, next, type, path
     });
   }
 
+  if (
+    ctx.userRole === 'admin' &&
+    path !== 'me.get' &&
+    !(path === 'me.updatePreferences' && ctx.adminVerified && !ctx.mustChangePassword) &&
+    !path.startsWith('admin.') &&
+    !path.startsWith('invites.')
+  ) {
+    throw new TRPCError({ code: 'FORBIDDEN' });
+  }
   const result = await next({
     ctx: {
       ...ctx,
@@ -117,7 +144,12 @@ export const protectedProcedure = t.procedure.use(async ({ ctx, next, type, path
 });
 
 export const adminProcedure = protectedProcedure.use(async ({ ctx, next }) => {
-  if (ctx.userRole !== 'admin') {
+  if (
+    ctx.userRole !== 'admin' ||
+    ctx.mustChangePassword ||
+    !ctx.adminVerified ||
+    Date.now() - ctx.session.createdAt.getTime() >= 8 * 3600_000
+  ) {
     throw new TRPCError({
       code: 'FORBIDDEN',
       message: 'Acesso restrito ao administrador.',

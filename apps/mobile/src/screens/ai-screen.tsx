@@ -1,6 +1,7 @@
 import { useTRPC } from '@upside/api-client';
 import type { AiGenerativeWidget } from '@upside/core';
-import { tokens } from '@upside/ui-tokens';
+import type { SemanticThemePalette } from '@upside/ui-tokens';
+import { useAppTheme } from '@/lib/theme';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Bot, Lightbulb, RefreshCw, Send, Sparkles } from 'lucide-react-native';
@@ -17,6 +18,8 @@ import {
 import { GlassCard } from '@/components/glass-card';
 
 function MobileWidgetView({ widget }: { widget: AiGenerativeWidget }) {
+  const { palette } = useAppTheme();
+  const styles = makeStyles(palette);
   if (widget.type === 'kpi_grid') {
     return (
       <View style={styles.widgetBox}>
@@ -53,7 +56,7 @@ function MobileWidgetView({ widget }: { widget: AiGenerativeWidget }) {
                   <View
                     style={[
                       styles.barFill,
-                      { width: `${pct}%`, backgroundColor: item.color ?? tokens.dark.accent },
+                      { width: `${pct}%`, backgroundColor: item.color ?? palette.actionPrimary },
                     ]}
                   />
                 </View>
@@ -82,7 +85,9 @@ function MobileWidgetView({ widget }: { widget: AiGenerativeWidget }) {
   );
 }
 
-export function MobileAiScreen() {
+export function MobileAiScreen({ embedded = false }: { embedded?: boolean } = {}) {
+  const { palette } = useAppTheme();
+  const styles = makeStyles(palette);
   const router = useRouter();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -139,22 +144,22 @@ export function MobileAiScreen() {
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.headerRow}>
-          <Pressable onPress={() => router.back()}>
+          {embedded ? <Text style={styles.title}>Assistente</Text> : <Pressable onPress={() => router.back()}>
             <Text style={styles.backText}>Voltar</Text>
-          </Pressable>
+          </Pressable>}
           <View style={styles.statusPill}>
-            <Bot size={14} color={healthQuery.data?.online ? '#2BD97C' : tokens.dark.accent} />
+            <Bot size={14} color={healthQuery.data?.online ? '#2BD97C' : palette.actionPrimary} />
             <Text style={styles.statusPillText}>
               {healthQuery.data?.online ? 'Ollama Local' : 'Modo Híbrido'}
             </Text>
           </View>
         </View>
 
-        <Text style={styles.title}>Assistente IA</Text>
+        {!embedded && <Text style={styles.title}>Assistente IA</Text>}
 
         <GlassCard>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Sparkles size={15} color={tokens.dark.accent} />
+            <Sparkles size={15} color={palette.actionPrimary} />
             <Text style={styles.sectionTitle}>Lançamento por frase</Text>
           </View>
           <Text style={styles.mutedSmall}>Ex.: gastei 45,90 no almoço no débito</Text>
@@ -162,7 +167,7 @@ export function MobileAiScreen() {
             <TextInput
               style={styles.input}
               placeholder="Descreva seu gasto ou receita..."
-              placeholderTextColor={tokens.dark.textMuted}
+              placeholderTextColor={palette.textMuted}
               value={quickPhrase}
               onChangeText={setQuickPhrase}
             />
@@ -236,7 +241,7 @@ export function MobileAiScreen() {
             <TextInput
               style={styles.input}
               placeholder="Pergunte à IA..."
-              placeholderTextColor={tokens.dark.textMuted}
+              placeholderTextColor={palette.textMuted}
               value={prompt}
               onChangeText={setPrompt}
             />
@@ -259,7 +264,7 @@ export function MobileAiScreen() {
         <GlassCard>
           <View style={styles.headerRow}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Lightbulb size={15} color={tokens.dark.accent} />
+              <Lightbulb size={15} color={palette.actionPrimary} />
               <Text style={styles.sectionTitle}>Insights semanais</Text>
             </View>
             <Pressable onPress={() => refreshInsights.mutate()} style={styles.refreshBtn}>
@@ -287,15 +292,15 @@ export function MobileAiScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: tokens.dark.canvas },
-  scroll: { padding: 16, paddingBottom: 60, gap: 14 },
+const makeStyles = (palette: SemanticThemePalette) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: palette.surfacePage },
+  scroll: { padding: 16, paddingBottom: 120, gap: 14 },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backText: { color: tokens.dark.accent, fontSize: 15, fontWeight: '600' },
+  backText: { color: palette.actionPrimary, fontSize: 15, fontWeight: '600' },
   statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -303,9 +308,9 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    backgroundColor: tokens.dark.surfaceGlass,
+    backgroundColor: palette.surfaceElevated,
     borderWidth: 1,
-    borderColor: tokens.dark.borderGlass,
+    borderColor: palette.borderDefault,
   },
   refreshBtn: {
     flexDirection: 'row',
@@ -316,20 +321,20 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     backgroundColor: 'rgba(255,255,255,0.08)',
   },
-  statusPillText: { color: tokens.dark.textPrimary, fontSize: 12, fontWeight: '600' },
-  title: { fontSize: 26, fontWeight: '700', color: tokens.dark.textPrimary },
-  sectionTitle: { fontSize: 15, fontWeight: '600', color: tokens.dark.textPrimary },
-  mutedSmall: { fontSize: 12, color: tokens.dark.textMuted, marginTop: 2 },
+  statusPillText: { color: palette.textPrimary, fontSize: 12, fontWeight: '600' },
+  title: { fontSize: 26, fontWeight: '700', color: palette.textPrimary },
+  sectionTitle: { fontSize: 15, fontWeight: '600', color: palette.textPrimary },
+  mutedSmall: { fontSize: 12, color: palette.textMuted, marginTop: 2 },
   inputRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   input: {
     flex: 1,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: tokens.dark.borderGlass,
+    borderColor: palette.borderDefault,
     backgroundColor: 'rgba(255,255,255,0.05)',
     paddingHorizontal: 12,
     paddingVertical: 9,
-    color: tokens.dark.textPrimary,
+    color: palette.textPrimary,
     fontSize: 13,
   },
   sendBtn: {
@@ -337,7 +342,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 16,
     paddingHorizontal: 14,
-    backgroundColor: tokens.dark.accent,
+    backgroundColor: palette.actionPrimary,
   },
   sendBtnText: { color: '#FFF', fontSize: 13, fontWeight: '700' },
   successText: { color: '#2BD97C', fontSize: 12, marginTop: 6 },
@@ -345,21 +350,21 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 11,
     borderWidth: 1,
-    borderColor: tokens.dark.borderGlass,
+    borderColor: palette.borderDefault,
     backgroundColor: 'rgba(255,255,255,0.04)',
   },
-  suggestionText: { color: tokens.dark.textSecondary, fontSize: 13 },
+  suggestionText: { color: palette.textSecondary, fontSize: 13 },
   bubble: { borderRadius: 16, padding: 12, borderWidth: 1, gap: 4 },
   userBubble: {
     borderColor: 'rgba(255,106,26,0.4)',
     backgroundColor: 'rgba(255,106,26,0.16)',
   },
   assistantBubble: {
-    borderColor: tokens.dark.borderGlass,
+    borderColor: palette.borderDefault,
     backgroundColor: 'rgba(255,255,255,0.04)',
   },
   badgeText: { color: '#2BD97C', fontSize: 11, fontWeight: '600' },
-  bodyText: { color: tokens.dark.textPrimary, fontSize: 13, lineHeight: 19 },
+  bodyText: { color: palette.textPrimary, fontSize: 13, lineHeight: 19 },
   widgetBox: {
     marginTop: 8,
     borderRadius: 12,
@@ -369,7 +374,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.08)',
     gap: 4,
   },
-  widgetTitle: { color: tokens.dark.textPrimary, fontSize: 12, fontWeight: '600' },
+  widgetTitle: { color: palette.textPrimary, fontSize: 12, fontWeight: '600' },
   widgetRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -377,7 +382,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   widgetVal: {
-    color: tokens.dark.textPrimary,
+    color: palette.textPrimary,
     fontSize: 12,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],

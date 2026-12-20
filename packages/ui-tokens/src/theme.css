@@ -35,7 +35,7 @@
 
   --text-primary: #ffffff;
   --text-secondary: #9a9aa0;
-  --text-muted: #6b6b70;
+  --text-muted: #9999a3;
   --text-on-accent: #ffffff;
   --text-on-signal: #0a0a0c;
   --text-on-inverse: #0a0a0c;
@@ -149,7 +149,7 @@
 
   --text-primary: #0a0a0c;
   --text-secondary: #52525b;
-  --text-muted: #71717a;
+  --text-muted: #60606a;
   --text-on-accent: #ffffff;
   --text-on-signal: #0a0a0c;
   --text-on-inverse: #ffffff;

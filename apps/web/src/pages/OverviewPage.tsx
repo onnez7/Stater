@@ -1,3 +1,6 @@
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useTRPC } from '@upside/api-client';
 import { DEFAULT_DASHBOARD_LAYOUT } from '@upside/core';
 import { useFormatMoney, useMe, usePrivacyMode, useSpaces } from '@upside/shared-hooks';
@@ -27,7 +30,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { CategoryIcon } from '../components/ui/CategoryIconPicker';
 import { ReviewBoxCard } from '../components/finance/ReviewBoxCard';
-import { GlassButton, GlassCard, StatusPill } from '../components/ui/Glass';
+
 import { InstitutionLogo } from '../components/ui/InstitutionLogo';
 import { MoneyText } from '../components/ui/MoneyText';
 import { getUpsideDesktop } from '../lib/desktop-bridge';
@@ -128,7 +131,8 @@ export function OverviewPage() {
   const { activeSpace } = useSpaces();
   const { data: meData } = useMe();
   const { privacyMode } = usePrivacyMode();
-  const formatMoney = useFormatMoney();
+  const formatter = useFormatMoney();
+  const formatMoney: typeof formatter = privacyMode ? () => '••••' : formatter;
 
   const summaryQuery = useQuery(trpc.overview.summary.queryOptions());
   const data = summaryQuery.data;
@@ -223,7 +227,7 @@ export function OverviewPage() {
   function renderWidgetContent(id: DashboardWidgetConfig['id']) {
     if (id === 'net_worth') {
       return (
-        <div className="surface-hero h-full p-5 sm:p-6">
+        <div className="h-full rounded-3xl border p-5 sm:p-6" style={{background: "var(--surface-hero)"}}>
           <div className="flex items-start justify-between gap-3">
             <div>
               <span
@@ -370,7 +374,7 @@ export function OverviewPage() {
 
     if (id === 'monthly_flow') {
       return (
-        <GlassCard large className="flex h-full flex-col justify-between">
+        <Card className="p-5 sm:p-6 flex h-full flex-col justify-between">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <IconTrendingUp size={18} className="text-[var(--text-accent)]" />
@@ -383,13 +387,13 @@ export function OverviewPage() {
           <div className="mt-3">
             <NetWorthChart points={data?.netWorthHistory ?? []} hidden={privacyMode} />
           </div>
-        </GlassCard>
+        </Card>
       );
     }
 
     if (id === 'subscriptions_budgets') {
       return (
-        <GlassCard className="h-full space-y-3">
+        <Card className="p-5 h-full space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <IconRepeat size={18} className="text-[var(--text-accent)]" />
@@ -417,13 +421,13 @@ export function OverviewPage() {
               </div>
             </div>
           </div>
-        </GlassCard>
+        </Card>
       );
     }
 
     if (id === 'investments_crypto') {
       return (
-        <GlassCard className="h-full space-y-3">
+        <Card className="p-5 h-full space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <IconTrendingUp size={18} className="text-[var(--status-success)]" />
@@ -447,13 +451,13 @@ export function OverviewPage() {
               </div>
             </div>
           </div>
-        </GlassCard>
+        </Card>
       );
     }
 
     if (id === 'category_spending') {
       return (
-        <GlassCard className="h-full">
+        <Card className="p-5 h-full">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <IconChartPie size={18} className="text-[var(--text-accent)]" />
@@ -502,12 +506,12 @@ export function OverviewPage() {
               Nenhuma despesa registrada neste mês ainda.
             </p>
           )}
-        </GlassCard>
+        </Card>
       );
     }
 
     return (
-      <GlassCard className="h-full">
+      <Card className="p-5 h-full">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Últimos lançamentos</h2>
           <Link to="/transactions" className="text-xs text-[var(--text-accent)] hover:underline">
@@ -588,11 +592,11 @@ export function OverviewPage() {
               Comece criando uma conta e lançando ou importando seu extrato CSV/OFX.
             </p>
             <Link to="/accounts">
-              <GlassButton variant="secondary">Criar primeira conta</GlassButton>
+              <Button variant="secondary">Criar primeira conta</Button>
             </Link>
           </div>
         )}
-      </GlassCard>
+      </Card>
     );
   }
 
@@ -602,7 +606,7 @@ export function OverviewPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-3xl font-semibold tracking-tight">Início</h1>
-            {activeSpace ? <StatusPill tone="accent">{activeSpace.name}</StatusPill> : null}
+            {activeSpace ? <Badge variant="accent">{activeSpace.name}</Badge> : null}
           </div>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
             Patrimônio consolidado, fluxo do mês e blocos personalizáveis
@@ -610,100 +614,41 @@ export function OverviewPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <GlassButton
+          <Button
             type="button"
-            variant={customizing ? 'primary' : 'secondary'}
+            variant={customizing ? 'default' : 'secondary'}
             onClick={() => setCustomizing((v) => !v)}
           >
             <IconAdjustmentsHorizontal size={16} />
             {customizing ? 'Concluir layout' : 'Personalizar'}
-          </GlassButton>
-          {data?.safeToSpend ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="upside-card flex items-center justify-between p-5">
-            <div>
-              <p className="text-xs font-medium text-[var(--text-secondary)]">
-                Quanto posso gastar hoje
-              </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums">
-                <MoneyText
-                  minorAmount={data.safeToSpend.safeToSpendTodayMinor}
-                  currency={currency}
-                  tone={data.safeToSpend.status === 'over_budget' ? 'error' : 'signal'}
-                  hidden={privacyMode}
-                />
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-xs text-[var(--text-secondary)]">Livre no mês</p>
-              <p className="mt-1 text-sm font-semibold tabular-nums">
-                <MoneyText
-                  minorAmount={data.safeToSpend.safeToSpendMonthMinor}
-                  currency={currency}
-                  hidden={privacyMode}
-                />
-              </p>
-            </div>
-          </div>
-
-          {data.subscriptionsSummary ? (
-            <div className="upside-card flex items-center justify-between p-5">
-              <div>
-                <p className="text-xs font-medium text-[var(--text-secondary)]">
-                  Assinaturas ({data.subscriptionsSummary.activeCount} ativas)
-                </p>
-                <p className="mt-1 text-lg font-bold tabular-nums">
-                  Pago{' '}
-                  <MoneyText
-                    minorAmount={data.subscriptionsSummary.paidThisMonthMinor}
-                    currency={currency}
-                    tone="signal"
-                    hidden={privacyMode}
-                  />
-                </p>
-              </div>
-              <div className="text-right text-xs text-[var(--text-secondary)]">
-                Previsto no mês
-                <div className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
-                  <MoneyText
-                    minorAmount={data.subscriptionsSummary.expectedMonthlyMinor}
-                    currency={currency}
-                    hidden={privacyMode}
-                  />
-                </div>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
-      <ReviewBoxCard />
+          </Button>
 
       {customizing ? (
-            <GlassButton
+            <Button
               type="button"
               variant="ghost"
               onClick={() => commitLayout(DEFAULT_DASHBOARD_LAYOUT)}
             >
               <IconRotateClockwise size={16} />
               Restaurar padrão
-            </GlassButton>
+            </Button>
           ) : null}
           <Link to="/accounts">
-            <GlassButton variant="secondary">
+            <Button variant="secondary">
               <IconBuildingBank size={16} className="text-[var(--text-accent)]" />
               Contas ({data?.accountsCount ?? 0})
-            </GlassButton>
+            </Button>
           </Link>
           <Link to="/transactions">
-            <GlassButton variant="primary">
+            <Button variant="default">
               <IconPlus size={16} />
               Lançar / Importar
-            </GlassButton>
+            </Button>
           </Link>
         </div>
       </header>
 
+      {!customizing && layout[0]?.id === 'net_worth' && layout[0].visible && renderWidgetContent('net_worth')}
       {data?.safeToSpend ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="upside-card flex items-center justify-between p-5">
@@ -766,7 +711,7 @@ export function OverviewPage() {
       <ReviewBoxCard />
 
       {customizing ? (
-        <GlassCard className="border-[var(--action-primary)]/35 bg-[var(--accent-soft)]">
+        <Card className="p-5 border-[var(--action-primary)]/35 bg-[var(--accent-soft)]">
           <div className="text-xs font-medium text-[var(--text-primary)]">
             Arraste os cartões para reordenar, altere entre largura inteira/meia ou oculte blocos. O layout é salvo no seu perfil.
           </div>
@@ -793,12 +738,12 @@ export function OverviewPage() {
               </button>
             ))}
           </div>
-        </GlassCard>
+        </Card>
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-12">
         {layout
-          .filter((w) => customizing || w.visible)
+          .filter((w, index) => customizing || (w.visible && !(index === 0 && w.id === 'net_worth')))
           .map((w, idx) => (
             <div
               key={w.id}
@@ -817,66 +762,6 @@ export function OverviewPage() {
                 !w.visible ? 'opacity-45' : ''
               }`}
             >
-              {data?.safeToSpend ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="upside-card flex items-center justify-between p-5">
-            <div>
-              <p className="text-xs font-medium text-[var(--text-secondary)]">
-                Quanto posso gastar hoje
-              </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums">
-                <MoneyText
-                  minorAmount={data.safeToSpend.safeToSpendTodayMinor}
-                  currency={currency}
-                  tone={data.safeToSpend.status === 'over_budget' ? 'error' : 'signal'}
-                  hidden={privacyMode}
-                />
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-xs text-[var(--text-secondary)]">Livre no mês</p>
-              <p className="mt-1 text-sm font-semibold tabular-nums">
-                <MoneyText
-                  minorAmount={data.safeToSpend.safeToSpendMonthMinor}
-                  currency={currency}
-                  hidden={privacyMode}
-                />
-              </p>
-            </div>
-          </div>
-
-          {data.subscriptionsSummary ? (
-            <div className="upside-card flex items-center justify-between p-5">
-              <div>
-                <p className="text-xs font-medium text-[var(--text-secondary)]">
-                  Assinaturas ({data.subscriptionsSummary.activeCount} ativas)
-                </p>
-                <p className="mt-1 text-lg font-bold tabular-nums">
-                  Pago{' '}
-                  <MoneyText
-                    minorAmount={data.subscriptionsSummary.paidThisMonthMinor}
-                    currency={currency}
-                    tone="signal"
-                    hidden={privacyMode}
-                  />
-                </p>
-              </div>
-              <div className="text-right text-xs text-[var(--text-secondary)]">
-                Previsto no mês
-                <div className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
-                  <MoneyText
-                    minorAmount={data.subscriptionsSummary.expectedMonthlyMinor}
-                    currency={currency}
-                    hidden={privacyMode}
-                  />
-                </div>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
-      <ReviewBoxCard />
 
       {customizing ? (
                 <div className="mb-1.5 flex items-center justify-between rounded-[12px] border border-[var(--border-default)] bg-[var(--surface-card)] px-3 py-1.5 text-xs">

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { auth } from './auth';
+import { appRouter } from './trpc/routers/_app';
+import type { TRPCContext } from './trpc/init';
 import { app } from './index';
 
 describe('upside-api HTTP surface & Better Auth schema', () => {
@@ -13,6 +15,28 @@ describe('upside-api HTTP surface & Better Auth schema', () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: boolean };
     expect(body).toEqual({ ok: true });
+  });
+
+  it('blocks framing, MIME sniffing and untrusted CORS', async () => {
+    const res = await app.request('/health', { headers: { origin: 'https://invalid.example' } });
+    expect(res.headers.get('x-frame-options')).toBe('DENY');
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res.headers.has('access-control-allow-origin')).toBe(false);
+  });
+
+  it.each([
+    { userRole: 'user' },
+    { userSuspended: true },
+    { mustChangePassword: true },
+    { adminVerified: false },
+    { session: { createdAt: new Date(Date.now() - 9 * 3600_000) } },
+  ])('rejects admin operations before database access %o', async (overrides) => {
+    const caller = appRouter.createCaller({
+      user: { id: 'test' }, session: { createdAt: new Date() },
+      adminVerified: true, userRole: 'admin', ...overrides,
+    } as unknown as TRPCContext);
+    await expect(caller.admin.overview()).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(caller.invites.list()).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 
   it('responds 200 on GET /health', async () => {

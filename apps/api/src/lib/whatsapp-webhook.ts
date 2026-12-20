@@ -4,6 +4,7 @@ import { decryptSecret } from '@upside/core/crypto';
 import {
   financialAccount,
   globalIntegrationConfig,
+  user,
   member,
   organization,
   transaction,
@@ -113,11 +114,7 @@ export async function handleWhatsAppWebhook(c: Context) {
       .limit(1);
     if (existingLog) continue;
 
-    const textBody = (
-      msg.text?.body ??
-      msg.interactive?.button_reply?.title ??
-      ''
-    ).trim();
+    const textBody = (msg.text?.body ?? msg.interactive?.button_reply?.title ?? '').trim();
 
     // 1. Verificar se e codigo de vinculo de 6 digitos
     if (/^\d{6}$/.test(textBody)) {
@@ -134,11 +131,33 @@ export async function handleWhatsAppWebhook(c: Context) {
         .limit(1);
 
       if (codeRow) {
-        await db.transaction(async (tx) => {
-          await tx
+        const claimed = await db.transaction(async (tx) => {
+          const [access] = await tx
+            .select({ id: user.id })
+            .from(user)
+            .innerJoin(member, eq(member.userId, user.id))
+            .where(
+              and(
+                eq(user.id, codeRow.userId),
+                eq(user.role, 'user'),
+                eq(user.suspended, false),
+                eq(member.organizationId, codeRow.spaceId),
+              ),
+            )
+            .limit(1);
+          if (!access) return false;
+          const [used] = await tx
             .update(whatsappLinkCode)
             .set({ usedAt: new Date() })
-            .where(eq(whatsappLinkCode.id, codeRow.id));
+            .where(
+              and(
+                eq(whatsappLinkCode.id, codeRow.id),
+                isNull(whatsappLinkCode.usedAt),
+                gt(whatsappLinkCode.expiresAt, new Date()),
+              ),
+            )
+            .returning({ id: whatsappLinkCode.id });
+          if (!used) return false;
 
           await tx
             .insert(whatsappLink)
@@ -160,18 +179,19 @@ export async function handleWhatsAppWebhook(c: Context) {
                 updatedAt: new Date(),
               },
             });
+          await tx.insert(whatsappMessageLog).values({
+            id: randomUUID(),
+            metaMessageId: metaId,
+            phoneE164,
+            userId: codeRow.userId,
+            spaceId: codeRow.spaceId,
+            direction: 'inbound',
+            messageType: msg.type ?? 'text',
+            status: 'processed',
+          });
+          return true;
         });
-
-        await db.insert(whatsappMessageLog).values({
-          id: randomUUID(),
-          metaMessageId: metaId,
-          phoneE164,
-          userId: codeRow.userId,
-          spaceId: codeRow.spaceId,
-          direction: 'inbound',
-          messageType: msg.type ?? 'text',
-          status: 'processed',
-        });
+        if (!claimed) continue;
 
         await waClient
           ?.sendText(
@@ -216,7 +236,10 @@ export async function handleWhatsAppWebhook(c: Context) {
         .set({ proactiveEnabled: false, optOutAt: new Date(), updatedAt: new Date() })
         .where(eq(whatsappLink.id, link.id));
       await waClient
-        ?.sendText(phoneE164, 'Mensagens proativas desativadas. Você pode reativar em Configurações → WhatsApp.')
+        ?.sendText(
+          phoneE164,
+          'Mensagens proativas desativadas. Você pode reativar em Configurações → WhatsApp.',
+        )
         .catch(() => undefined);
       continue;
     }
@@ -231,13 +254,26 @@ export async function handleWhatsAppWebhook(c: Context) {
         .from(member)
         .innerJoin(organization, eq(member.organizationId, organization.id))
         .where(eq(member.userId, link.userId));
-      const matchedSpace = userSpaces.find((s) =>
-        s.name.toLowerCase().includes(parsed.spaceHint!),
-      );
-      if (matchedSpace) targetSpaceId = matchedSpace.id;
+      const matchedSpace = userSpaces.find((s) => s.name.toLowerCase().includes(parsed.spaceHint!));
+      if (!matchedSpace) continue;
+      targetSpaceId = matchedSpace.id;
     }
 
     if (parsed && targetSpaceId) {
+      const [access] = await db
+        .select({ id: user.id })
+        .from(user)
+        .innerJoin(member, eq(member.userId, user.id))
+        .where(
+          and(
+            eq(user.id, link.userId),
+            eq(user.role, 'user'),
+            eq(user.suspended, false),
+            eq(member.organizationId, targetSpaceId),
+          ),
+        )
+        .limit(1);
+      if (!access) continue;
       const accounts = await db
         .select()
         .from(financialAccount)
@@ -251,19 +287,37 @@ export async function handleWhatsAppWebhook(c: Context) {
 
       if (chosenAcc) {
         const txId = randomUUID();
-        await db.insert(transaction).values({
-          id: txId,
-          spaceId: targetSpaceId,
-          accountId: chosenAcc.id,
-          date: todayIsoDate(),
-          description: parsed.description,
-          merchantName: parsed.description,
-          amountMinor: parsed.amountMinor,
-          currency: chosenAcc.currency,
-          kind: parsed.kind,
-          origin: 'whatsapp',
-          reviewStatus: 'provisional',
+        const recorded = await db.transaction(async (tx) => {
+          const [claim] = await tx
+            .insert(whatsappMessageLog)
+            .values({
+              id: randomUUID(),
+              metaMessageId: metaId,
+              phoneE164,
+              userId: link.userId,
+              spaceId: targetSpaceId,
+              messageType: msg.type ?? 'text',
+              status: 'processed',
+            })
+            .onConflictDoNothing()
+            .returning({ id: whatsappMessageLog.id });
+          if (!claim) return false;
+          await tx.insert(transaction).values({
+            id: txId,
+            spaceId: chosenAcc.spaceId,
+            accountId: chosenAcc.id,
+            date: todayIsoDate(),
+            description: parsed.description,
+            merchantName: parsed.description,
+            amountMinor: parsed.amountMinor,
+            currency: chosenAcc.currency,
+            kind: parsed.kind,
+            origin: 'whatsapp',
+            reviewStatus: 'provisional',
+          });
+          return true;
         });
+        if (!recorded) continue;
 
         syncBus.publish({
           userId: link.userId,
@@ -271,7 +325,9 @@ export async function handleWhatsAppWebhook(c: Context) {
           source: 'whatsapp.provisional_tx',
         });
 
-        const brl = (Number(parsed.amountMinor < 0n ? -parsed.amountMinor : parsed.amountMinor) / 100).toFixed(2).replace('.', ',');
+        const brl = (Number(parsed.amountMinor < 0n ? -parsed.amountMinor : parsed.amountMinor) / 100)
+          .toFixed(2)
+          .replace('.', ',');
         await waClient
           ?.sendInteractiveButtons(
             phoneE164,
@@ -282,6 +338,7 @@ export async function handleWhatsAppWebhook(c: Context) {
             ],
           )
           .catch(() => undefined);
+        continue;
       }
     }
 

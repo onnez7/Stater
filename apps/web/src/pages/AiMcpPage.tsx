@@ -1,3 +1,7 @@
+import { Badge } from '@/components/ui/badge';
+import { FormInput } from '@/components/ui/form-input';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useTRPC } from '@upside/api-client';
 import type { AiGenerativeWidget } from '@upside/core';
 import { useFormatMoney } from '@upside/shared-hooks';
@@ -24,14 +28,14 @@ import {
   X,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { GlassButton, GlassCard, GlassInput, StatusPill } from '../components/ui/Glass';
 
-type TabKey = 'chat' | 'semantic' | 'mcp' | 'settings';
+
+
 
 function GenerativeWidgetView({ widget }: { widget: AiGenerativeWidget }) {
   if (widget.type === 'kpi_grid') {
     return (
-      <div className="mt-3 rounded-2xl border border-white/10 bg-black/25 p-3">
+      <div className="mt-3 rounded-2xl border border-border bg-black/25 p-3">
         {widget.title ? (
           <div className="mb-2 text-xs font-medium text-[var(--Upside-text-secondary)]">
             {widget.title}
@@ -41,18 +45,18 @@ function GenerativeWidgetView({ widget }: { widget: AiGenerativeWidget }) {
           {widget.items.map((item) => (
             <div
               key={item.label}
-              className="rounded-xl border border-white/[0.08] bg-white/[0.04] p-2.5"
+              className="rounded-xl border border-border bg-muted p-2.5"
             >
               <div className="text-[11px] text-[var(--Upside-text-muted)]">{item.label}</div>
               <div
                 className={`mt-1 text-sm font-semibold tabular-nums ${
                   item.tone === 'positive'
-                    ? 'text-[#2BD97C]'
+                    ? 'text-[var(--status-success)]'
                     : item.tone === 'negative'
                       ? 'text-[#FF8A98]'
                       : item.tone === 'accent'
                         ? 'text-[#FF8E52]'
-                        : 'text-white'
+                        : 'text-foreground'
                 }`}
               >
                 {item.value}
@@ -67,7 +71,7 @@ function GenerativeWidgetView({ widget }: { widget: AiGenerativeWidget }) {
   if (widget.type === 'bar_chart') {
     const maxVal = Math.max(1, ...widget.items.map((i) => Math.abs(i.value)));
     return (
-      <div className="mt-3 rounded-2xl border border-white/10 bg-black/25 p-3">
+      <div className="mt-3 rounded-2xl border border-border bg-black/25 p-3">
         <div className="mb-2.5 text-xs font-medium text-[var(--Upside-text-secondary)]">
           {widget.title}
         </div>
@@ -78,9 +82,9 @@ function GenerativeWidgetView({ widget }: { widget: AiGenerativeWidget }) {
               <div key={item.label} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
                   <span className="truncate text-[var(--Upside-text-secondary)]">{item.label}</span>
-                  <span className="font-medium tabular-nums text-white">{item.displayValue}</span>
+                  <span className="font-medium tabular-nums text-foreground">{item.displayValue}</span>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-white/[0.08]">
+                <div className="h-2 overflow-hidden rounded-full bg-muted">
                   <div
                     className="h-full rounded-full"
                     style={{
@@ -98,13 +102,13 @@ function GenerativeWidgetView({ widget }: { widget: AiGenerativeWidget }) {
   }
 
   return (
-    <div className="mt-3 overflow-hidden rounded-2xl border border-white/10 bg-black/25">
-      <div className="border-b border-white/10 px-3 py-2 text-xs font-medium text-[var(--Upside-text-secondary)]">
+    <div className="mt-3 overflow-hidden rounded-2xl border border-border bg-black/25">
+      <div className="border-b border-border px-3 py-2 text-xs font-medium text-[var(--Upside-text-secondary)]">
         {widget.title}
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-white/[0.06] text-[11px] text-[var(--Upside-text-muted)]">
+          <thead className="border-b border-border text-[11px] text-[var(--Upside-text-muted)]">
             <tr>
               {widget.columns.map((col) => (
                 <th key={col} className="px-3 py-2 font-medium">
@@ -115,7 +119,7 @@ function GenerativeWidgetView({ widget }: { widget: AiGenerativeWidget }) {
           </thead>
           <tbody className="divide-y divide-white/[0.05]">
             {widget.rows.map((row, idx) => (
-              <tr key={idx} className="hover:bg-white/[0.03]">
+              <tr key={idx} className="hover:bg-muted">
                 {row.map((cell, ci) => (
                   <td key={ci} className="px-3 py-2 text-[var(--Upside-text-secondary)]">
                     {cell}
@@ -137,11 +141,11 @@ const SUGGESTED_PROMPTS = [
   'Como estão meus orçamentos este mês?',
 ];
 
-export function AiMcpPage() {
+export function AiMcpPage({ advanced = false }: { advanced?: boolean } = {}) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const formatMoney = useFormatMoney();
-  const [tab, setTab] = useState<TabKey>('chat');
+
 
   // Chat state
   const [activeConvId, setActiveConvId] = useState<string | undefined>(undefined);
@@ -154,10 +158,6 @@ export function AiMcpPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [docStatus, setDocStatus] = useState<string | null>(null);
 
-  // Semantic & Insights state
-  const [searchQuery, setSearchQuery] = useState('');
-  const [submittedSearch, setSubmittedSearch] = useState('');
-
   // MCP state
   const [tokenLabel, setTokenLabel] = useState('Claude Desktop');
   const [tokenRead, setTokenRead] = useState(true);
@@ -166,36 +166,15 @@ export function AiMcpPage() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Settings form state
-  const settingsQuery = useQuery(trpc.ai.getSettings.queryOptions());
-  const ollamaHealth = useQuery(trpc.ai.checkOllamaHealth.queryOptions());
+  const settingsQuery = useQuery({ ...trpc.ai.getSettings.queryOptions(), enabled: !advanced });
+  const ollamaHealth = useQuery({ ...trpc.ai.checkOllamaHealth.queryOptions(), enabled: !advanced });
 
-  const [routingMode, setRoutingMode] = useState<AiRoutingMode | null>(null);
-  const [cloudProvider, setCloudProvider] = useState<AiCloudProvider | null>(null);
-  const [ollamaUrl, setOllamaUrl] = useState<string | null>(null);
-  const [ollamaChatModel, setOllamaChatModel] = useState<string | null>(null);
-  const [ollamaFastModel, setOllamaFastModel] = useState<string | null>(null);
-  const [ollamaVisionModel, setOllamaVisionModel] = useState<string | null>(null);
-  const [ollamaEmbedModel, setOllamaEmbedModel] = useState<string | null>(null);
-  const [whisperUrl, setWhisperUrl] = useState<string | null>(null);
-  const [openaiModel, setOpenaiModel] = useState<string | null>(null);
-  const [geminiModel, setGeminiModel] = useState<string | null>(null);
-  const [openaiKeyInput, setOpenaiKeyInput] = useState('');
-  const [geminiKeyInput, setGeminiKeyInput] = useState('');
-  const [anonymizeCloudData, setAnonymizeCloudData] = useState<boolean | null>(null);
-  const [settingsSavedMsg, setSettingsSavedMsg] = useState<string | null>(null);
-
-  const conversationsQuery = useQuery(trpc.ai.listConversations.queryOptions());
+  const conversationsQuery = useQuery({ ...trpc.ai.listConversations.queryOptions(), enabled: !advanced });
   const conversationDetailQuery = useQuery({
     ...trpc.ai.getConversation.queryOptions({ conversationId: activeConvId ?? '' }),
     enabled: Boolean(activeConvId),
   });
-  const insightsQuery = useQuery(trpc.ai.listInsights.queryOptions());
-  const mcpTokensQuery = useQuery(trpc.ai.listMcpTokens.queryOptions());
-  const semanticSearchQuery = useQuery({
-    ...trpc.ai.semanticSearch.queryOptions({ query: submittedSearch, limit: 12 }),
-    enabled: submittedSearch.trim().length > 0,
-  });
-
+  const mcpTokensQuery = useQuery({ ...trpc.ai.listMcpTokens.queryOptions(), enabled: advanced });
   const sendMessage = useMutation(
     trpc.ai.sendMessage.mutationOptions({
       onSuccess: (res) => {
@@ -259,36 +238,6 @@ export function AiMcpPage() {
     }),
   );
 
-  const reindexEmbeddings = useMutation(
-    trpc.ai.reindexEmbeddings.mutationOptions({
-      onSuccess: () => {
-        if (submittedSearch) {
-          void queryClient.invalidateQueries({
-            queryKey: trpc.ai.semanticSearch.queryKey({ query: submittedSearch, limit: 12 }),
-          });
-        }
-      },
-    }),
-  );
-
-  const categorizeBatch = useMutation(
-    trpc.ai.categorizeBatch.mutationOptions({
-      onSuccess: () => void queryClient.invalidateQueries(),
-    }),
-  );
-
-  const refreshInsights = useMutation(
-    trpc.ai.refreshInsights.mutationOptions({
-      onSuccess: () => void queryClient.invalidateQueries({ queryKey: trpc.ai.listInsights.queryKey() }),
-    }),
-  );
-
-  const dismissInsight = useMutation(
-    trpc.ai.dismissInsight.mutationOptions({
-      onSuccess: () => void queryClient.invalidateQueries({ queryKey: trpc.ai.listInsights.queryKey() }),
-    }),
-  );
-
   const createToken = useMutation(
     trpc.ai.createMcpToken.mutationOptions({
       onSuccess: (res) => {
@@ -301,18 +250,6 @@ export function AiMcpPage() {
   const revokeToken = useMutation(
     trpc.ai.revokeMcpToken.mutationOptions({
       onSuccess: () => void queryClient.invalidateQueries({ queryKey: trpc.ai.listMcpTokens.queryKey() }),
-    }),
-  );
-
-  const updateSettings = useMutation(
-    trpc.ai.updateSettings.mutationOptions({
-      onSuccess: () => {
-        setOpenaiKeyInput('');
-        setGeminiKeyInput('');
-        setSettingsSavedMsg('Configurações salvas e criptografadas.');
-        void queryClient.invalidateQueries({ queryKey: trpc.ai.getSettings.queryKey() });
-        void queryClient.invalidateQueries({ queryKey: trpc.ai.checkOllamaHealth.queryKey() });
-      },
     }),
   );
 
@@ -383,18 +320,7 @@ export function AiMcpPage() {
   }
 
   const s = settingsQuery.data;
-  const effRoutingMode = routingMode ?? s?.routingMode ?? 'local_then_cloud';
-  const effCloudProvider = cloudProvider ?? s?.cloudProvider ?? 'gemini';
-  const effOllamaUrl = ollamaUrl ?? s?.ollamaBaseUrl ?? 'http://localhost:11434';
-  const effChatModel = ollamaChatModel ?? s?.ollamaChatModel ?? 'qwen3:14b';
-  const effFastModel = ollamaFastModel ?? s?.ollamaFastModel ?? 'qwen3:8b';
-  const effVisionModel = ollamaVisionModel ?? s?.ollamaVisionModel ?? 'qwen2.5vl:7b';
-  const effEmbedModel = ollamaEmbedModel ?? s?.ollamaEmbedModel ?? 'nomic-embed-text';
-  const effWhisperUrl = whisperUrl ?? s?.whisperUrl ?? '';
-  const effOpenaiModel = openaiModel ?? s?.openaiModel ?? 'gpt-4.1-mini';
-  const effGeminiModel = geminiModel ?? s?.geminiModel ?? 'gemini-2.5-flash';
-  const effAnonymize = anonymizeCloudData ?? s?.anonymizeCloudData ?? true;
-
+  const effRoutingMode = s?.routingMode ?? 'local_then_cloud';
   const apiOrigin =
     (import.meta.env.VITE_API_URL as string | undefined) || window.location.origin;
   const mcpEndpoint = `${apiOrigin.replace(/\/$/, '')}/mcp`;
@@ -433,70 +359,41 @@ export function AiMcpPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {!advanced && <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">IA & Servidor MCP</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Assistente</h1>
           <p className="mt-1 text-sm text-[var(--Upside-text-secondary)]">
-            Ollama local na GPU RTX 5060 Ti primeiro, reforço opcional GPT/Gemini e servidor MCP OAuth 2.1.
+            Consulte seus gastos ou registre um lançamento neste espaço.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <StatusPill tone={ollamaHealth.data?.online ? 'success' : 'warning'}>
+          <Badge variant={ollamaHealth.data?.online ? 'success' : 'warning'}>
             {ollamaHealth.data?.online ? 'Ollama online (Local)' : 'Ollama offline'}
-          </StatusPill>
-          <StatusPill tone="accent">
+          </Badge>
+          <Badge variant="accent">
             {effRoutingMode === 'local_only'
               ? 'Somente local'
               : effRoutingMode === 'cloud_only'
                 ? 'Nuvem'
                 : 'Local + nuvem'}
-          </StatusPill>
+          </Badge>
         </div>
-      </div>
+      </div>}
 
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            { key: 'chat', label: 'Chat IA & Lançamento', icon: Bot },
-            { key: 'semantic', label: 'Busca Semântica & Insights', icon: Search },
-            { key: 'mcp', label: 'Servidor MCP (OAuth 2.1)', icon: SquareTerminal },
-            { key: 'settings', label: 'Configurações IA', icon: Settings2 },
-          ] as const
-        ).map((item) => {
-          const Icon = item.icon;
-          const active = tab === item.key;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setTab(item.key)}
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-sm transition ${
-                active
-                  ? 'border-[#FF6A1A]/60 bg-[#FF6A1A]/20 font-medium text-white'
-                  : 'border-white/10 bg-white/[0.05] text-[var(--Upside-text-secondary)] hover:bg-white/[0.09]'
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              {item.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {tab === 'chat' ? (
-        <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
+      {!advanced ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
           <div className="space-y-4">
-            <GlassCard>
+            <Card className="p-5">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-semibold">Conversas</h2>
-                <GlassButton
+                <Button
                   type="button"
                   variant="ghost"
                   className="px-2 py-1 text-xs"
                   onClick={() => setActiveConvId(undefined)}
                 >
                   <Plus className="h-3.5 w-3.5" /> Nova
-                </GlassButton>
+                </Button>
               </div>
               <div className="mt-3 space-y-1.5">
                 {(conversationsQuery.data ?? []).length === 0 ? (
@@ -509,8 +406,8 @@ export function AiMcpPage() {
                       key={c.id}
                       className={`flex items-center justify-between gap-1 rounded-xl border px-2.5 py-2 text-xs transition ${
                         activeConvId === c.id
-                          ? 'border-[#FF6A1A]/50 bg-[#FF6A1A]/15 text-white'
-                          : 'border-white/[0.06] bg-white/[0.03] text-[var(--Upside-text-secondary)] hover:bg-white/[0.07]'
+                          ? 'border-primary bg-accent text-foreground'
+                          : 'border-border bg-muted text-[var(--Upside-text-secondary)] hover:bg-muted'
                       }`}
                     >
                       <button
@@ -532,11 +429,11 @@ export function AiMcpPage() {
                   ))
                 )}
               </div>
-            </GlassCard>
+            </Card>
 
-            <GlassCard>
+            <Card className="p-5">
               <div className="flex items-center gap-2 text-sm font-semibold">
-                <Sparkles className="h-4 w-4 text-[#FF6A1A]" />
+                <Sparkles className="h-4 w-4 text-[var(--text-accent)]" />
                 Lançamento rápido / Voz
               </div>
               <p className="mt-1 text-xs text-[var(--Upside-text-muted)]">
@@ -550,36 +447,36 @@ export function AiMcpPage() {
                 }}
                 className="mt-3 space-y-2"
               >
-                <GlassInput
+                <FormInput
                   placeholder="Descreva o gasto ou receita..."
                   value={quickPhrase}
                   onChange={(e) => setQuickPhrase(e.target.value)}
                 />
                 <div className="flex gap-2">
-                  <GlassButton
+                  <Button
                     type="submit"
-                    variant="primary"
+                    variant="default"
                     className="flex-1 text-xs"
                     disabled={parseNatural.isPending}
                   >
                     Lançar texto
-                  </GlassButton>
-                  <GlassButton
+                  </Button>
+                  <Button
                     type="button"
-                    variant={recording ? 'danger' : 'secondary'}
+                    variant={recording ? 'destructive' : 'secondary'}
                     className="px-3"
                     onClick={toggleVoiceRecording}
                     title="Gravar voz (Whisper)"
                   >
                     {recording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                  </GlassButton>
+                  </Button>
                 </div>
               </form>
               {quickResult ? (
-                <p className="mt-2 text-xs text-[#2BD97C]">{quickResult}</p>
+                <p className="mt-2 text-xs text-[var(--status-success)]">{quickResult}</p>
               ) : null}
 
-              <div className="mt-4 border-t border-white/10 pt-3">
+              <div className="mt-4 border-t border-border pt-3">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -587,7 +484,7 @@ export function AiMcpPage() {
                   className="hidden"
                   onChange={(e) => handleDocUpload(e.target.files?.[0])}
                 />
-                <GlassButton
+                <Button
                   type="button"
                   variant="secondary"
                   className="w-full text-xs"
@@ -596,25 +493,25 @@ export function AiMcpPage() {
                 >
                   <FileUp className="h-3.5 w-3.5" />
                   {extractDoc.isPending ? 'Lendo documento...' : 'Ler recibo / fatura (Foto/PDF)'}
-                </GlassButton>
+                </Button>
                 {docStatus ? (
                   <p className="mt-2 text-xs text-[var(--Upside-text-secondary)]">{docStatus}</p>
                 ) : null}
               </div>
-            </GlassCard>
+            </Card>
           </div>
 
-          <GlassCard large className="flex min-h-[560px] flex-col justify-between">
+          <Card className="order-first flex min-h-[420px] min-w-0 flex-col justify-between p-4 sm:p-6 lg:order-last lg:min-h-[560px]">
             <div className="space-y-4 overflow-y-auto pr-1">
               {(conversationDetailQuery.data?.messages ?? []).length === 0 ? (
                 <div className="space-y-4 py-8 text-center">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FF6A1A]/15 text-[#FF8E52]">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent text-[var(--text-accent)]">
                     <Bot className="h-6 w-6" />
                   </div>
                   <div>
                     <h3 className="text-base font-semibold">Pergunte sobre suas finanças</h3>
                     <p className="mt-1 text-xs text-[var(--Upside-text-muted)]">
-                      Os cálculos são executados direto no código via tool calling seguro; gráficos aparecem na conversa.
+                      Escolha uma pergunta ou escreva a sua.
                     </p>
                   </div>
                   <div className="mx-auto grid max-w-xl gap-2 sm:grid-cols-2">
@@ -629,7 +526,7 @@ export function AiMcpPage() {
                             contextScreen: 'web:/ai',
                           })
                         }
-                        className="cursor-pointer rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-left text-xs text-[var(--Upside-text-secondary)] transition hover:border-[#FF6A1A]/40 hover:bg-white/[0.08] hover:text-white"
+                        className="cursor-pointer rounded-2xl border border-border bg-muted p-3 text-left text-xs text-[var(--Upside-text-secondary)] transition hover:border-primary/40 hover:bg-muted hover:text-foreground"
                       >
                         {prompt}
                       </button>
@@ -642,20 +539,20 @@ export function AiMcpPage() {
                     key={msg.id}
                     className={`rounded-2xl border p-4 ${
                       msg.role === 'user'
-                        ? 'ml-auto max-w-[85%] border-[#FF6A1A]/35 bg-[#FF6A1A]/15'
-                        : 'border-white/10 bg-white/[0.04]'
+                        ? 'ml-auto max-w-[85%] border-primary/35 bg-[#FF6A1A]/15'
+                        : 'border-border bg-muted'
                     }`}
                   >
                     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                      <span className="font-semibold text-white">
+                      <span className="font-semibold text-foreground">
                         {msg.role === 'user' ? 'Você' : 'Assistente Upside'}
                       </span>
                       {msg.role === 'assistant' && msg.locality ? (
-                        <StatusPill tone={msg.locality === 'local' ? 'success' : 'accent'}>
+                        <Badge variant={msg.locality === 'local' ? 'success' : 'accent'}>
                           {msg.locality === 'local'
                             ? `Local · ${msg.model ?? 'Ollama'}`
                             : `Nuvem · ${msg.provider ?? 'API'}`}
-                        </StatusPill>
+                        </Badge>
                       ) : null}
                     </div>
                     <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--Upside-text-primary)]">
@@ -666,9 +563,9 @@ export function AiMcpPage() {
                         {msg.toolCalls.map((tc, idx) => (
                           <span
                             key={idx}
-                            className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] text-[var(--Upside-text-muted)]"
+                            className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2.5 py-0.5 text-[11px] text-[var(--Upside-text-muted)]"
                           >
-                            <CheckCircle2 className="h-3 w-3 text-[#2BD97C]" />
+                            <CheckCircle2 className="h-3 w-3 text-[var(--status-success)]" />
                             {tc.name}
                           </span>
                         ))}
@@ -692,201 +589,32 @@ export function AiMcpPage() {
                   contextScreen: 'web:/ai',
                 });
               }}
-              className="mt-4 flex gap-2 border-t border-white/10 pt-4"
+              className="mt-4 flex gap-2 border-t border-border pt-4"
             >
               <input
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Ex.: Quanto gastei no mercado nos últimos 30 dias?"
-                className="flex-1 rounded-full border border-white/12 bg-white/[0.06] px-4 py-2.5 text-sm text-white placeholder:text-[var(--Upside-text-muted)] focus:border-[#FF6A1A]/60 focus:outline-none"
+                placeholder="Sua pergunta"
+                aria-label="Mensagem para o assistente" className="min-w-0 flex-1 rounded-full border border-border bg-muted px-4 py-2.5 text-sm text-foreground placeholder:text-[var(--Upside-text-muted)] focus:border-primary/60 focus:outline-none"
               />
-              <GlassButton type="submit" variant="primary" disabled={sendMessage.isPending}>
+              <Button type="submit" variant="default" disabled={sendMessage.isPending}>
                 <Send className="h-4 w-4" />
                 {sendMessage.isPending ? 'Pensando...' : 'Enviar'}
-              </GlassButton>
+              </Button>
             </form>
-          </GlassCard>
+          </Card>
         </div>
       ) : null}
 
-      {tab === 'semantic' ? (
+      {advanced ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          <GlassCard>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold">Busca semântica (pgvector)</h2>
-                <p className="text-xs text-[var(--Upside-text-muted)]">
-                  Busca por significado usando embeddings de 768 dimensões no PostgreSQL.
-                </p>
-              </div>
-              <GlassButton
-                type="button"
-                variant="secondary"
-                className="text-xs"
-                onClick={() => reindexEmbeddings.mutate()}
-                disabled={reindexEmbeddings.isPending}
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                {reindexEmbeddings.isPending ? 'Indexando...' : 'Reindexar'}
-              </GlassButton>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setSubmittedSearch(searchQuery.trim());
-              }}
-              className="mt-4 flex gap-2"
-            >
-              <GlassInput
-                className="flex-1"
-                placeholder="Ex.: corrida aeroporto, delivery jantar, streaming..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-              <GlassButton type="submit" variant="primary">
-                Buscar
-              </GlassButton>
-            </form>
-
-            {reindexEmbeddings.data ? (
-              <p className="mt-2 text-xs text-[#2BD97C]">
-                Verificadas {reindexEmbeddings.data.totalChecked} transações ·{' '}
-                {reindexEmbeddings.data.indexedCount} atualizadas.
-              </p>
-            ) : null}
-
-            <div className="mt-4 space-y-2">
-              {(semanticSearchQuery.data ?? []).map((item) => (
-                <div
-                  key={item.transactionId}
-                  className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate font-medium text-white">{item.description}</div>
-                    <div className="text-xs text-[var(--Upside-text-muted)]">
-                      {item.date} · {item.categoryName ?? 'Sem categoria'} · similaridade{' '}
-                      {(item.similarity * 100).toFixed(0)}%
-                    </div>
-                  </div>
-                  <div className="ml-3 shrink-0 font-semibold tabular-nums">
-                    {formatMoney(item.amountMinor, item.currency as Currency)}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </GlassCard>
-
-          <div className="space-y-4">
-            <GlassCard>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Lightbulb className="h-4 w-4 text-[#FF6A1A]" />
-                  <h2 className="text-base font-semibold">Insights proativos semanais</h2>
-                </div>
-                <GlassButton
-                  type="button"
-                  variant="secondary"
-                  className="text-xs"
-                  onClick={() => refreshInsights.mutate()}
-                  disabled={refreshInsights.isPending}
-                >
-                  <RefreshCw className="h-3.5 w-3.5" /> Atualizar
-                </GlassButton>
-              </div>
-              <div className="mt-3 space-y-2.5">
-                {(insightsQuery.data ?? []).length === 0 ? (
-                  <p className="text-xs text-[var(--Upside-text-muted)]">
-                    Clique em Atualizar para gerar os insights semanais deste espaço.
-                  </p>
-                ) : (
-                  (insightsQuery.data ?? []).map((ins) => (
-                    <div
-                      key={ins.id}
-                      className="rounded-2xl border border-white/10 bg-white/[0.04] p-3"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="text-sm font-medium text-white">{ins.title}</div>
-                          <p className="mt-1 text-xs text-[var(--Upside-text-secondary)]">
-                            {ins.body}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => dismissInsight.mutate({ id: ins.id })}
-                          className="cursor-pointer text-[var(--Upside-text-muted)] hover:text-white"
-                          title="Dispensar"
-                        >
-                          <X className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </GlassCard>
-
-            <GlassCard>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-semibold">Categorização em lote</h2>
-                  <p className="text-xs text-[var(--Upside-text-muted)]">
-                    Classifica transações sem categoria usando o modelo rápido ou heurística.
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <GlassButton
-                    type="button"
-                    variant="secondary"
-                    className="text-xs"
-                    onClick={() => categorizeBatch.mutate({ limit: 30, apply: false })}
-                    disabled={categorizeBatch.isPending}
-                  >
-                    Simular
-                  </GlassButton>
-                  <GlassButton
-                    type="button"
-                    variant="primary"
-                    className="text-xs"
-                    onClick={() => categorizeBatch.mutate({ limit: 30, apply: true })}
-                    disabled={categorizeBatch.isPending}
-                  >
-                    Aplicar agora
-                  </GlassButton>
-                </div>
-              </div>
-              {categorizeBatch.data ? (
-                <div className="mt-3 space-y-1.5 text-xs">
-                  <p className="text-[#2BD97C]">
-                    Verificadas: {categorizeBatch.data.checked} · Aplicadas:{' '}
-                    {categorizeBatch.data.applied}
-                  </p>
-                  {categorizeBatch.data.suggestions.slice(0, 6).map((sg) => (
-                    <div
-                      key={sg.transactionId}
-                      className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5"
-                    >
-                      <span className="truncate">{sg.description}</span>
-                      <StatusPill tone="accent">{sg.suggestedCategoryName}</StatusPill>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-            </GlassCard>
-          </div>
-        </div>
-      ) : null}
-
-      {tab === 'mcp' ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <GlassCard>
+          <Card className="p-5">
             <div className="flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-[#FF6A1A]" />
+              <KeyRound className="h-4 w-4 text-[var(--text-accent)]" />
               <h2 className="text-base font-semibold">Tokens & Acesso MCP (OAuth 2.1)</h2>
             </div>
             <p className="mt-1 text-xs text-[var(--Upside-text-secondary)]">
-              Endpoint Streamable HTTP: <code className="text-white">{mcpEndpoint}</code>
+              Endpoint Streamable HTTP: <code className="text-foreground">{mcpEndpoint}</code>
             </p>
 
             <form
@@ -898,9 +626,9 @@ export function AiMcpPage() {
                 if (scopes.length === 0) scopes.push('mcp:read');
                 createToken.mutate({ label: tokenLabel, scopes, expiresInDays: 90 });
               }}
-              className="mt-4 space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4"
+              className="mt-4 space-y-3 rounded-2xl border border-border bg-muted p-4"
             >
-              <GlassInput
+              <FormInput
                 label="Nome do cliente"
                 value={tokenLabel}
                 onChange={(e) => setTokenLabel(e.target.value)}
@@ -924,19 +652,19 @@ export function AiMcpPage() {
                   Lançamentos (`mcp:write`)
                 </label>
               </div>
-              <GlassButton type="submit" variant="primary" disabled={createToken.isPending}>
+              <Button type="submit" variant="default" disabled={createToken.isPending}>
                 Gerar token MCP pessoal
-              </GlassButton>
+              </Button>
             </form>
 
             {newlyCreatedToken ? (
               <div className="mt-3 rounded-2xl border border-[#2BD97C]/40 bg-[#2BD97C]/10 p-3 text-xs">
-                <div className="font-semibold text-[#2BD97C]">
+                <div className="font-semibold text-[var(--status-success)]">
                   Copie agora (exibido apenas uma vez):
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2">
-                  <code className="break-all text-white">{newlyCreatedToken}</code>
-                  <GlassButton
+                  <code className="break-all text-foreground">{newlyCreatedToken}</code>
+                  <Button
                     type="button"
                     variant="secondary"
                     className="px-2.5 py-1 text-xs"
@@ -944,7 +672,7 @@ export function AiMcpPage() {
                   >
                     <Copy className="h-3.5 w-3.5" />
                     {copiedKey === 'token' ? 'Copiado' : 'Copiar'}
-                  </GlassButton>
+                  </Button>
                 </div>
               </div>
             ) : null}
@@ -953,10 +681,10 @@ export function AiMcpPage() {
               {(mcpTokensQuery.data ?? []).map((tok) => (
                 <div
                   key={tok.id}
-                  className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-xs"
+                  className="flex items-center justify-between rounded-2xl border border-border bg-muted px-3 py-2.5 text-xs"
                 >
                   <div>
-                    <div className="font-medium text-white">
+                    <div className="font-medium text-foreground">
                       {tok.label}{' '}
                       <span className="text-[var(--Upside-text-muted)]">({tok.tokenPrefix}…)</span>
                     </div>
@@ -966,28 +694,28 @@ export function AiMcpPage() {
                     </div>
                   </div>
                   {!tok.revokedAt ? (
-                    <GlassButton
+                    <Button
                       type="button"
-                      variant="danger"
+                      variant="destructive"
                       className="px-2.5 py-1 text-xs"
                       onClick={() => revokeToken.mutate({ id: tok.id })}
                     >
                       Revogar
-                    </GlassButton>
+                    </Button>
                   ) : null}
                 </div>
               ))}
             </div>
-          </GlassCard>
+          </Card>
 
-          <GlassCard className="space-y-4">
+          <Card className="p-5 space-y-4">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#2BD97C]" />
+              <ShieldCheck className="h-4 w-4 text-[var(--status-success)]" />
               <h2 className="text-base font-semibold">Conectar no Claude Desktop & Cursor</h2>
             </div>
             <p className="text-xs text-[var(--Upside-text-secondary)]">
               Suporta OAuth 2.1 com PKCE S256 via{' '}
-              <code className="text-white">/.well-known/oauth-authorization-server</code> ou Bearer
+              <code className="text-foreground">/.well-known/oauth-authorization-server</code> ou Bearer
               token direto. Expõe as 10 ferramentas financeiras (patrimônio, contas, busca,
               criação, assinaturas, cobranças, orçamento, carteira e relatório).
             </p>
@@ -1003,7 +731,7 @@ export function AiMcpPage() {
                   {copiedKey === 'claude' ? 'Copiado!' : 'Copiar JSON'}
                 </button>
               </div>
-              <pre className="overflow-x-auto rounded-2xl border border-white/10 bg-black/40 p-3 text-[11px] text-[var(--Upside-text-secondary)]">
+              <pre className="overflow-x-auto rounded-2xl border border-border bg-black/40 p-3 text-[11px] text-[var(--Upside-text-secondary)]">
                 {claudeConfigSnippet}
               </pre>
             </div>
@@ -1019,151 +747,14 @@ export function AiMcpPage() {
                   {copiedKey === 'cursor' ? 'Copiado!' : 'Copiar JSON'}
                 </button>
               </div>
-              <pre className="overflow-x-auto rounded-2xl border border-white/10 bg-black/40 p-3 text-[11px] text-[var(--Upside-text-secondary)]">
+              <pre className="overflow-x-auto rounded-2xl border border-border bg-black/40 p-3 text-[11px] text-[var(--Upside-text-secondary)]">
                 {cursorConfigSnippet}
               </pre>
             </div>
-          </GlassCard>
+          </Card>
         </div>
       ) : null}
 
-      {tab === 'settings' ? (
-        <GlassCard>
-          <h2 className="text-base font-semibold">Roteamento de IA & Chaves por Usuário</h2>
-          <p className="mt-1 text-xs text-[var(--Upside-text-secondary)]">
-            Cada usuário guarda suas próprias chaves OpenAI/Gemini criptografadas (AES-256-GCM) no banco.
-          </p>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setSettingsSavedMsg(null);
-              updateSettings.mutate({
-                routingMode: effRoutingMode,
-                cloudProvider: effCloudProvider,
-                ollamaBaseUrl: effOllamaUrl,
-                ollamaChatModel: effChatModel,
-                ollamaFastModel: effFastModel,
-                ollamaVisionModel: effVisionModel,
-                ollamaEmbedModel: effEmbedModel,
-                whisperUrl: effWhisperUrl || null,
-                openaiModel: effOpenaiModel,
-                geminiModel: effGeminiModel,
-                anonymizeCloudData: effAnonymize,
-                ...(openaiKeyInput.trim() ? { openaiApiKey: openaiKeyInput.trim() } : {}),
-                ...(geminiKeyInput.trim() ? { geminiApiKey: geminiKeyInput.trim() } : {}),
-              });
-            }}
-            className="mt-4 grid gap-4 md:grid-cols-2"
-          >
-            <label className="block space-y-1.5">
-              <span className="block text-xs font-medium text-[var(--Upside-text-secondary)]">
-                Modo de roteamento
-              </span>
-              <select
-                value={effRoutingMode}
-                onChange={(e) => setRoutingMode(e.target.value as AiRoutingMode)}
-                className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
-              >
-                <option value="local_then_cloud">Local (Ollama) + reforço na nuvem</option>
-                <option value="local_only">Somente local (Ollama)</option>
-                <option value="cloud_only">Somente nuvem (GPT / Gemini)</option>
-              </select>
-            </label>
-
-            <label className="block space-y-1.5">
-              <span className="block text-xs font-medium text-[var(--Upside-text-secondary)]">
-                Provedor de nuvem preferencial
-              </span>
-              <select
-                value={effCloudProvider}
-                onChange={(e) => setCloudProvider(e.target.value as AiCloudProvider)}
-                className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
-              >
-                <option value="gemini">Google Gemini</option>
-                <option value="openai">OpenAI GPT</option>
-              </select>
-            </label>
-
-            <GlassInput
-              label="URL do Ollama"
-              value={effOllamaUrl}
-              onChange={(e) => setOllamaUrl(e.target.value)}
-            />
-            <GlassInput
-              label="URL do faster-whisper (opcional)"
-              placeholder="http://whisper:8000"
-              value={effWhisperUrl}
-              onChange={(e) => setWhisperUrl(e.target.value)}
-            />
-
-            <GlassInput
-              label="Modelo Ollama (Chat + Tools)"
-              value={effChatModel}
-              onChange={(e) => setOllamaChatModel(e.target.value)}
-            />
-            <GlassInput
-              label="Modelo Ollama (Rápido / Lote)"
-              value={effFastModel}
-              onChange={(e) => setOllamaFastModel(e.target.value)}
-            />
-            <GlassInput
-              label="Modelo Ollama (Visão / Recibos)"
-              value={effVisionModel}
-              onChange={(e) => setOllamaVisionModel(e.target.value)}
-            />
-            <GlassInput
-              label="Modelo Ollama (Embeddings 768d)"
-              value={effEmbedModel}
-              onChange={(e) => setOllamaEmbedModel(e.target.value)}
-            />
-
-            <GlassInput
-              label={`Chave Gemini (${s?.hasGeminiKey ? 'configurada' : 'não configurada'})`}
-              type="password"
-              placeholder="AIza..."
-              value={geminiKeyInput}
-              onChange={(e) => setGeminiKeyInput(e.target.value)}
-            />
-            <GlassInput
-              label="Modelo Gemini"
-              value={effGeminiModel}
-              onChange={(e) => setGeminiModel(e.target.value)}
-            />
-
-            <GlassInput
-              label={`Chave OpenAI (${s?.hasOpenaiKey ? 'configurada' : 'não configurada'})`}
-              type="password"
-              placeholder="sk-..."
-              value={openaiKeyInput}
-              onChange={(e) => setOpenaiKeyInput(e.target.value)}
-            />
-            <GlassInput
-              label="Modelo OpenAI"
-              value={effOpenaiModel}
-              onChange={(e) => setOpenaiModel(e.target.value)}
-            />
-
-            <label className="flex items-center gap-2 text-xs text-[var(--Upside-text-secondary)] md:col-span-2">
-              <input
-                type="checkbox"
-                checked={effAnonymize}
-                onChange={(e) => setAnonymizeCloudData(e.target.checked)}
-              />
-              Anonimizar CPF, CNPJ, e-mails e números de cartão antes de enviar contexto à nuvem
-            </label>
-
-            <div className="flex items-center gap-3 md:col-span-2">
-              <GlassButton type="submit" variant="primary" disabled={updateSettings.isPending}>
-                {updateSettings.isPending ? 'Salvando...' : 'Salvar configurações IA'}
-              </GlassButton>
-              {settingsSavedMsg ? (
-                <span className="text-xs text-[#2BD97C]">{settingsSavedMsg}</span>
-              ) : null}
-            </div>
-          </form>
-        </GlassCard>
-      ) : null}
     </div>
   );
 }

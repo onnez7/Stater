@@ -1,3 +1,7 @@
+import { Badge } from '@/components/ui/badge';
+import { FormInput } from '@/components/ui/form-input';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useTRPC } from '@upside/api-client';
 import { toMinorUnits } from '@upside/core';
 import { useFormatMoney } from '@upside/shared-hooks';
@@ -14,7 +18,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Play, Plus, Trash2, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { CategoryIcon, CategoryIconPicker } from '../ui/CategoryIconPicker';
-import { GlassButton, GlassCard, GlassInput, StatusPill } from '../ui/Glass';
+
 
 export function NewTransactionModal({
   open,
@@ -78,7 +82,7 @@ export function NewTransactionModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <GlassCard large className="w-full max-w-md bg-[#131317]/95">
+      <Card className="p-5 sm:p-6 w-full max-w-md bg-card">
         <h2 className="text-lg font-semibold">Novo lançamento</h2>
         <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
           <div className="grid grid-cols-2 gap-2">
@@ -92,7 +96,7 @@ export function NewTransactionModal({
                     ? k === 'expense'
                       ? 'bg-[#FF6A1A] text-white'
                       : 'bg-[#2BD97C] text-black'
-                    : 'bg-white/[0.06] text-[var(--Upside-text-secondary)]'
+                    : 'bg-muted text-[var(--Upside-text-secondary)]'
                 }`}
               >
                 {k === 'expense' ? 'Despesa' : 'Receita'}
@@ -105,7 +109,7 @@ export function NewTransactionModal({
             <select
               value={targetAccountId}
               onChange={(e) => setAccountId(e.target.value)}
-              className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
             >
               {accounts.map((acc) => (
                 <option key={acc.id} value={acc.id}>
@@ -115,7 +119,7 @@ export function NewTransactionModal({
             </select>
           </label>
 
-          <GlassInput
+          <FormInput
             label="Descrição"
             placeholder="Ex.: Uber, Mercado, Salário"
             value={description}
@@ -124,14 +128,14 @@ export function NewTransactionModal({
           />
 
           <div className="grid grid-cols-2 gap-3">
-            <GlassInput
+            <FormInput
               label={`Valor (${currency})`}
               placeholder="45,90"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               required
             />
-            <GlassInput
+            <FormInput
               label="Data"
               type="date"
               value={date}
@@ -147,7 +151,7 @@ export function NewTransactionModal({
             <select
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
-              className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+              className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
             >
               <option value="">Automática / Sem categoria</option>
               {categories
@@ -180,7 +184,7 @@ export function NewTransactionModal({
                       className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs transition ${
                         active
                           ? 'border-[#FF6A1A] bg-[#FF6A1A]/20 text-white'
-                          : 'border-white/10 bg-white/[0.04] text-[var(--Upside-text-secondary)]'
+                          : 'border-border bg-muted text-[var(--Upside-text-secondary)]'
                       }`}
                     >
                       #{t.name}
@@ -191,22 +195,22 @@ export function NewTransactionModal({
             </div>
           ) : null}
 
-          <GlassInput
+          <FormInput
             label="Notas (opcional)"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />
 
           <div className="flex justify-end gap-2 pt-2">
-            <GlassButton type="button" variant="ghost" onClick={onClose}>
+            <Button type="button" variant="ghost" onClick={onClose}>
               Cancelar
-            </GlassButton>
-            <GlassButton type="submit" variant="primary" disabled={createTx.isPending}>
+            </Button>
+            <Button type="submit" variant="default" disabled={createTx.isPending}>
               {createTx.isPending ? 'Salvando...' : 'Salvar lançamento'}
-            </GlassButton>
+            </Button>
           </div>
         </form>
-      </GlassCard>
+      </Card>
     </div>
   );
 }
@@ -260,7 +264,7 @@ export function TransferModal({ open, onClose }: { open: boolean; onClose: () =>
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <GlassCard large className="w-full max-w-md bg-[#131317]/95">
+      <Card className="p-5 sm:p-6 w-full max-w-md bg-card">
         <h2 className="text-lg font-semibold">Transferência entre contas</h2>
         <p className="mt-1 text-xs text-[var(--Upside-text-secondary)]">
           Ideal para pagamento de fatura ou envio para conta no exterior (não conta como gasto).
@@ -272,7 +276,7 @@ export function TransferModal({ open, onClose }: { open: boolean; onClose: () =>
               <select
                 value={srcId}
                 onChange={(e) => setFromId(e.target.value)}
-                className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+                className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
               >
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
@@ -286,7 +290,7 @@ export function TransferModal({ open, onClose }: { open: boolean; onClose: () =>
               <select
                 value={dstId}
                 onChange={(e) => setToId(e.target.value)}
-                className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+                className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
               >
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
@@ -298,13 +302,13 @@ export function TransferModal({ open, onClose }: { open: boolean; onClose: () =>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <GlassInput
+            <FormInput
               label={`Valor enviado (${srcAcc?.currency ?? 'BRL'})`}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               required
             />
-            <GlassInput
+            <FormInput
               label="Data"
               type="date"
               value={date}
@@ -314,29 +318,29 @@ export function TransferModal({ open, onClose }: { open: boolean; onClose: () =>
           </div>
 
           {differentCurrency ? (
-            <GlassInput
+            <FormInput
               label={`Valor recebido em ${dstAcc?.currency} (opcional: usa câmbio se vazio)`}
               value={destAmount}
               onChange={(e) => setDestAmount(e.target.value)}
             />
           ) : null}
 
-          <GlassInput
+          <FormInput
             label="Descrição"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
 
           <div className="flex justify-end gap-2 pt-2">
-            <GlassButton type="button" variant="ghost" onClick={onClose}>
+            <Button type="button" variant="ghost" onClick={onClose}>
               Cancelar
-            </GlassButton>
-            <GlassButton type="submit" variant="primary" disabled={createTransfer.isPending}>
+            </Button>
+            <Button type="submit" variant="default" disabled={createTransfer.isPending}>
               {createTransfer.isPending ? 'Transferindo...' : 'Confirmar transferência'}
-            </GlassButton>
+            </Button>
           </div>
         </form>
-      </GlassCard>
+      </Card>
     </div>
   );
 }
@@ -403,10 +407,10 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <GlassCard large className="max-h-[90vh] w-full max-w-2xl overflow-y-auto bg-[#131317]/95">
+      <Card className="p-5 sm:p-6 max-h-[90vh] w-full max-w-2xl overflow-y-auto bg-card">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Importar extrato (CSV / OFX)</h2>
-          <StatusPill tone="accent">Deduplicação automática</StatusPill>
+          <Badge variant="accent">Deduplicação automática</Badge>
         </div>
 
         <div className="mt-4 space-y-3.5">
@@ -416,7 +420,7 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
               <select
                 value={targetAccountId}
                 onChange={(e) => setAccountId(e.target.value)}
-                className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+                className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
               >
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
@@ -430,7 +434,7 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
               <select
                 value={format}
                 onChange={(e) => setFormat(e.target.value as ImportFormat)}
-                className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+                className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
               >
                 <option value="csv">CSV</option>
                 <option value="ofx">OFX (banco brasileiro)</option>
@@ -438,8 +442,8 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
             </label>
           </div>
 
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-white/20 bg-white/[0.03] px-4 py-4 text-xs text-[var(--Upside-text-secondary)] hover:bg-white/[0.06]">
-            <Upload className="h-4 w-4 text-[#FF6A1A]" />
+          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-muted px-4 py-4 text-xs text-[var(--Upside-text-secondary)] hover:bg-muted">
+            <Upload className="h-4 w-4 text-[var(--text-accent)]" />
             Selecionar arquivo .csv ou .ofx
             <input type="file" accept=".csv,.ofx,.txt" onChange={handleFileChange} className="hidden" />
           </label>
@@ -449,17 +453,17 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
             placeholder="Ou cole o conteúdo CSV / OFX aqui..."
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            className="w-full rounded-2xl border border-white/10 bg-white/[0.04] p-3 font-mono text-xs text-white placeholder:text-[var(--Upside-text-muted)] focus:outline-none"
+            className="w-full rounded-2xl border border-border bg-muted p-3 font-mono text-xs text-foreground placeholder:text-[var(--Upside-text-muted)] focus:outline-none"
           />
 
           {previewMut.data && format === 'csv' && previewMut.data.headers.length > 0 && mapping ? (
-            <div className="grid grid-cols-3 gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-xs">
+            <div className="grid grid-cols-3 gap-2 rounded-2xl border border-border bg-muted p-3 text-xs">
               <label className="space-y-1">
                 <span className="text-[var(--Upside-text-muted)]">Coluna Data</span>
                 <select
                   value={mapping.dateColumn}
                   onChange={(e) => setMapping({ ...mapping, dateColumn: e.target.value })}
-                  className="w-full rounded-xl bg-[#1B1B20] px-2 py-1.5 text-white"
+                  className="w-full rounded-xl bg-card px-2 py-1.5 text-foreground"
                 >
                   {previewMut.data.headers.map((h) => (
                     <option key={h} value={h}>
@@ -473,7 +477,7 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
                 <select
                   value={mapping.descriptionColumn}
                   onChange={(e) => setMapping({ ...mapping, descriptionColumn: e.target.value })}
-                  className="w-full rounded-xl bg-[#1B1B20] px-2 py-1.5 text-white"
+                  className="w-full rounded-xl bg-card px-2 py-1.5 text-foreground"
                 >
                   {previewMut.data.headers.map((h) => (
                     <option key={h} value={h}>
@@ -487,7 +491,7 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
                 <select
                   value={mapping.amountColumn}
                   onChange={(e) => setMapping({ ...mapping, amountColumn: e.target.value })}
-                  className="w-full rounded-xl bg-[#1B1B20] px-2 py-1.5 text-white"
+                  className="w-full rounded-xl bg-card px-2 py-1.5 text-foreground"
                 >
                   {previewMut.data.headers.map((h) => (
                     <option key={h} value={h}>
@@ -506,14 +510,14 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
           {previewMut.data ? (
             <div className="space-y-2">
               <div className="flex flex-wrap gap-2 text-xs">
-                <StatusPill tone="success">{previewMut.data.newCount} novas</StatusPill>
-                <StatusPill tone="warning">
+                <Badge variant="success">{previewMut.data.newCount} novas</Badge>
+                <Badge variant="warning">
                   {previewMut.data.duplicateCount} duplicadas ignoradas
-                </StatusPill>
+                </Badge>
               </div>
-              <div className="max-h-48 overflow-y-auto rounded-2xl border border-white/10">
+              <div className="max-h-48 overflow-y-auto rounded-2xl border border-border">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-white/[0.04] text-[var(--Upside-text-muted)]">
+                  <thead className="bg-muted text-[var(--Upside-text-muted)]">
                     <tr>
                       <th className="px-3 py-2">Data</th>
                       <th className="px-3 py-2">Descrição</th>
@@ -541,32 +545,32 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
           ) : null}
 
           <div className="flex justify-end gap-2 pt-2">
-            <GlassButton type="button" variant="ghost" onClick={onClose}>
+            <Button type="button" variant="ghost" onClick={onClose}>
               Fechar
-            </GlassButton>
-            <GlassButton
+            </Button>
+            <Button
               type="button"
               variant="secondary"
               onClick={handlePreview}
               disabled={previewMut.isPending || !content.trim()}
             >
               {previewMut.isPending ? 'Analisando...' : 'Pré-visualizar'}
-            </GlassButton>
+            </Button>
             {previewMut.data && previewMut.data.newCount > 0 ? (
-              <GlassButton
+              <Button
                 type="button"
-                variant="primary"
+                variant="default"
                 onClick={handleCommit}
                 disabled={commitMut.isPending}
               >
                 {commitMut.isPending
                   ? 'Importando...'
                   : `Importar ${previewMut.data.newCount} lançamentos`}
-              </GlassButton>
+              </Button>
             ) : null}
           </div>
         </div>
-      </GlassCard>
+      </Card>
     </div>
   );
 }
@@ -628,20 +632,20 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <GlassCard large className="max-h-[90vh] w-full max-w-2xl overflow-y-auto bg-[#131317]/95">
+      <Card className="p-5 sm:p-6 max-h-[90vh] w-full max-w-2xl overflow-y-auto bg-card">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Regras automáticas</h2>
-          <GlassButton type="button" variant="ghost" onClick={onClose}>
+          <Button type="button" variant="ghost" onClick={onClose}>
             Fechar
-          </GlassButton>
+          </Button>
         </div>
 
         <form
           onSubmit={handleCreate}
-          className="mt-4 space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4"
+          className="mt-4 space-y-3 rounded-2xl border border-border bg-muted p-4"
         >
           <div className="grid gap-3 sm:grid-cols-2">
-            <GlassInput
+            <FormInput
               label="Nome da regra"
               placeholder="Ex.: Uber → Transporte"
               value={name}
@@ -654,7 +658,7 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
                 <select
                   value={operator}
                   onChange={(e) => setOperator(e.target.value as RuleOperator)}
-                  className="rounded-2xl border border-white/10 bg-[#1B1B20] px-2.5 py-2 text-xs text-white"
+                  className="rounded-2xl border border-border bg-card px-2.5 py-2 text-xs text-foreground"
                 >
                   <option value="contains">Contém</option>
                   <option value="starts_with">Começa com</option>
@@ -665,7 +669,7 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
                   placeholder="UBER"
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
-                  className="w-full rounded-2xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-white"
+                  className="w-full rounded-2xl border border-border bg-muted px-3 py-2 text-sm text-foreground"
                   required
                 />
               </div>
@@ -678,7 +682,7 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
               <select
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2 text-sm text-white"
+                className="w-full rounded-2xl border border-border bg-card px-3 py-2 text-sm text-foreground"
               >
                 <option value="">Sem alteração</option>
                 {(categoriesQuery.data ?? []).map((cat) => (
@@ -688,7 +692,7 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
                 ))}
               </select>
             </label>
-            <GlassInput
+            <FormInput
               label="Nome do estabelecimento (opcional)"
               placeholder="Uber"
               value={merchantName}
@@ -702,10 +706,10 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
                 ? `Prévia: ${previewQuery.data.matchCount} transações recentes combinam`
                 : 'Digite um texto para pré-visualizar correspondências'}
             </span>
-            <GlassButton type="submit" variant="primary" disabled={createRule.isPending}>
+            <Button type="submit" variant="default" disabled={createRule.isPending}>
               <Plus className="h-4 w-4" />
               Criar regra
-            </GlassButton>
+            </Button>
           </div>
         </form>
 
@@ -713,36 +717,36 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
           {(rulesQuery.data ?? []).map((r) => (
             <div
               key={r.id}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-muted p-3 text-xs"
             >
               <div>
-                <div className="text-sm font-semibold text-white">{r.name}</div>
+                <div className="text-sm font-semibold text-foreground">{r.name}</div>
                 <div className="text-[var(--Upside-text-muted)]">
                   {r.conditions.map((c) => `${c.field} ${c.operator} "${c.value}"`).join(' E ')} ·{' '}
                   {r.matchCount} aplicações
                 </div>
               </div>
               <div className="flex items-center gap-1.5">
-                <GlassButton
+                <Button variant="secondary"
                   type="button"
                   onClick={() => applyRule.mutate({ id: r.id })}
                   title="Aplicar às transações existentes"
                 >
-                  <Play className="h-3.5 w-3.5 text-[#FF6A1A]" />
+                  <Play className="h-3.5 w-3.5 text-[var(--text-accent)]" />
                   Aplicar
-                </GlassButton>
-                <GlassButton
+                </Button>
+                <Button
                   type="button"
-                  variant="danger"
+                  variant="destructive"
                   onClick={() => deleteRule.mutate({ id: r.id })}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                </GlassButton>
+                </Button>
               </div>
             </div>
           ))}
         </div>
-      </GlassCard>
+      </Card>
     </div>
   );
 }
@@ -790,7 +794,7 @@ export function CategoriesTagsModal({ open, onClose }: { open: boolean; onClose:
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <GlassCard large className="max-h-[90vh] w-full max-w-3xl overflow-y-auto">
+      <Card className="p-5 sm:p-6 max-h-[90vh] w-full max-w-3xl overflow-y-auto">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-semibold">Categorias & Tags</h2>
@@ -798,9 +802,9 @@ export function CategoriesTagsModal({ open, onClose }: { open: boolean; onClose:
               Escolha o ícone Tabler e a cor de cada categoria.
             </p>
           </div>
-          <GlassButton type="button" variant="ghost" onClick={onClose}>
+          <Button type="button" variant="ghost" onClick={onClose}>
             Fechar
-          </GlassButton>
+          </Button>
         </div>
 
         <div className="mt-4 grid gap-5 lg:grid-cols-2">
@@ -862,7 +866,7 @@ export function CategoriesTagsModal({ open, onClose }: { open: boolean; onClose:
 
               <div className="flex justify-end gap-2">
                 {editingCatId ? (
-                  <GlassButton
+                  <Button
                     type="button"
                     variant="ghost"
                     onClick={() => {
@@ -871,11 +875,11 @@ export function CategoriesTagsModal({ open, onClose }: { open: boolean; onClose:
                     }}
                   >
                     Cancelar edição
-                  </GlassButton>
+                  </Button>
                 ) : null}
-                <GlassButton type="submit" variant="primary">
+                <Button type="submit" variant="default">
                   {editingCatId ? 'Salvar categoria' : 'Adicionar categoria'}
-                </GlassButton>
+                </Button>
               </div>
             </form>
 
@@ -940,9 +944,9 @@ export function CategoriesTagsModal({ open, onClose }: { open: boolean; onClose:
                 onChange={(e) => setTagName(e.target.value)}
                 className="w-full rounded-[12px] border border-[var(--border-default)] bg-[var(--surface-elevated)] px-3 py-2 text-xs text-[var(--text-primary)]"
               />
-              <GlassButton type="submit" variant="primary">
+              <Button type="submit" variant="default">
                 +
-              </GlassButton>
+              </Button>
             </form>
             <div className="max-h-96 space-y-1.5 overflow-y-auto">
               {(tagsQuery.data ?? []).map((t) => (
@@ -963,7 +967,7 @@ export function CategoriesTagsModal({ open, onClose }: { open: boolean; onClose:
             </div>
           </div>
         </div>
-      </GlassCard>
+      </Card>
     </div>
   );
 }

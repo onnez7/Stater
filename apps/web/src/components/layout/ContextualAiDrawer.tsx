@@ -1,10 +1,12 @@
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useTRPC } from '@upside/api-client';
 import type { AiGenerativeWidget } from '@upside/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
 import { Bot, Send, Sparkles, X } from 'lucide-react';
 import { useState } from 'react';
-import { GlassButton, StatusPill } from '../ui/Glass';
+
 
 function MiniWidget({ widget }: { widget: AiGenerativeWidget }) {
   if (widget.type === 'kpi_grid') {
@@ -159,9 +161,9 @@ export function ContextualAiDrawer({
               <div className="mb-1 flex items-center justify-between gap-2">
                 <span className="font-semibold">{m.role === 'user' ? 'Você' : 'Upside IA'}</span>
                 {m.role === 'assistant' && m.locality ? (
-                  <StatusPill tone={m.locality === 'local' ? 'success' : 'accent'}>
+                  <Badge variant={m.locality === 'local' ? 'success' : 'accent'}>
                     {m.locality === 'local' ? 'Local' : 'Nuvem'}
-                  </StatusPill>
+                  </Badge>
                 ) : null}
               </div>
               <p className="whitespace-pre-wrap leading-relaxed text-[var(--Upside-text-primary)]">
@@ -193,9 +195,9 @@ export function ContextualAiDrawer({
           placeholder="Perguntar sobre esta tela..."
           className="flex-1 rounded-full border border-white/12 bg-white/[0.06] px-3.5 py-2 text-xs text-white focus:border-[#FF6A1A]/60 focus:outline-none"
         />
-        <GlassButton type="submit" variant="primary" disabled={sendMessage.isPending}>
+        <Button type="submit" variant="default" disabled={sendMessage.isPending}>
           <Send className="h-3.5 w-3.5" />
-        </GlassButton>
+        </Button>
       </form>
     </div>
   );

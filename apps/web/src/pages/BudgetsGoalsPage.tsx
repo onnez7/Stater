@@ -1,3 +1,7 @@
+import { Badge } from '@/components/ui/badge';
+import { FormInput } from '@/components/ui/form-input';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useTRPC } from '@upside/api-client';
 import { toMinorUnits } from '@upside/core';
 import { useFormatMoney } from '@upside/shared-hooks';
@@ -5,12 +9,7 @@ import type { BudgetBucket, Currency } from '@upside/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PiggyBank, Plus, Target, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import {
-  GlassButton,
-  GlassCard,
-  GlassInput,
-  StatusPill,
-} from '../components/ui/Glass';
+
 
 const BUCKET_LABELS: Record<BudgetBucket, string> = {
   needs: 'Necessidades (50%)',
@@ -135,11 +134,11 @@ export function BudgetsGoalsPage() {
             type="month"
             value={yearMonth}
             onChange={(e) => setYearMonth(e.target.value)}
-            className="rounded-full border border-white/10 bg-[#1B1B20] px-3.5 py-2 text-xs text-white"
+            className="rounded-full border border-border bg-card px-3.5 py-2 text-xs text-foreground"
           />
           {tab === 'budgets' ? (
-            <GlassButton
-              variant="primary"
+            <Button
+              variant="default"
               onClick={() => {
                 setBCategoryId(expenseCats[0]?.id ?? '');
                 setBudgetOpen(true);
@@ -147,25 +146,25 @@ export function BudgetsGoalsPage() {
             >
               <Plus className="h-4 w-4" />
               Novo orçamento
-            </GlassButton>
+            </Button>
           ) : (
-            <GlassButton variant="primary" onClick={() => setGoalOpen(true)}>
+            <Button variant="default" onClick={() => setGoalOpen(true)}>
               <Plus className="h-4 w-4" />
               Nova meta
-            </GlassButton>
+            </Button>
           )}
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1.5 rounded-full border border-white/10 bg-white/[0.04] p-1 w-fit">
+      <div className="flex gap-1.5 rounded-full border border-border bg-muted p-1 w-fit">
         <button
           type="button"
           onClick={() => setTab('budgets')}
           className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-medium transition ${
             tab === 'budgets'
               ? 'bg-[#FF6A1A] text-white'
-              : 'text-[var(--Upside-text-secondary)] hover:text-white'
+              : 'text-[var(--Upside-text-secondary)] hover:text-foreground'
           }`}
         >
           Orçamentos ({summary?.items.length ?? 0})
@@ -176,7 +175,7 @@ export function BudgetsGoalsPage() {
           className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-medium transition ${
             tab === 'goals'
               ? 'bg-[#FF6A1A] text-white'
-              : 'text-[var(--Upside-text-secondary)] hover:text-white'
+              : 'text-[var(--Upside-text-secondary)] hover:text-foreground'
           }`}
         >
           Metas ({goals.length})
@@ -186,7 +185,7 @@ export function BudgetsGoalsPage() {
       {tab === 'budgets' ? (
         <div className="space-y-4">
           {/* 50 / 30 / 20 Rule */}
-          <GlassCard className="space-y-3">
+          <Card className="p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">Distribuição 50 / 30 / 20 ({yearMonth})</h2>
               <span className="text-xs text-[var(--Upside-text-secondary)]">
@@ -203,11 +202,11 @@ export function BudgetsGoalsPage() {
               ).map((b) => (
                 <div
                   key={b.key}
-                  className="rounded-2xl border border-white/10 bg-white/[0.04] p-3"
+                  className="rounded-2xl border border-border bg-muted p-3"
                 >
                   <div className="text-[var(--Upside-text-muted)]">{b.title}</div>
                   <div className="mt-1 flex items-baseline justify-between">
-                    <span className="text-base font-semibold text-white tabular-nums">
+                    <span className="text-base font-semibold text-foreground tabular-nums">
                       {b.d?.actualPct ?? 0}%
                     </span>
                     <span className="tabular-nums text-[var(--Upside-text-secondary)]">
@@ -217,13 +216,13 @@ export function BudgetsGoalsPage() {
                 </div>
               ))}
             </div>
-          </GlassCard>
+          </Card>
 
           {/* Budget items */}
           {(summary?.items.length ?? 0) === 0 ? (
-            <GlassCard className="py-10 text-center text-xs text-[var(--Upside-text-muted)]">
+            <Card className="p-5 py-10 text-center text-xs text-[var(--Upside-text-muted)]">
               Nenhum orçamento configurado ainda. Defina limites por categoria com alerta de 80%.
-            </GlassCard>
+            </Card>
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {summary?.items.map((item) => {
@@ -234,18 +233,18 @@ export function BudgetsGoalsPage() {
                       ? '#F59E0B'
                       : item.categoryColor || '#2BD97C';
                 return (
-                  <GlassCard key={item.id} className="space-y-3">
+                  <Card key={item.id} className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-semibold">{item.categoryName}</span>
                           {item.rolloverEnabled ? (
-                            <StatusPill tone="accent">Rollover</StatusPill>
+                            <Badge variant="accent">Rollover</Badge>
                           ) : null}
                           {item.status !== 'ok' ? (
-                            <StatusPill tone="warning">
+                            <Badge variant="warning">
                               {item.status === 'exceeded' ? 'Estourado' : `${item.percentUsed}%`}
-                            </StatusPill>
+                            </Badge>
                           ) : null}
                         </div>
                         <div className="mt-0.5 text-[11px] text-[var(--Upside-text-muted)]">
@@ -264,7 +263,7 @@ export function BudgetsGoalsPage() {
                       </button>
                     </div>
 
-                    <div className="h-2.5 overflow-hidden rounded-full bg-white/[0.08]">
+                    <div className="h-2.5 overflow-hidden rounded-full bg-muted">
                       <div
                         className="h-full rounded-full transition-all"
                         style={{
@@ -282,7 +281,7 @@ export function BudgetsGoalsPage() {
                         Limite: {formatMoney(item.effectiveLimitMinor, baseCurr)}
                       </span>
                     </div>
-                  </GlassCard>
+                  </Card>
                 );
               })}
             </div>
@@ -291,16 +290,16 @@ export function BudgetsGoalsPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {goals.length === 0 ? (
-            <GlassCard className="md:col-span-2 py-10 text-center text-xs text-[var(--Upside-text-muted)]">
+            <Card className="p-5 md:col-span-2 py-10 text-center text-xs text-[var(--Upside-text-muted)]">
               Nenhuma meta cadastrada ainda. Crie sua reserva de emergência, viagem ou objetivo.
-            </GlassCard>
+            </Card>
           ) : (
             goals.map((g) => (
-              <GlassCard key={g.id} className="space-y-3">
+              <Card key={g.id} className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <span
-                      className="flex h-9 w-9 items-center justify-center rounded-xl text-white"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl text-foreground"
                       style={{ backgroundColor: g.color }}
                     >
                       <Target className="h-4 w-4" />
@@ -322,7 +321,7 @@ export function BudgetsGoalsPage() {
                   </button>
                 </div>
 
-                <div className="h-2.5 overflow-hidden rounded-full bg-white/[0.08]">
+                <div className="h-2.5 overflow-hidden rounded-full bg-muted">
                   <div
                     className="h-full rounded-full transition-all"
                     style={{ width: `${g.progressPct}%`, backgroundColor: g.color }}
@@ -338,7 +337,7 @@ export function BudgetsGoalsPage() {
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px] text-[var(--Upside-text-secondary)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5 text-[11px] text-[var(--Upside-text-secondary)]">
                   <span>
                     {g.requiredMonthlyMinor
                       ? `Necessário: ${formatMoney(g.requiredMonthlyMinor, g.currency)}/mês`
@@ -347,7 +346,7 @@ export function BudgetsGoalsPage() {
                         : `Falta ${formatMoney(g.remainingMinor, g.currency)}`}
                   </span>
                   {!g.accountId ? (
-                    <GlassButton
+                    <Button
                       variant="secondary"
                       className="px-3 py-1 text-xs"
                       onClick={() =>
@@ -356,10 +355,10 @@ export function BudgetsGoalsPage() {
                     >
                       <PiggyBank className="h-3.5 w-3.5" />
                       Aportar
-                    </GlassButton>
+                    </Button>
                   ) : null}
                 </div>
-              </GlassCard>
+              </Card>
             ))
           )}
         </div>
@@ -372,13 +371,13 @@ export function BudgetsGoalsPage() {
           onClick={() => setBudgetOpen(false)}
         >
           <div className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <GlassCard large className="space-y-4 bg-[#131317]/95">
+            <Card className="p-5 sm:p-6 space-y-4 bg-card">
               <h2 className="text-lg font-semibold">Novo orçamento</h2>
               <form onSubmit={handleSaveBudget} className="space-y-3">
                 <select
                   value={bCategoryId}
                   onChange={(e) => setBCategoryId(e.target.value)}
-                  className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+                  className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
                   required
                 >
                   {expenseCats.map((c) => (
@@ -388,7 +387,7 @@ export function BudgetsGoalsPage() {
                   ))}
                 </select>
                 <div className="grid grid-cols-2 gap-3">
-                  <GlassInput
+                  <FormInput
                     label={`Limite mensal (${baseCurr})`}
                     value={bLimit}
                     onChange={(e) => setBLimit(e.target.value)}
@@ -401,7 +400,7 @@ export function BudgetsGoalsPage() {
                     <select
                       value={bBucket}
                       onChange={(e) => setBBucket(e.target.value as BudgetBucket)}
-                      className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+                      className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
                     >
                       <option value="needs">Necessidades (50%)</option>
                       <option value="wants">Desejos (30%)</option>
@@ -426,15 +425,15 @@ export function BudgetsGoalsPage() {
                   Aplicar todos os meses (recorrente)
                 </label>
                 <div className="flex justify-end gap-2">
-                  <GlassButton type="button" variant="ghost" onClick={() => setBudgetOpen(false)}>
+                  <Button type="button" variant="ghost" onClick={() => setBudgetOpen(false)}>
                     Cancelar
-                  </GlassButton>
-                  <GlassButton type="submit" variant="primary" disabled={upsertBudget.isPending}>
+                  </Button>
+                  <Button type="submit" variant="default" disabled={upsertBudget.isPending}>
                     Salvar orçamento
-                  </GlassButton>
+                  </Button>
                 </div>
               </form>
-            </GlassCard>
+            </Card>
           </div>
         </div>
       ) : null}
@@ -446,10 +445,10 @@ export function BudgetsGoalsPage() {
           onClick={() => setGoalOpen(false)}
         >
           <div className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <GlassCard large className="space-y-4 bg-[#131317]/95">
+            <Card className="p-5 sm:p-6 space-y-4 bg-card">
               <h2 className="text-lg font-semibold">Nova meta</h2>
               <form onSubmit={handleCreateGoal} className="space-y-3">
-                <GlassInput
+                <FormInput
                   label="Nome da meta"
                   placeholder="Ex: Reserva de emergência"
                   value={gName}
@@ -457,25 +456,25 @@ export function BudgetsGoalsPage() {
                   required
                 />
                 <div className="grid grid-cols-2 gap-3">
-                  <GlassInput
+                  <FormInput
                     label={`Valor objetivo (${baseCurr})`}
                     value={gTarget}
                     onChange={(e) => setGTarget(e.target.value)}
                     required
                   />
-                  <GlassInput
+                  <FormInput
                     label="Valor inicial"
                     value={gCurrent}
                     onChange={(e) => setGCurrent(e.target.value)}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <GlassInput
+                  <FormInput
                     label="Aporte mensal previsto"
                     value={gMonthly}
                     onChange={(e) => setGMonthly(e.target.value)}
                   />
-                  <GlassInput
+                  <FormInput
                     label="Data alvo"
                     type="date"
                     value={gDate}
@@ -485,7 +484,7 @@ export function BudgetsGoalsPage() {
                 <select
                   value={gAccountId}
                   onChange={(e) => setGAccountId(e.target.value)}
-                  className="w-full rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+                  className="w-full rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
                 >
                   <option value="">Acompanhar manualmente (sem conta vinculada)</option>
                   {(accountsQuery.data ?? [])
@@ -497,15 +496,15 @@ export function BudgetsGoalsPage() {
                     ))}
                 </select>
                 <div className="flex justify-end gap-2">
-                  <GlassButton type="button" variant="ghost" onClick={() => setGoalOpen(false)}>
+                  <Button type="button" variant="ghost" onClick={() => setGoalOpen(false)}>
                     Cancelar
-                  </GlassButton>
-                  <GlassButton type="submit" variant="primary" disabled={createGoal.isPending}>
+                  </Button>
+                  <Button type="submit" variant="default" disabled={createGoal.isPending}>
                     Criar meta
-                  </GlassButton>
+                  </Button>
                 </div>
               </form>
-            </GlassCard>
+            </Card>
           </div>
         </div>
       ) : null}
@@ -517,7 +516,7 @@ export function BudgetsGoalsPage() {
           onClick={() => setContribGoal(null)}
         >
           <div className="w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
-            <GlassCard large className="space-y-4 bg-[#131317]/95">
+            <Card className="p-5 sm:p-6 space-y-4 bg-card">
               <h2 className="text-lg font-semibold">Aportar em {contribGoal.name}</h2>
               <form
                 onSubmit={async (e) => {
@@ -533,22 +532,22 @@ export function BudgetsGoalsPage() {
                 }}
                 className="space-y-3"
               >
-                <GlassInput
+                <FormInput
                   label={`Valor (${contribGoal.currency})`}
                   value={contribAmount}
                   onChange={(e) => setContribAmount(e.target.value)}
                   required
                 />
                 <div className="flex justify-end gap-2">
-                  <GlassButton type="button" variant="ghost" onClick={() => setContribGoal(null)}>
+                  <Button type="button" variant="ghost" onClick={() => setContribGoal(null)}>
                     Cancelar
-                  </GlassButton>
-                  <GlassButton type="submit" variant="primary">
+                  </Button>
+                  <Button type="submit" variant="default">
                     Confirmar aporte
-                  </GlassButton>
+                  </Button>
                 </div>
               </form>
-            </GlassCard>
+            </Card>
           </div>
         </div>
       ) : null}

@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { parseNaturalLanguageTransaction } from '@upside/core';
-import { encryptSecret } from '@upside/core/crypto';
 import {
   aiConversation,
   aiInsight,
@@ -41,6 +40,7 @@ import {
   transcribeVoiceToTransaction,
 } from '../../lib/ai-runtime';
 import { executeFinancialTool } from '../../lib/ai-tools';
+import { mcpEnabled } from '../../lib/mcp-server';
 import { todayIsoDate } from '../../lib/finance-helpers';
 import { createTRPCRouter, protectedProcedure, spaceProcedure } from '../init';
 
@@ -69,25 +69,18 @@ export const aiRouter = createTRPCRouter({
   updateSettings: protectedProcedure
     .input(updateAiSettingsSchema)
     .mutation(async ({ ctx, input }) => {
+      if (input.openaiApiKey !== undefined || input.geminiApiKey !== undefined ||
+          input.ollamaBaseUrl !== undefined || input.whisperUrl !== undefined) {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Integrações são gerenciadas pelo administrador.' });
+      }
       const [existing] = await ctx.db
         .select()
         .from(aiUserSettings)
         .where(eq(aiUserSettings.userId, ctx.user.id))
         .limit(1);
 
-      const nextOpenai =
-        input.openaiApiKey === undefined
-          ? existing?.encryptedOpenaiKey ?? null
-          : input.openaiApiKey && input.openaiApiKey.trim().length > 0
-            ? encryptSecret(input.openaiApiKey.trim(), env.APP_ENCRYPTION_KEY)
-            : null;
-
-      const nextGemini =
-        input.geminiApiKey === undefined
-          ? existing?.encryptedGeminiKey ?? null
-          : input.geminiApiKey && input.geminiApiKey.trim().length > 0
-            ? encryptSecret(input.geminiApiKey.trim(), env.APP_ENCRYPTION_KEY)
-            : null;
+      const nextOpenai = existing?.encryptedOpenaiKey ?? null;
+      const nextGemini = existing?.encryptedGeminiKey ?? null;
 
       if (!existing) {
         await ctx.db.insert(aiUserSettings).values({
@@ -407,7 +400,10 @@ export const aiRouter = createTRPCRouter({
     }));
   }),
 
-  createMcpToken: spaceProcedure
+  createMcpToken: spaceProcedure.use(async ({ next }) => {
+    if (!(await mcpEnabled())) throw new TRPCError({ code: 'FORBIDDEN' });
+    return next();
+  })
     .input(createMcpTokenSchema)
     .mutation(async ({ ctx, input }) => {
       const rawToken = generateOpaqueToken('st_mcp_');

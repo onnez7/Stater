@@ -376,20 +376,5 @@ export const adminRouter = createTRPCRouter({
       .limit(100);
   }),
 
-  completePasswordChange: adminProcedure.mutation(async ({ ctx }) => {
-    await ctx.db
-      .update(user)
-      .set({ mustChangePassword: false, updatedAt: new Date() })
-      .where(eq(user.id, ctx.user.id));
 
-    await ctx.db.insert(adminAuditLog).values({
-      id: randomUUID(),
-      adminUserId: ctx.user.id,
-      action: 'admin.password_rotated',
-      targetType: 'user',
-      targetId: ctx.user.id,
-    });
-
-    return { ok: true };
-  }),
 });

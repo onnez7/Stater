@@ -8,7 +8,7 @@ import {
   whatsappLink,
 } from '@upside/db';
 import { TRPCError } from '@trpc/server';
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   runSpaceSubscriptionReconciliation,
@@ -126,8 +126,19 @@ export const reconciliationRouter = createTRPCRouter({
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Transação não encontrada para mesclagem.' });
       }
 
+      if (prov.id === plug.id || prov.reviewStatus !== 'provisional' || plug.origin !== 'pluggy' ||
+          prov.currency !== plug.currency || prov.amountMinor !== plug.amountMinor) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Par incompatível para conciliação.' });
+      }
       const now = new Date();
       await ctx.db.transaction(async (tx) => {
+        const locked = await tx.select().from(transaction).where(and(eq(transaction.spaceId, ctx.spaceId),
+          inArray(transaction.id, [prov.id, plug.id]), isNull(transaction.deletedAt)))
+          .orderBy(transaction.id).for('update');
+        if (locked.length !== 2 || locked.some(t => t.updatedAt.getTime() !==
+            (t.id === prov.id ? prov : plug).updatedAt.getTime())) {
+          throw new TRPCError({ code: 'CONFLICT', message: 'Os lançamentos mudaram. Atualize a revisão.' });
+        }
         // Pluggy e a fonte de verdade para valor, data, conta e externalId;
         // copia informacao rica (categoria, estabelecimento, itens, notas, recibo, CNPJ) do provisorio
         await tx
@@ -222,6 +233,8 @@ export const reconciliationRouter = createTRPCRouter({
           and(
             eq(transaction.id, input.provisionalTxId),
             eq(transaction.spaceId, ctx.spaceId),
+            eq(transaction.reviewStatus, 'provisional'),
+            isNotNull(transaction.mergedIntoId),
           ),
         );
       return { ok: true };
@@ -259,6 +272,8 @@ export const reconciliationRouter = createTRPCRouter({
         .where(
           and(
             eq(transaction.spaceId, ctx.spaceId),
+            eq(transaction.reviewStatus, 'pending_review'),
+            isNull(transaction.deletedAt),
             inArray(transaction.id, input.transactionIds),
           ),
         );

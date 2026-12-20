@@ -1,3 +1,7 @@
+import { Badge } from '@/components/ui/badge';
+import { FormInput } from '@/components/ui/form-input';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useTRPC } from '@upside/api-client';
 import { useFormatMoney, useMe, usePrivacyMode, useSpaces, useTheme } from '@upside/shared-hooks';
 import { spaceAccentPresets, type ThemeId } from '@upside/ui-tokens';
@@ -24,7 +28,7 @@ import { useState } from 'react';
 import { PluggyConnectButton } from '../components/pluggy/PluggyConnectButton';
 import { WhatsAppSettingsSection } from '../components/settings/WhatsAppSettingsSection';
 import { Avatar, AvatarFallback, AvatarImage } from '../components/ui/avatar';
-import { GlassButton, GlassCard, GlassInput, StatusPill } from '../components/ui/Glass';
+
 import { InstitutionLogo } from '../components/ui/InstitutionLogo';
 import { Switch } from '../components/ui/switch';
 import { authClient } from '../lib/auth-client';
@@ -32,7 +36,10 @@ import { fileToDataUrl } from '../lib/utils';
 
 type TabKey = 'profile' | 'security' | 'spaces' | 'connections' | 'whatsapp';
 
+import { AiMcpPage } from './AiMcpPage';
+
 export function SettingsPage() {
+  const { data: me } = useMe();
   const [tab, setTab] = useState<TabKey>('profile');
 
   return (
@@ -71,6 +78,10 @@ export function SettingsPage() {
 
       {tab === 'profile' ? <ProfileTab /> : null}
       {tab === 'security' ? <SecurityTab /> : null}
+      {tab === 'security' && me?.mcpEnabled && <details className="rounded-xl border bg-card p-5">
+        <summary className="mb-4 cursor-pointer font-medium">Avançado · Acesso MCP</summary>
+        <AiMcpPage advanced />
+      </details>}
       {tab === 'spaces' ? <SpacesTab /> : null}
       {tab === 'connections' ? <ConnectionsTab /> : null}
       {tab === 'whatsapp' ? <WhatsAppSettingsSection /> : null}
@@ -148,7 +159,7 @@ function ProfileTab() {
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Profile Photo + 5-Theme Switcher */}
-        <GlassCard className="space-y-5">
+        <Card className="p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
             <div className="flex items-center gap-3.5">
               <Avatar className="h-14 w-14">
@@ -181,13 +192,13 @@ function ProfileTab() {
                 />
               </label>
               {me?.user.image ? (
-                <GlassButton
+                <Button
                   type="button"
                   variant="ghost"
                   onClick={() => updateAvatar.mutate({ image: null })}
                 >
                   Remover
-                </GlassButton>
+                </Button>
               ) : null}
             </div>
           </div>
@@ -281,17 +292,17 @@ function ProfileTab() {
             </div>
             <Switch checked={privacyMode} onCheckedChange={togglePrivacy} />
           </div>
-        </GlassCard>
+        </Card>
 
         {/* Right column: Resend Email & LGPD/Danger */}
         <div className="space-y-4">
-          <GlassCard className="space-y-4">
+          <Card className="p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-base font-semibold">
                 <IconMail size={18} className="text-[var(--text-accent)]" />
                 E-mail & Notificações (Resend)
               </div>
-              <StatusPill tone="accent">Transacional</StatusPill>
+              <Badge variant="accent">Transacional</Badge>
             </div>
             <p className="text-xs text-[var(--text-secondary)]">
               Envio automático de verificação de conta, redefinição de senha, convites privados e
@@ -331,7 +342,7 @@ function ProfileTab() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <GlassButton
+              <Button
                 type="button"
                 variant="secondary"
                 disabled={sendTestEmail.isPending}
@@ -347,28 +358,28 @@ function ProfileTab() {
               >
                 <IconSend size={15} />
                 {sendTestEmail.isPending ? 'Enviando...' : 'Enviar e-mail de teste'}
-              </GlassButton>
+              </Button>
               {emailStatus ? (
                 <span className="text-xs text-[var(--text-secondary)]">{emailStatus}</span>
               ) : null}
             </div>
-          </GlassCard>
+          </Card>
 
-          <GlassCard className="flex flex-col justify-between space-y-5">
+          <Card className="p-5 flex flex-col justify-between space-y-5">
             <div>
               <h2 className="text-base font-semibold">Seus dados (LGPD & App Store)</h2>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
                 Exporte todos os seus dados em JSON ou exclua sua conta permanentemente.
               </p>
               <div className="mt-4">
-                <GlassButton
+                <Button variant="secondary"
                   type="button"
                   onClick={handleExportJson}
                   disabled={exportQuery.isFetching}
                 >
                   <Download className="h-4 w-4 text-[var(--text-accent)]" />
                   {exportQuery.isFetching ? 'Exportando...' : 'Exportar meus dados (JSON)'}
-                </GlassButton>
+                </Button>
               </div>
             </div>
 
@@ -380,7 +391,7 @@ function ProfileTab() {
 
               {deleteConfirmOpen ? (
                 <form onSubmit={handleDeleteAccount} className="mt-3 space-y-3">
-                  <GlassInput
+                  <FormInput
                     label="Confirme sua senha"
                     type="password"
                     value={deletePassword}
@@ -391,31 +402,31 @@ function ProfileTab() {
                     <p className="text-xs text-[var(--status-error)]">{deleteError}</p>
                   ) : null}
                   <div className="flex gap-2">
-                    <GlassButton
+                    <Button
                       type="button"
                       variant="ghost"
                       onClick={() => setDeleteConfirmOpen(false)}
                     >
                       Cancelar
-                    </GlassButton>
-                    <GlassButton type="submit" variant="danger">
+                    </Button>
+                    <Button type="submit" variant="destructive">
                       Excluir definitivamente
-                    </GlassButton>
+                    </Button>
                   </div>
                 </form>
               ) : (
-                <GlassButton
+                <Button
                   type="button"
-                  variant="danger"
+                  variant="destructive"
                   className="mt-3"
                   onClick={() => setDeleteConfirmOpen(true)}
                 >
                   <Trash2 className="h-4 w-4" />
                   Excluir minha conta
-                </GlassButton>
+                </Button>
               )}
             </div>
-          </GlassCard>
+          </Card>
         </div>
       </div>
     </div>
@@ -504,15 +515,15 @@ function SecurityTab() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <GlassCard className="space-y-4">
+      <Card className="p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-base font-semibold">
-            <Shield className="h-4 w-4 text-[#FF6A1A]" />
+            <Shield className="h-4 w-4 text-[var(--text-accent)]" />
             Autenticação 2FA (TOTP)
           </div>
-          <StatusPill tone={me?.user.twoFactorEnabled ? 'success' : 'warning'}>
+          <Badge variant={me?.user.twoFactorEnabled ? 'success' : 'warning'}>
             {me?.user.twoFactorEnabled ? 'Ativo' : 'Desativado'}
-          </StatusPill>
+          </Badge>
         </div>
 
         {me?.user.twoFactorEnabled ? (
@@ -520,16 +531,16 @@ function SecurityTab() {
             <p className="text-xs text-[var(--Upside-text-secondary)]">
               2FA está ativo na sua conta. Para desativar, informe sua senha atual.
             </p>
-            <GlassInput
+            <FormInput
               label="Senha atual"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
             />
-            <GlassButton type="submit" variant="danger">
+            <Button type="submit" variant="destructive">
               Desativar 2FA
-            </GlassButton>
+            </Button>
           </form>
         ) : totpUri ? (
           <form onSubmit={handleConfirm2FA} className="space-y-3">
@@ -544,70 +555,70 @@ function SecurityTab() {
               />
             ) : null}
             {backupCodes.length > 0 ? (
-              <div className="rounded-2xl border border-white/10 bg-black/30 p-3">
+              <div className="rounded-2xl border border-border bg-black/30 p-3">
                 <div className="text-xs font-medium text-[#FF8E52]">Códigos de recuperação:</div>
-                <div className="mt-1 grid grid-cols-2 gap-1 font-mono text-xs text-white/80">
+                <div className="mt-1 grid grid-cols-2 gap-1 font-mono text-xs text-foreground">
                   {backupCodes.map((code) => (
                     <span key={code}>{code}</span>
                   ))}
                 </div>
               </div>
             ) : null}
-            <GlassInput
+            <FormInput
               label="Código de 6 dígitos"
               value={verifyCode}
               onChange={(e) => setVerifyCode(e.target.value)}
               maxLength={6}
               required
             />
-            <GlassButton type="submit" variant="primary">
+            <Button type="submit" variant="default">
               Confirmar e ativar 2FA
-            </GlassButton>
+            </Button>
           </form>
         ) : (
           <form onSubmit={handleStart2FA} className="space-y-3">
             <p className="text-xs text-[var(--Upside-text-secondary)]">
               Proteja seus dados financeiros exigindo um código temporário ao entrar.
             </p>
-            <GlassInput
+            <FormInput
               label="Sua senha"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
             />
-            <GlassButton type="submit" variant="primary">
+            <Button type="submit" variant="default">
               Gerar QR Code 2FA
-            </GlassButton>
+            </Button>
           </form>
         )}
 
         {secError ? <p className="text-xs text-[#FF5468]">{secError}</p> : null}
-      </GlassCard>
+      </Card>
 
       <div className="space-y-4">
-        <GlassCard className="space-y-3">
+        <Card className="p-5 space-y-3">
           <div className="flex items-center gap-2 text-base font-semibold">
-            <KeyRound className="h-4 w-4 text-[#FF6A1A]" />
+            <KeyRound className="h-4 w-4 text-[var(--text-accent)]" />
             Passkeys (Face ID / Touch ID / Windows Hello)
           </div>
           <div className="flex gap-2">
-            <GlassInput
+            <FormInput
               placeholder="Nome do dispositivo"
               value={passkeyName}
               onChange={(e) => setPasskeyName(e.target.value)}
               className="flex-1"
             />
-            <GlassButton type="button" variant="primary" onClick={handleAddPasskey}>
+            <Button type="button" variant="default" onClick={handleAddPasskey}>
               <Plus className="h-4 w-4" />
               Adicionar
-            </GlassButton>
+            </Button>
           </div>
           <div className="space-y-2">
             {(passkeysQuery.data ?? []).map((pk) => (
               <div
                 key={pk.id}
-                className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm"
+                className="flex items-center justify-between rounded-2xl border border-border bg-muted px-3 py-2 text-sm"
               >
                 <span>{pk.name ?? 'Passkey'}</span>
                 <button
@@ -623,21 +634,21 @@ function SecurityTab() {
               </div>
             ))}
           </div>
-        </GlassCard>
+        </Card>
 
-        <GlassCard className="space-y-3">
+        <Card className="p-5 space-y-3">
           <div className="flex items-center gap-2 text-base font-semibold">
-            <Smartphone className="h-4 w-4 text-[#FF6A1A]" />
+            <Smartphone className="h-4 w-4 text-[var(--text-accent)]" />
             Sessões ativas
           </div>
           <div className="space-y-2">
             {(sessionsQuery.data ?? []).map((sess) => (
               <div
                 key={sess.id}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-muted px-3 py-2 text-xs"
               >
                 <div className="min-w-0">
-                  <div className="truncate font-medium text-white">
+                  <div className="truncate font-medium text-foreground">
                     {sess.userAgent ?? 'Sessão desconhecida'}
                   </div>
                   <div className="text-[var(--Upside-text-muted)]">
@@ -657,7 +668,7 @@ function SecurityTab() {
               </div>
             ))}
           </div>
-        </GlassCard>
+        </Card>
       </div>
     </div>
   );
@@ -686,13 +697,13 @@ function SpacesTab() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <GlassCard className="space-y-3">
+      <Card className="p-5 space-y-3">
         <h2 className="text-base font-semibold">Seus espaços (perfis)</h2>
         <div className="space-y-2">
           {spaces.map((space) => (
             <div
               key={space.id}
-              className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] p-3"
+              className="flex items-center justify-between rounded-2xl border border-border bg-muted p-3"
             >
               <div className="flex items-center gap-3">
                 <span
@@ -707,21 +718,21 @@ function SpacesTab() {
                 </div>
               </div>
               {space.id === activeSpace?.id ? (
-                <StatusPill tone="success">Ativo</StatusPill>
+                <Badge variant="success">Ativo</Badge>
               ) : (
-                <GlassButton type="button" onClick={() => switchSpace(space.id)}>
+                <Button variant="secondary" type="button" onClick={() => switchSpace(space.id)}>
                   Ativar
-                </GlassButton>
+                </Button>
               )}
             </div>
           ))}
         </div>
-      </GlassCard>
+      </Card>
 
-      <GlassCard>
+      <Card className="p-5">
         <h2 className="text-base font-semibold">Novo espaço</h2>
         <form onSubmit={handleCreate} className="mt-4 space-y-3">
-          <GlassInput
+          <FormInput
             label="Nome"
             placeholder="Ex.: Trabalho ou Empresa"
             value={name}
@@ -732,7 +743,7 @@ function SpacesTab() {
             <select
               value={kind}
               onChange={(e) => setKind(e.target.value as SpaceKind)}
-              className="rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+              className="rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
             >
               <option value="personal">Pessoal</option>
               <option value="work">Trabalho</option>
@@ -741,7 +752,7 @@ function SpacesTab() {
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value as Currency)}
-              className="rounded-2xl border border-white/10 bg-[#1B1B20] px-3 py-2.5 text-sm text-white"
+              className="rounded-2xl border border-border bg-card px-3 py-2.5 text-sm text-foreground"
             >
               <option value="BRL">BRL</option>
               <option value="USD">USD</option>
@@ -749,7 +760,7 @@ function SpacesTab() {
             </select>
           </div>
           {kind === 'business' ? (
-            <GlassInput
+            <FormInput
               label="CNPJ (opcional)"
               value={cnpj}
               onChange={(e) => setCnpj(e.target.value)}
@@ -768,12 +779,12 @@ function SpacesTab() {
               />
             ))}
           </div>
-          <GlassButton type="submit" variant="primary">
+          <Button type="submit" variant="default">
             <Plus className="h-4 w-4" />
             Criar espaço
-          </GlassButton>
+          </Button>
         </form>
-      </GlassCard>
+      </Card>
     </div>
   );
 }
@@ -821,23 +832,23 @@ function InvitesTab() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <GlassCard>
+      <Card className="p-5">
         <div className="flex items-center gap-2 text-base font-semibold">
-          <UserPlus className="h-4 w-4 text-[#FF6A1A]" />
+          <UserPlus className="h-4 w-4 text-[var(--text-accent)]" />
           Gerar link de convite
         </div>
         <p className="mt-1 text-xs text-[var(--Upside-text-secondary)]">
           Quando o modo privado (`INVITE_ONLY=true`) estiver ligado, apenas quem tiver um link válido consegue criar conta.
         </p>
         <form onSubmit={handleCreate} className="mt-4 space-y-3">
-          <GlassInput
+          <FormInput
             label="Restringir a um e-mail (opcional)"
             type="email"
             placeholder="amigo@dominio.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-          <GlassInput
+          <FormInput
             label="Quantidade máxima de usos"
             type="number"
             min={1}
@@ -845,22 +856,22 @@ function InvitesTab() {
             value={maxUses}
             onChange={(e) => setMaxUses(Number(e.target.value) || 1)}
           />
-          <GlassButton type="submit" variant="primary" disabled={createInvite.isPending}>
+          <Button type="submit" variant="default" disabled={createInvite.isPending}>
             {createInvite.isPending ? 'Gerando...' : 'Criar link de convite'}
-          </GlassButton>
+          </Button>
         </form>
-      </GlassCard>
+      </Card>
 
-      <GlassCard className="space-y-3">
+      <Card className="p-5 space-y-3">
         <h2 className="text-base font-semibold">Convites criados</h2>
         <div className="space-y-2">
           {(invitesQuery.data ?? []).map((inv) => (
             <div
               key={inv.id}
-              className="flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-xs"
+              className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-muted p-3 text-xs"
             >
               <div className="min-w-0">
-                <div className="font-mono font-semibold text-white">{inv.code}</div>
+                <div className="font-mono font-semibold text-foreground">{inv.code}</div>
                 <div className="text-[var(--Upside-text-muted)]">
                   Usos: {inv.usedCount}/{inv.maxUses}
                   {inv.email ? ` · ${inv.email}` : ''}
@@ -870,30 +881,30 @@ function InvitesTab() {
               <div className="flex items-center gap-1.5">
                 {!inv.revokedAt ? (
                   <>
-                    <GlassButton
+                    <Button variant="secondary"
                       type="button"
                       onClick={() => handleCopy(inv.id, inv.inviteUrl)}
                     >
                       {copiedId === inv.id ? (
-                        <Check className="h-3.5 w-3.5 text-[#2BD97C]" />
+                        <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
                       )}
-                    </GlassButton>
-                    <GlassButton
+                    </Button>
+                    <Button
                       type="button"
-                      variant="danger"
+                      variant="destructive"
                       onClick={() => revokeInvite.mutate({ id: inv.id })}
                     >
                       Revogar
-                    </GlassButton>
+                    </Button>
                   </>
                 ) : null}
               </div>
             </div>
           ))}
         </div>
-      </GlassCard>
+      </Card>
     </div>
   );
 }
@@ -937,9 +948,14 @@ function ConnectionsTab() {
   );
   const disconnectConn = useMutation(
     trpc.pluggy.disconnect.mutationOptions({
+      onError: (e) => setConnError(e.message),
       onSuccess: () => void queryClient.invalidateQueries(),
     }),
   );
+  const keepSeparate = useMutation(trpc.pluggy.keepSeparate.mutationOptions({
+    onSuccess: () => void queryClient.invalidateQueries(),
+    onError: (e) => setConnError(e.message),
+  }));
   const deduplicateSpace = useMutation(
     trpc.pluggy.deduplicateSpace.mutationOptions({
       onSuccess: () => void queryClient.invalidateQueries(),
@@ -997,7 +1013,7 @@ function ConnectionsTab() {
       setStatusBanner(
         res.hasWebhookSigningSecret
           ? 'Secret de assinatura de webhook (HMAC) ativada com sucesso.'
-          : 'Assinatura HMAC removida; webhook voltou a exigir token na URL.',
+          : 'Assinatura removida. O recebimento de webhooks está pausado.',
       );
     } catch (err) {
       setConnError(err instanceof Error ? err.message : 'Falha ao salvar signing secret');
@@ -1054,35 +1070,38 @@ function ConnectionsTab() {
     e.preventDefault();
     setConnError(null);
     try {
-      await attachItem.mutateAsync({
+      const result = await attachItem.mutateAsync({
         itemId: itemIdInput,
         institutionName: instNameInput || undefined,
       });
       setItemIdInput('');
       setInstNameInput('');
-      setStatusBanner('Instituição vinculada e sincronizada.');
+      setStatusBanner(result.reviewRequired ? 'Importação pausada. Verifique a possível duplicata abaixo.' : 'Instituição vinculada e sincronizada.');
     } catch (err) {
       setConnError(err instanceof Error ? err.message : 'Erro ao vincular conexão Pluggy');
     }
   }
 
+  if (configQuery.isPending) return <p>Carregando integração…</p>;
+  if (!cfg) return <Button onClick={() => void configQuery.refetch()}>Tentar novamente</Button>;
+  if (!cfg.canManage) return <Card className="p-5">O proprietário deste espaço gerencia o Open Finance.</Card>;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <GlassCard className="space-y-4">
-        <div className="flex items-center justify-between">
+      <Card className="min-w-0 p-5 space-y-4">
+        <div className="flex flex-wrap gap-2 items-center justify-between">
           <div className="flex items-center gap-2 text-base font-semibold">
-            <Link2 className="h-4 w-4 text-[#FF6A1A]" />
+            <Link2 className="h-4 w-4 text-[var(--text-accent)]" />
             Pluggy Open Finance
           </div>
-          <StatusPill tone={cfg?.configured ? 'success' : 'warning'}>
+          <Badge variant={cfg?.configured ? 'success' : 'warning'}>
             {cfg?.configured ? 'Conectado' : 'Pendente'}
-          </StatusPill>
+          </Badge>
         </div>
 
         {cfg?.configured && !editingCreds ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#2BD97C]/25 bg-[#2BD97C]/10 p-3 text-xs">
             <div>
-              <div className="font-semibold text-white">
+              <div className="font-semibold text-foreground">
                 {cfg.credentialsSource === 'env_dev'
                   ? 'Credenciais Pluggy ativas via .env (dev local)'
                   : 'Credenciais exclusivas deste espaço (AES-256-GCM)'}
@@ -1095,49 +1114,46 @@ function ConnectionsTab() {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <GlassButton
+              <Button variant="secondary"
                 type="button"
                 disabled={deduplicateSpace.isPending}
                 onClick={async () => {
                   const preview = await deduplicateSpace.mutateAsync({ dryRun: true, deleteOnPluggy: false });
-                  const total =
-                    preview.duplicateConnectionsCount +
-                    preview.duplicateAccountsCount +
-                    preview.duplicateTransactionsCount;
-                  if (total === 0) {
-                    setStatusBanner('Nenhuma conta ou transação espelhada encontrada neste espaço.');
-                    return;
-                  }
-                  const confirmed = window.confirm(
-                    `Prévia: vai limpar ${preview.duplicateConnectionsCount} conexões, mesclar ${preview.duplicateAccountsCount} contas e remover ${preview.duplicateTransactionsCount} transações duplicadas (soft delete). Continuar?`,
-                  );
-                  if (!confirmed) return;
-                  await deduplicateSpace.mutateAsync({ dryRun: false, deleteOnPluggy: false });
-                  setStatusBanner('Contas espelhadas limpas com sucesso!');
+                  setStatusBanner(`${preview.pending} conexões aguardando revisão · ${preview.candidates.length} pares possíveis. Nenhum dado foi alterado.`);
                 }}
               >
-                Limpar contas espelhadas
-              </GlassButton>
-              <GlassButton type="button" onClick={() => setEditingCreds(true)}>
+                Analisar possíveis duplicatas
+              </Button>
+              {deduplicateSpace.data?.candidates.map((pair, index) => (
+                <p className="text-sm" key={index}>{pair.first} (…{pair.firstSuffix}) e {pair.second} (…{pair.secondSuffix}) · {pair.reason}</p>
+              ))}
+              <Button variant="secondary" type="button" onClick={() => setEditingCreds(true)}>
                 {cfg.credentialsSource === 'env_dev' ? 'Configurar neste espaço' : 'Substituir chaves'}
-              </GlassButton>
+              </Button>
             </div>
           </div>
         ) : (
           <form onSubmit={handleSaveCreds} className="space-y-3">
+            <ol className="list-inside list-decimal space-y-2 rounded-xl bg-muted p-4 text-sm">
+              <li>Confirme o espaço selecionado.</li>
+              <li>Abra o painel da Pluggy e localize as credenciais.</li>
+              <li>Preencha os campos abaixo e valide a conexão.</li>
+              <li>Configure o webhook e a assinatura para receber atualizações.</li>
+              <li>Salve e selecione Conectar banco.</li>
+            </ol>
             <p className="text-xs leading-relaxed text-[var(--Upside-text-secondary)]">
-              Cole seu <code className="text-white">clientId</code> e{' '}
-              <code className="text-white">clientSecret</code> do painel da Pluggy (gratuito para
+              Cole seu <code className="text-foreground">clientId</code> e{' '}
+              <code className="text-foreground">clientSecret</code> do painel da Pluggy (gratuito para
               uso pessoal).
             </p>
-            <GlassInput
+            <FormInput
               label="Pluggy Client ID"
               placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
               value={clientId}
               onChange={(e) => setClientId(e.target.value)}
               required={!cfg?.configured}
             />
-            <GlassInput
+            <FormInput
               label="Pluggy Client Secret"
               type="password"
               placeholder="••••••••••••"
@@ -1146,7 +1162,7 @@ function ConnectionsTab() {
               required={!cfg?.configured}
             />
             {!cfg?.configured ? (
-              <GlassInput
+              <FormInput
                 label="Webhook Signing Secret (opcional — whsec_...)"
                 type="password"
                 placeholder="whsec_..."
@@ -1163,35 +1179,35 @@ function ConnectionsTab() {
               Validar autenticação na API da Pluggy ao salvar
             </label>
             <div className="flex items-center gap-2">
-              <GlassButton type="submit" variant="primary" disabled={saveCreds.isPending}>
+              <Button type="submit" variant="default" disabled={saveCreds.isPending}>
                 {saveCreds.isPending ? 'Salvando...' : 'Salvar e conectar'}
-              </GlassButton>
+              </Button>
               {cfg?.configured ? (
-                <GlassButton type="button" variant="ghost" onClick={() => setEditingCreds(false)}>
+                <Button type="button" variant="ghost" onClick={() => setEditingCreds(false)}>
                   Cancelar
-                </GlassButton>
+                </Button>
               ) : null}
             </div>
           </form>
         )}
 
         {cfg?.webhookUrl ? (
-          <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 text-xs">
+          <div className="space-y-3 rounded-2xl border border-border bg-muted p-3.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 font-medium text-white">
-                <ShieldCheck className="h-4 w-4 text-[#FF6A1A]" />
+              <div className="flex items-center gap-1.5 font-medium text-foreground">
+                <ShieldCheck className="h-4 w-4 text-[var(--text-accent)]" />
                 Webhook & Assinatura HMAC
               </div>
-              <StatusPill tone={cfg.hasWebhookSigningSecret ? 'success' : 'warning'}>
-                {cfg.hasWebhookSigningSecret ? 'Assinatura HMAC ativa' : 'Token na URL'}
-              </StatusPill>
+              <Badge variant={cfg.hasWebhookSigningSecret ? 'success' : 'warning'}>
+                {cfg.hasWebhookSigningSecret ? 'Assinatura HMAC ativa' : 'Webhooks pausados'}
+              </Badge>
             </div>
 
             <div className="flex items-center justify-between gap-2 rounded-xl bg-black/35 px-3 py-2">
               <code className="truncate text-[11px] text-[var(--Upside-text-secondary)]">
                 {cfg.webhookUrl}
               </code>
-              <GlassButton
+              <Button variant="secondary"
                 type="button"
                 onClick={async () => {
                   await navigator.clipboard.writeText(cfg.webhookUrl!);
@@ -1200,16 +1216,16 @@ function ConnectionsTab() {
                 }}
               >
                 {copiedWebhook ? (
-                  <Check className="h-3.5 w-3.5 text-[#2BD97C]" />
+                  <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
-              </GlassButton>
+              </Button>
             </div>
 
             <form onSubmit={handleSaveSigningSecret} className="flex flex-wrap items-end gap-2">
               <div className="min-w-[200px] flex-1">
-                <GlassInput
+                <FormInput
                   label="Signing Secret do Webhook (X-Pluggy-Signature)"
                   type="password"
                   placeholder={cfg.hasWebhookSigningSecret ? '•••••••• (já configurada)' : 'whsec_...'}
@@ -1217,28 +1233,28 @@ function ConnectionsTab() {
                   onChange={(e) => setSigningSecretInput(e.target.value)}
                 />
               </div>
-              <GlassButton type="submit" disabled={saveWebhookSecret.isPending}>
+              <Button variant="secondary" type="submit" disabled={saveWebhookSecret.isPending}>
                 {saveWebhookSecret.isPending ? 'Salvando...' : 'Salvar secret'}
-              </GlassButton>
+              </Button>
             </form>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
               <span className="text-[11px] text-[var(--Upside-text-muted)]">
                 {cfg.webhookSigningSource === 'env_dev'
                   ? 'Secret carregada do .env (dev local).'
                   : 'Quando ativo, novos bancos chegam direto pelo webhook assinado deste espaço.'}
               </span>
-              <GlassButton
+              <Button variant="secondary"
                 type="button"
                 onClick={() => void handleRegisterWebhook()}
                 disabled={registerWebhook.isPending}
               >
                 {registerWebhook.isPending ? 'Registrando...' : 'Registrar webhook'}
-              </GlassButton>
+              </Button>
             </div>
 
             {(cfg.webhookEvents?.length ?? 0) > 0 ? (
-              <div className="border-t border-white/10 pt-2.5">
+              <div className="border-t border-border pt-2.5">
                 <div className="mb-1.5 text-[11px] font-medium text-[var(--Upside-text-secondary)]">
                   Últimos eventos recebidos
                 </div>
@@ -1249,7 +1265,7 @@ function ConnectionsTab() {
                       className="flex items-center justify-between gap-2 text-[var(--Upside-text-muted)]"
                     >
                       <span className="truncate">
-                        <code className="text-white">{ev.event}</code>
+                        <code className="text-foreground">{ev.event}</code>
                         {ev.itemId ? ` · ${ev.itemId.slice(0, 8)}...` : ''}
                         {ev.verified ? ' · HMAC ✓' : ''}
                       </span>
@@ -1265,7 +1281,7 @@ function ConnectionsTab() {
         ) : null}
 
         {statusBanner ? (
-          <p className="rounded-xl border border-[#2BD97C]/30 bg-[#2BD97C]/10 px-3 py-2 text-xs text-[#2BD97C]">
+          <p className="rounded-xl border border-[#2BD97C]/30 bg-[#2BD97C]/10 px-3 py-2 text-xs text-[var(--status-success)]">
             {statusBanner}
           </p>
         ) : null}
@@ -1275,16 +1291,16 @@ function ConnectionsTab() {
           </p>
         ) : null}
         {connError ? <p className="text-xs text-[#FF5468]">{connError}</p> : null}
-      </GlassCard>
+      </Card>
 
-      <GlassCard className="space-y-4">
+      <Card className="p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold">Bancos conectados neste espaço</h2>
           {cfg?.configured ? (
             <div className="flex flex-wrap items-center gap-2">
               <PluggyConnectButton
                 label="Conectar banco"
-                variant="primary"
+                variant="default"
                 onConnected={(res) =>
                   setStatusBanner(
                     `Banco conectado: ${res.accountsSynced} conta(s) e ${res.transactionsImported} transação(ões) importadas.`,
@@ -1292,23 +1308,23 @@ function ConnectionsTab() {
                 }
                 onError={(msg) => setConnError(msg)}
               />
-              <GlassButton
+              <Button variant="secondary"
                 type="button"
                 onClick={() => void handleDiscoverItems()}
                 disabled={discoverItems.isPending}
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 {discoverItems.isPending ? 'Buscando...' : 'Puxar todos da Pluggy'}
-              </GlassButton>
+              </Button>
               {(cfg.connections?.length ?? 0) > 0 ? (
-                <GlassButton
+                <Button variant="secondary"
                   type="button"
                   onClick={() => void handleSyncAll()}
                   disabled={syncAll.isPending}
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   Sincronizar todos
-                </GlassButton>
+                </Button>
               ) : null}
             </div>
           ) : null}
@@ -1316,7 +1332,7 @@ function ConnectionsTab() {
 
         <div className="space-y-2">
           {(cfg?.connections ?? []).length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/10 p-5 text-center text-xs text-[var(--Upside-text-muted)]">
+            <div className="rounded-2xl border border-dashed border-border p-5 text-center text-xs text-[var(--Upside-text-muted)]">
               Nenhuma instituição conectada neste espaço ainda.
               {cfg?.configured
                 ? ' Clique em "Conectar banco" acima para abrir o Pluggy Connect sem precisar copiar nenhum ID.'
@@ -1326,7 +1342,7 @@ function ConnectionsTab() {
             (cfg?.connections ?? []).map((conn) => (
               <div
                 key={conn.id}
-                className="space-y-2.5 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 text-xs"
+                className="space-y-2.5 rounded-2xl border border-border bg-muted p-3.5 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
@@ -1338,12 +1354,12 @@ function ConnectionsTab() {
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="truncate font-semibold text-white">
-                          {conn.institutionName}
+                        <span className="truncate font-semibold text-foreground">
+                          {conn.institutionName} · …{conn.externalItemId.slice(-6)}
                         </span>
-                        <StatusPill tone={conn.status === 'login_error' ? 'warning' : 'success'}>
-                          {conn.status === 'login_error' ? 'Requer login' : 'Conectado'}
-                        </StatusPill>
+                        <Badge variant={conn.status === 'connected' ? 'success' : 'warning'}>
+                          {conn.status === 'needs_review' ? 'Possível duplicata · importação pausada' : conn.status === 'login_error' ? 'Requer login' : conn.status === 'connected' ? 'Conectado' : 'Desatualizado'}
+                        </Badge>
                       </div>
                       <div className="text-[var(--Upside-text-muted)]">
                         {conn.lastSyncedAt
@@ -1353,6 +1369,13 @@ function ConnectionsTab() {
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
+                    {conn.status === 'needs_review' && conn.lastError?.length === 64 && (
+                      <Button variant="secondary" type="button" disabled={keepSeparate.isPending} onClick={() => {
+                        if (window.confirm('Confirme apenas se verificou no banco que a conta desta conexão é diferente. Importar separadamente?')) {
+                          keepSeparate.mutate({ connectionId: conn.id, key: conn.lastError! });
+                        }
+                      }}>Manter separada</Button>
+                    )}
                     {conn.status === 'login_error' ? (
                       <PluggyConnectButton
                         itemId={conn.externalItemId}
@@ -1361,7 +1384,7 @@ function ConnectionsTab() {
                         onConnected={() => setStatusBanner(`${conn.institutionName} reconectado.`)}
                       />
                     ) : null}
-                    <GlassButton
+                    <Button variant="secondary"
                       type="button"
                       title="Solicitar atualização no Pluggy e sincronizar"
                       onClick={() =>
@@ -1375,10 +1398,10 @@ function ConnectionsTab() {
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                       Sincronizar
-                    </GlassButton>
-                    <GlassButton
+                    </Button>
+                    <Button
                       type="button"
-                      variant="danger"
+                      variant="destructive"
                       title="Desconectar"
                       onClick={() =>
                         setDisconnectTarget({
@@ -1388,12 +1411,12 @@ function ConnectionsTab() {
                       }
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                    </GlassButton>
+                    </Button>
                   </div>
                 </div>
 
                 {conn.accounts && conn.accounts.length > 0 ? (
-                  <div className="divide-y divide-white/[0.06] border-t border-white/10 pt-2">
+                  <div className="divide-y divide-white/[0.06] border-t border-border pt-2">
                     {conn.accounts.map((acc) => (
                       <div
                         key={acc.id}
@@ -1403,7 +1426,7 @@ function ConnectionsTab() {
                           {acc.name}{' '}
                           <span className="text-[var(--Upside-text-muted)]">({acc.type})</span>
                         </span>
-                        <span className="font-semibold text-white tabular-nums">
+                        <span className="font-semibold text-foreground tabular-nums">
                           {formatMoney(acc.balanceMinor, acc.currency as Currency)}
                         </span>
                       </div>
@@ -1416,8 +1439,8 @@ function ConnectionsTab() {
         </div>
 
         {cfg?.configured ? (
-          <details className="rounded-2xl border border-white/10 bg-white/[0.02] p-3 text-xs">
-            <summary className="cursor-pointer font-medium text-[var(--Upside-text-muted)] hover:text-white">
+          <details className="rounded-2xl border border-border bg-muted p-3 text-xs">
+            <summary className="cursor-pointer font-medium text-[var(--Upside-text-muted)] hover:text-foreground">
               Avançado: vincular Item ID manualmente (opcional)
             </summary>
             <form onSubmit={handleAttachItem} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
@@ -1425,22 +1448,22 @@ function ConnectionsTab() {
                 placeholder="Pluggy Item ID"
                 value={itemIdInput}
                 onChange={(e) => setItemIdInput(e.target.value)}
-                className="rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs text-white"
+                className="rounded-xl border border-border bg-muted px-3 py-2 text-xs text-foreground"
                 required
               />
               <input
                 placeholder="Nome do banco (opcional)"
                 value={instNameInput}
                 onChange={(e) => setInstNameInput(e.target.value)}
-                className="rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs text-white"
+                className="rounded-xl border border-border bg-muted px-3 py-2 text-xs text-foreground"
               />
-              <GlassButton type="submit" variant="secondary" disabled={attachItem.isPending}>
+              <Button type="submit" variant="secondary" disabled={attachItem.isPending}>
                 Vincular
-              </GlassButton>
+              </Button>
             </form>
           </details>
         ) : null}
-      </GlassCard>
+      </Card>
 
       {disconnectTarget ? (
         <div
@@ -1448,8 +1471,8 @@ function ConnectionsTab() {
           onClick={() => setDisconnectTarget(null)}
         >
           <div className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <GlassCard large className="space-y-4 bg-[#131317]/95">
-              <h3 className="text-lg font-semibold text-white">
+            <Card className="p-5 sm:p-6 space-y-4 bg-card">
+              <h3 className="text-lg font-semibold text-foreground">
                 Desconectar {disconnectTarget.institutionName}?
               </h3>
               <p className="text-xs leading-relaxed text-[var(--Upside-text-secondary)]">
@@ -1457,7 +1480,7 @@ function ConnectionsTab() {
                 as contas e transações já importadas por este banco.
               </p>
               <div className="flex flex-col gap-2 pt-1">
-                <GlassButton
+                <Button
                   type="button"
                   variant="secondary"
                   disabled={disconnectConn.isPending}
@@ -1473,16 +1496,17 @@ function ConnectionsTab() {
                   }}
                 >
                   Desconectar e manter contas e transações
-                </GlassButton>
-                <GlassButton
+                </Button>
+                <Button
                   type="button"
-                  variant="danger"
+                  variant="destructive"
                   disabled={disconnectConn.isPending}
                   onClick={async () => {
                     const res = await disconnectConn.mutateAsync({
                       connectionId: disconnectTarget.id,
                       deleteData: true,
-                    });
+                    }).catch(() => null);
+                    if (!res) { setDisconnectTarget(null); return; }
                     setDisconnectTarget(null);
                     setStatusBanner(
                       `${disconnectTarget.institutionName} desconectado e ${res.deletedAccountsCount} conta(s) + transações removidas.`,
@@ -1490,12 +1514,12 @@ function ConnectionsTab() {
                   }}
                 >
                   Desconectar e apagar contas e transações
-                </GlassButton>
-                <GlassButton type="button" variant="ghost" onClick={() => setDisconnectTarget(null)}>
+                </Button>
+                <Button type="button" variant="ghost" onClick={() => setDisconnectTarget(null)}>
                   Cancelar
-                </GlassButton>
+                </Button>
               </div>
-            </GlassCard>
+            </Card>
           </div>
         </div>
       ) : null}

@@ -15,7 +15,57 @@ import * as schema from '@upside/db/schema';
 import { getDb } from './db';
 import { env, isOriginAllowed, trustedOriginsList } from './env';
 
+import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { and, count, eq, gt, isNull, lt, ne, sql } from 'drizzle-orm';
+import { registrationInvite } from './middleware/invite-guard';
+
 const db = getDb();
+const adapterOptions = { provider: 'pg', schema } as const;
+const baseAdapter = drizzleAdapter(db, adapterOptions);
+
+// Serialize admission at the actual insert, including social sign-ups.
+const guardedAdapter: typeof baseAdapter = (options) => {
+  const adapter = baseAdapter(options);
+  return {
+    ...adapter,
+    // Drizzle's default transaction callback otherwise receives the unguarded adapter.
+    transaction(callback) {
+      return callback(this);
+    },
+    async create(args) {
+      if (args.model !== 'user') return adapter.create(args);
+      return db.transaction(async (tx) => {
+        await tx.execute(sql`select pg_advisory_xact_lock(74221301)`);
+        const [row] = await tx
+          .select({ total: count() })
+          .from(schema.user)
+          .where(ne(schema.user.role, 'admin'));
+        if (!row || row.total >= env.MAX_USERS) throw new APIError('FORBIDDEN');
+        if (env.INVITE_ONLY) {
+          const code = registrationInvite.getStore();
+          if (!code)
+            throw new APIError('FORBIDDEN', { message: 'Cadastre-se com o convite por e-mail.' });
+          const i = schema.appInvite;
+          const [used] = await tx
+            .update(i)
+            .set({ usedCount: sql`${i.usedCount} + 1` })
+            .where(
+              and(
+                eq(i.code, code),
+                isNull(i.revokedAt),
+                gt(i.expiresAt, new Date()),
+                lt(i.usedCount, i.maxUses),
+                sql`(${i.email} is null or lower(${i.email}) = ${String(args.data.email).trim().toLowerCase()})`,
+              ),
+            )
+            .returning({ id: i.id });
+          if (!used) throw new APIError('FORBIDDEN');
+        }
+        return drizzleAdapter(tx, adapterOptions)(options).create(args);
+      });
+    },
+  };
+};
 
 const socialProviders: Record<string, { clientId: string; clientSecret: string }> = {};
 
@@ -59,10 +109,42 @@ export const auth = betterAuth({
     }
     return trustedOriginsList;
   },
-  database: drizzleAdapter(db, {
-    provider: 'pg',
-    schema,
-  }),
+  database: guardedAdapter,
+  hooks: {
+    after: createAuthMiddleware(async (ctx) => {
+      const result = ctx.context.returned as { token?: string; user?: { id?: string } } | undefined;
+      const id = result?.user?.id;
+      if (!id) return;
+      if (
+        ctx.path === '/change-password' &&
+        ctx.context.session?.user.id === id &&
+        ctx.body.currentPassword !== ctx.body.newPassword
+      ) {
+        await db.update(schema.user).set({ mustChangePassword: false }).where(eq(schema.user.id, id));
+      }
+      if (
+        ['/two-factor/verify-totp', '/two-factor/verify-backup-code'].includes(ctx.path) &&
+        result?.token
+      ) {
+        const [session] = await db
+          .select()
+          .from(schema.session)
+          .where(
+            and(
+              eq(schema.session.token, ctx.context.newSession?.session.token ?? result.token),
+              eq(schema.session.userId, id),
+            ),
+          );
+        if (!session) return;
+        await db.insert(schema.verification).values({
+          id: randomUUID(),
+          identifier: 'admin-mfa:' + session.id,
+          value: id,
+          expiresAt: new Date(session.createdAt.getTime() + 8 * 3600_000),
+        });
+      }
+    }),
+  },
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: env.REQUIRE_EMAIL_VERIFICATION,
@@ -91,6 +173,11 @@ export const auth = betterAuth({
     },
   },
   user: {
+    additionalFields: {
+      role: { type: 'string', input: false, defaultValue: 'user' },
+      suspended: { type: 'boolean', input: false, defaultValue: false },
+      mustChangePassword: { type: 'boolean', input: false, defaultValue: false },
+    },
     deleteUser: {
       enabled: true,
     },
@@ -111,6 +198,17 @@ export const auth = betterAuth({
     expo(),
   ],
   databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => {
+          const [owner] = await db
+            .select({ suspended: schema.user.suspended })
+            .from(schema.user)
+            .where(eq(schema.user.id, session.userId));
+          if (!owner || owner.suspended) throw new APIError('FORBIDDEN');
+        },
+      },
+    },
     user: {
       create: {
         after: async (createdUser) => {
