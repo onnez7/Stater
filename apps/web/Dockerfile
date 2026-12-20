@@ -17,7 +17,7 @@ COPY packages/shared-hooks/package.json ./packages/shared-hooks/package.json
 COPY packages/ui-tokens/package.json ./packages/ui-tokens/package.json
 COPY packages/validators/package.json ./packages/validators/package.json
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --filter @stater/web... --frozen-lockfile=false
+    pnpm install --filter @upside/web... --frozen-lockfile=false
 
 FROM deps AS build
 ARG VITE_API_URL=
@@ -33,7 +33,7 @@ COPY packages/integrations ./packages/integrations
 COPY packages/shared-hooks ./packages/shared-hooks
 COPY packages/ui-tokens ./packages/ui-tokens
 COPY packages/validators ./packages/validators
-RUN pnpm --filter @stater/web exec vite build
+RUN pnpm --filter @upside/web exec vite build
 
 FROM caddy:2-alpine AS runner
 COPY infra/Caddyfile /etc/caddy/Caddyfile

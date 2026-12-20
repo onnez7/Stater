@@ -1,4 +1,4 @@
-import type { CsvColumnMapping, Currency, TransactionKind } from '@stater/validators';
+import type { CsvColumnMapping, Currency, TransactionKind } from '@upside/validators';
 import { toMinorUnits } from './money';
 
 export interface ParsedImportRow {

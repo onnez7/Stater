@@ -1,8 +1,8 @@
-import { useTRPC } from '@stater/api-client';
-import { toMinorUnits } from '@stater/core';
-import { useFormatMoney, useSpaces } from '@stater/shared-hooks';
-import { spaceAccentPresets } from '@stater/ui-tokens';
-import type { AccountType, Currency } from '@stater/validators';
+import { useTRPC } from '@upside/api-client';
+import { toMinorUnits } from '@upside/core';
+import { useFormatMoney, useSpaces } from '@upside/shared-hooks';
+import { spaceAccentPresets } from '@upside/ui-tokens';
+import type { AccountType, Currency } from '@upside/validators';
 import {
   IconAdjustmentsHorizontal,
   IconArchive,

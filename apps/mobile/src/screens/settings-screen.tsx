@@ -1,6 +1,6 @@
-import { useTRPC } from '@stater/api-client';
-import { useMe, usePrivacyMode } from '@stater/shared-hooks';
-import type { ThemeId } from '@stater/ui-tokens';
+import { useTRPC } from '@upside/api-client';
+import { useMe, usePrivacyMode } from '@upside/shared-hooks';
+import type { ThemeId } from '@upside/ui-tokens';
 import { IconMail, IconPalette } from '@tabler/icons-react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';

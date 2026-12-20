@@ -7,7 +7,7 @@ import { OfflineStore, watchStatementsFolder, type WatchedStatementEvent } from 
 const tempDirs: string[] = [];
 
 function makeTempDir() {
-  const dir = mkdtempSync(join(tmpdir(), 'stater-desktop-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'upside-desktop-test-'));
   tempDirs.push(dir);
   return dir;
 }

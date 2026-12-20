@@ -27,26 +27,27 @@ const envSchema = z.object({
   BETTER_AUTH_SECRET: z
     .string()
     .min(32)
-    .default('stater-dev-secret-change-me-in-production-32bytes'),
+    .default('Upside-dev-secret-change-me-in-production-32bytes'),
   BETTER_AUTH_URL: z.string().url().default('http://localhost:3001'),
   APP_URL: z.string().url().default('http://localhost:5173'),
   TRUSTED_ORIGINS: z
     .string()
-    .default('http://localhost:5173,http://localhost:3001,http://localhost:8081,stater://'),
+    .default('http://localhost:5173,http://localhost:3001,http://localhost:8081,upside://'),
   APP_ENCRYPTION_KEY: z
     .string()
     .regex(/^[0-9a-fA-F]{64}$/)
     .default('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'),
   INVITE_ONLY: z
     .enum(['true', 'false'])
-    .default('false')
+    .default('true')
     .transform((v) => v === 'true'),
+  MAX_USERS: z.coerce.number().int().min(1).max(100).default(10),
   REQUIRE_EMAIL_VERIFICATION: z
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
   PASSKEY_RP_ID: z.string().default('localhost'),
-  PASSKEY_RP_NAME: z.string().default('Stater'),
+  PASSKEY_RP_NAME: z.string().default('Upside'),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   APPLE_CLIENT_ID: z.string().optional(),
@@ -93,7 +94,7 @@ const envSchema = z.object({
   ),
   EMAIL_FROM: z.preprocess(
     emptyToUndefined,
-    z.string().default('Stater <noreply@stater.app>'),
+    z.string().default('Upside <noreply@Upside.app>'),
   ),
   OLLAMA_URL: z.preprocess(
     emptyToUndefined,
@@ -130,7 +131,7 @@ const PRIVATE_LAN_ORIGIN_RE =
 export function isOriginAllowed(origin: string | null | undefined): boolean {
   if (!origin) return true;
   if (trustedOriginsList.includes(origin)) return true;
-  if (origin.startsWith('stater://') || origin.startsWith('exp://')) return true;
+  if (origin.toLowerCase().startsWith('upside://') || origin.startsWith('exp://')) return true;
   if (env.NODE_ENV !== 'production' && PRIVATE_LAN_ORIGIN_RE.test(origin)) return true;
   return false;
 }

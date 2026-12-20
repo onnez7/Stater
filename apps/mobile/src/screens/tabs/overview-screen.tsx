@@ -1,6 +1,6 @@
-import { useTRPC } from '@stater/api-client';
-import { useFormatMoney, useMe, usePrivacyMode, useSpaces } from '@stater/shared-hooks';
-import type { Currency } from '@stater/validators';
+import { useTRPC } from '@upside/api-client';
+import { useFormatMoney, useMe, usePrivacyMode, useSpaces } from '@upside/shared-hooks';
+import type { Currency } from '@upside/validators';
 import {
   IconCalendarEvent,
   IconChevronDown,

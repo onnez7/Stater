@@ -1,7 +1,7 @@
-import { useTRPC } from '@stater/api-client';
-import { useFormatMoney, useMe, usePrivacyMode, useSpaces, useTheme } from '@stater/shared-hooks';
-import { spaceAccentPresets, type ThemeId } from '@stater/ui-tokens';
-import type { AiProviderMode, Currency, LocalePreference, SpaceKind } from '@stater/validators';
+import { useTRPC } from '@upside/api-client';
+import { useFormatMoney, useMe, usePrivacyMode, useSpaces, useTheme } from '@upside/shared-hooks';
+import { spaceAccentPresets, type ThemeId } from '@upside/ui-tokens';
+import type { AiProviderMode, Currency, LocalePreference, SpaceKind } from '@upside/validators';
 import { IconMail, IconPalette, IconPhoto, IconSend } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -22,6 +22,7 @@ import {
 import QRCode from 'qrcode';
 import { useState } from 'react';
 import { PluggyConnectButton } from '../components/pluggy/PluggyConnectButton';
+import { WhatsAppSettingsSection } from '../components/settings/WhatsAppSettingsSection';
 import { Avatar, AvatarFallback, AvatarImage } from '../components/ui/avatar';
 import { GlassButton, GlassCard, GlassInput, StatusPill } from '../components/ui/Glass';
 import { InstitutionLogo } from '../components/ui/InstitutionLogo';
@@ -29,7 +30,7 @@ import { Switch } from '../components/ui/switch';
 import { authClient } from '../lib/auth-client';
 import { fileToDataUrl } from '../lib/utils';
 
-type TabKey = 'profile' | 'security' | 'spaces' | 'connections' | 'invites';
+type TabKey = 'profile' | 'security' | 'spaces' | 'connections' | 'whatsapp';
 
 export function SettingsPage() {
   const [tab, setTab] = useState<TabKey>('profile');
@@ -38,8 +39,8 @@ export function SettingsPage() {
     <div className="space-y-6">
       <header>
         <h1 className="text-3xl font-semibold tracking-tight">Configurações</h1>
-        <p className="mt-1 text-sm text-[var(--stater-text-secondary)]">
-          Preferências, autenticação, espaços pessoais/PJ e convites privados
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+          Preferências, autenticação, espaços pessoais/PJ, Open Finance por espaço e WhatsApp
         </p>
       </header>
 
@@ -49,8 +50,8 @@ export function SettingsPage() {
             { id: 'profile', label: 'Perfil & Preferências' },
             { id: 'security', label: 'Segurança (2FA & Passkeys)' },
             { id: 'spaces', label: 'Espaços & Membros' },
-            { id: 'connections', label: 'Conexões (Open Finance)' },
-            { id: 'invites', label: 'Convites privados' },
+            { id: 'connections', label: 'Open Finance (Pluggy)' },
+            { id: 'whatsapp', label: 'WhatsApp Business' },
           ] as const
         ).map((item) => (
           <button
@@ -72,7 +73,7 @@ export function SettingsPage() {
       {tab === 'security' ? <SecurityTab /> : null}
       {tab === 'spaces' ? <SpacesTab /> : null}
       {tab === 'connections' ? <ConnectionsTab /> : null}
-      {tab === 'invites' ? <InvitesTab /> : null}
+      {tab === 'whatsapp' ? <WhatsAppSettingsSection /> : null}
     </div>
   );
 }
@@ -124,7 +125,7 @@ function ProfileTab() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `stater-export-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `Upside-export-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -194,39 +195,30 @@ function ProfileTab() {
           <div className="space-y-2.5">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <IconPalette size={17} className="text-[var(--text-accent)]" />
-              Tema visual (Design System · 5 paletas)
+              Aparência (Dark & Light)
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {presets.map((preset) => {
-                const selected = themeId === preset.id;
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { id: 'dark', label: 'Escuro', desc: '#0A0A0C' },
+                  { id: 'light', label: 'Claro', desc: '#F5F5F7' },
+                  { id: 'system', label: 'Sistema', desc: 'Automático' },
+                ] as const
+              ).map((opt) => {
+                const selected = (me?.preferences.theme ?? themeId) === opt.id;
                 return (
                   <button
-                    key={preset.id}
+                    key={opt.id}
                     type="button"
-                    onClick={() => setTheme(preset.id as ThemeId)}
-                    className={`flex cursor-pointer items-center gap-3 rounded-[16px] border p-2.5 text-left transition ${
+                    onClick={() => setTheme(opt.id)}
+                    className={`flex cursor-pointer flex-col items-start rounded-[16px] border p-3 text-left transition ${
                       selected
                         ? 'border-[var(--action-primary)] bg-[var(--accent-soft)]'
                         : 'border-[var(--border-default)] bg-[var(--surface-elevated)] hover:border-[var(--action-primary)]/50'
                     }`}
                   >
-                    <div
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-black/15"
-                      style={{ backgroundColor: preset.surfacePage }}
-                    >
-                      <span
-                        className="h-5 w-5 rounded-full"
-                        style={{ backgroundColor: preset.actionPrimary }}
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-semibold text-[var(--text-primary)]">
-                        {preset.label}
-                      </div>
-                      <div className="truncate text-[11px] text-[var(--text-muted)]">
-                        {preset.description}
-                      </div>
-                    </div>
+                    <div className="text-xs font-semibold text-[var(--text-primary)]">{opt.label}</div>
+                    <div className="text-[11px] text-[var(--text-muted)]">{opt.desc}</div>
                   </button>
                 );
               })}
@@ -525,7 +517,7 @@ function SecurityTab() {
 
         {me?.user.twoFactorEnabled ? (
           <form onSubmit={handleDisable2FA} className="space-y-3">
-            <p className="text-xs text-[var(--stater-text-secondary)]">
+            <p className="text-xs text-[var(--Upside-text-secondary)]">
               2FA está ativo na sua conta. Para desativar, informe sua senha atual.
             </p>
             <GlassInput
@@ -541,7 +533,7 @@ function SecurityTab() {
           </form>
         ) : totpUri ? (
           <form onSubmit={handleConfirm2FA} className="space-y-3">
-            <p className="text-xs text-[var(--stater-text-secondary)]">
+            <p className="text-xs text-[var(--Upside-text-secondary)]">
               Escaneie o QR code no seu autenticador (1Password, Apple Senhas, Google Authenticator) e digite o código gerado:
             </p>
             {qrDataUrl ? (
@@ -574,7 +566,7 @@ function SecurityTab() {
           </form>
         ) : (
           <form onSubmit={handleStart2FA} className="space-y-3">
-            <p className="text-xs text-[var(--stater-text-secondary)]">
+            <p className="text-xs text-[var(--Upside-text-secondary)]">
               Proteja seus dados financeiros exigindo um código temporário ao entrar.
             </p>
             <GlassInput
@@ -648,7 +640,7 @@ function SecurityTab() {
                   <div className="truncate font-medium text-white">
                     {sess.userAgent ?? 'Sessão desconhecida'}
                   </div>
-                  <div className="text-[var(--stater-text-muted)]">
+                  <div className="text-[var(--Upside-text-muted)]">
                     IP: {sess.ipAddress ?? 'local'}
                   </div>
                 </div>
@@ -709,7 +701,7 @@ function SpacesTab() {
                 />
                 <div>
                   <div className="text-sm font-medium">{space.name}</div>
-                  <div className="text-xs text-[var(--stater-text-muted)]">
+                  <div className="text-xs text-[var(--Upside-text-muted)]">
                     {space.kind} · {space.baseCurrency} · papel: {space.role}
                   </div>
                 </div>
@@ -834,7 +826,7 @@ function InvitesTab() {
           <UserPlus className="h-4 w-4 text-[#FF6A1A]" />
           Gerar link de convite
         </div>
-        <p className="mt-1 text-xs text-[var(--stater-text-secondary)]">
+        <p className="mt-1 text-xs text-[var(--Upside-text-secondary)]">
           Quando o modo privado (`INVITE_ONLY=true`) estiver ligado, apenas quem tiver um link válido consegue criar conta.
         </p>
         <form onSubmit={handleCreate} className="mt-4 space-y-3">
@@ -869,7 +861,7 @@ function InvitesTab() {
             >
               <div className="min-w-0">
                 <div className="font-mono font-semibold text-white">{inv.code}</div>
-                <div className="text-[var(--stater-text-muted)]">
+                <div className="text-[var(--Upside-text-muted)]">
                   Usos: {inv.usedCount}/{inv.maxUses}
                   {inv.email ? ` · ${inv.email}` : ''}
                   {inv.revokedAt ? ' · revogado' : ''}
@@ -945,6 +937,11 @@ function ConnectionsTab() {
   );
   const disconnectConn = useMutation(
     trpc.pluggy.disconnect.mutationOptions({
+      onSuccess: () => void queryClient.invalidateQueries(),
+    }),
+  );
+  const deduplicateSpace = useMutation(
+    trpc.pluggy.deduplicateSpace.mutationOptions({
       onSuccess: () => void queryClient.invalidateQueries(),
     }),
   );
@@ -1086,24 +1083,49 @@ function ConnectionsTab() {
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#2BD97C]/25 bg-[#2BD97C]/10 p-3 text-xs">
             <div>
               <div className="font-semibold text-white">
-                {cfg.credentialsSource === 'env'
-                  ? 'Credenciais Pluggy ativas via .env'
-                  : 'Credenciais criptografadas ativas'}
+                {cfg.credentialsSource === 'env_dev'
+                  ? 'Credenciais Pluggy ativas via .env (dev local)'
+                  : 'Credenciais exclusivas deste espaço (AES-256-GCM)'}
               </div>
-              <div className="text-[var(--stater-text-secondary)]">
-                {cfg.credentialsSource === 'env'
-                  ? 'Usando PLUGGY_CLIENT_ID / PLUGGY_CLIENT_SECRET globais do servidor.'
-                  : 'Client ID e Client Secret salvos com AES-256-GCM.'}
+              <div className="text-[var(--text-secondary)]">
+                {cfg.credentialsSource === 'env_dev'
+                  ? 'Fallback .env ativo apenas em desenvolvimento local.'
+                  : `Client ID ${cfg.clientIdMasked ?? '••••'} · isolado por perfil.`}
                 {cfg.includeInvestments ? ' · Investimentos ativos' : ''}
               </div>
             </div>
-            <GlassButton type="button" onClick={() => setEditingCreds(true)}>
-              {cfg.credentialsSource === 'env' ? 'Sobrescrever por usuário' : 'Alterar chaves'}
-            </GlassButton>
+            <div className="flex flex-wrap gap-2">
+              <GlassButton
+                type="button"
+                disabled={deduplicateSpace.isPending}
+                onClick={async () => {
+                  const preview = await deduplicateSpace.mutateAsync({ dryRun: true, deleteOnPluggy: false });
+                  const total =
+                    preview.duplicateConnectionsCount +
+                    preview.duplicateAccountsCount +
+                    preview.duplicateTransactionsCount;
+                  if (total === 0) {
+                    setStatusBanner('Nenhuma conta ou transação espelhada encontrada neste espaço.');
+                    return;
+                  }
+                  const confirmed = window.confirm(
+                    `Prévia: vai limpar ${preview.duplicateConnectionsCount} conexões, mesclar ${preview.duplicateAccountsCount} contas e remover ${preview.duplicateTransactionsCount} transações duplicadas (soft delete). Continuar?`,
+                  );
+                  if (!confirmed) return;
+                  await deduplicateSpace.mutateAsync({ dryRun: false, deleteOnPluggy: false });
+                  setStatusBanner('Contas espelhadas limpas com sucesso!');
+                }}
+              >
+                Limpar contas espelhadas
+              </GlassButton>
+              <GlassButton type="button" onClick={() => setEditingCreds(true)}>
+                {cfg.credentialsSource === 'env_dev' ? 'Configurar neste espaço' : 'Substituir chaves'}
+              </GlassButton>
+            </div>
           </div>
         ) : (
           <form onSubmit={handleSaveCreds} className="space-y-3">
-            <p className="text-xs leading-relaxed text-[var(--stater-text-secondary)]">
+            <p className="text-xs leading-relaxed text-[var(--Upside-text-secondary)]">
               Cole seu <code className="text-white">clientId</code> e{' '}
               <code className="text-white">clientSecret</code> do painel da Pluggy (gratuito para
               uso pessoal).
@@ -1132,7 +1154,7 @@ function ConnectionsTab() {
                 onChange={(e) => setSigningSecretInput(e.target.value)}
               />
             ) : null}
-            <label className="flex items-center gap-2 text-xs text-[var(--stater-text-secondary)]">
+            <label className="flex items-center gap-2 text-xs text-[var(--Upside-text-secondary)]">
               <input
                 type="checkbox"
                 checked={validateOnline}
@@ -1166,7 +1188,7 @@ function ConnectionsTab() {
             </div>
 
             <div className="flex items-center justify-between gap-2 rounded-xl bg-black/35 px-3 py-2">
-              <code className="truncate text-[11px] text-[var(--stater-text-secondary)]">
+              <code className="truncate text-[11px] text-[var(--Upside-text-secondary)]">
                 {cfg.webhookUrl}
               </code>
               <GlassButton
@@ -1201,10 +1223,10 @@ function ConnectionsTab() {
             </form>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
-              <span className="text-[11px] text-[var(--stater-text-muted)]">
-                {cfg.webhookSigningSource === 'env'
-                  ? 'Secret carregada do .env (PLUGGY_WEBHOOK_SECRET).'
-                  : 'Quando ativo, novos bancos chegam direto pelo webhook sem precisar de ID.'}
+              <span className="text-[11px] text-[var(--Upside-text-muted)]">
+                {cfg.webhookSigningSource === 'env_dev'
+                  ? 'Secret carregada do .env (dev local).'
+                  : 'Quando ativo, novos bancos chegam direto pelo webhook assinado deste espaço.'}
               </span>
               <GlassButton
                 type="button"
@@ -1217,14 +1239,14 @@ function ConnectionsTab() {
 
             {(cfg.webhookEvents?.length ?? 0) > 0 ? (
               <div className="border-t border-white/10 pt-2.5">
-                <div className="mb-1.5 text-[11px] font-medium text-[var(--stater-text-secondary)]">
+                <div className="mb-1.5 text-[11px] font-medium text-[var(--Upside-text-secondary)]">
                   Últimos eventos recebidos
                 </div>
                 <div className="max-h-28 space-y-1 overflow-y-auto text-[11px]">
                   {cfg.webhookEvents.slice(0, 6).map((ev) => (
                     <div
                       key={ev.id}
-                      className="flex items-center justify-between gap-2 text-[var(--stater-text-muted)]"
+                      className="flex items-center justify-between gap-2 text-[var(--Upside-text-muted)]"
                     >
                       <span className="truncate">
                         <code className="text-white">{ev.event}</code>
@@ -1294,7 +1316,7 @@ function ConnectionsTab() {
 
         <div className="space-y-2">
           {(cfg?.connections ?? []).length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/10 p-5 text-center text-xs text-[var(--stater-text-muted)]">
+            <div className="rounded-2xl border border-dashed border-white/10 p-5 text-center text-xs text-[var(--Upside-text-muted)]">
               Nenhuma instituição conectada neste espaço ainda.
               {cfg?.configured
                 ? ' Clique em "Conectar banco" acima para abrir o Pluggy Connect sem precisar copiar nenhum ID.'
@@ -1323,7 +1345,7 @@ function ConnectionsTab() {
                           {conn.status === 'login_error' ? 'Requer login' : 'Conectado'}
                         </StatusPill>
                       </div>
-                      <div className="text-[var(--stater-text-muted)]">
+                      <div className="text-[var(--Upside-text-muted)]">
                         {conn.lastSyncedAt
                           ? `Última sincronização: ${new Date(conn.lastSyncedAt).toLocaleString('pt-BR')}`
                           : 'Aguardando sincronização'}
@@ -1377,9 +1399,9 @@ function ConnectionsTab() {
                         key={acc.id}
                         className="flex items-center justify-between py-1 text-[11px]"
                       >
-                        <span className="truncate text-[var(--stater-text-secondary)]">
+                        <span className="truncate text-[var(--Upside-text-secondary)]">
                           {acc.name}{' '}
-                          <span className="text-[var(--stater-text-muted)]">({acc.type})</span>
+                          <span className="text-[var(--Upside-text-muted)]">({acc.type})</span>
                         </span>
                         <span className="font-semibold text-white tabular-nums">
                           {formatMoney(acc.balanceMinor, acc.currency as Currency)}
@@ -1395,7 +1417,7 @@ function ConnectionsTab() {
 
         {cfg?.configured ? (
           <details className="rounded-2xl border border-white/10 bg-white/[0.02] p-3 text-xs">
-            <summary className="cursor-pointer font-medium text-[var(--stater-text-muted)] hover:text-white">
+            <summary className="cursor-pointer font-medium text-[var(--Upside-text-muted)] hover:text-white">
               Avançado: vincular Item ID manualmente (opcional)
             </summary>
             <form onSubmit={handleAttachItem} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
@@ -1430,7 +1452,7 @@ function ConnectionsTab() {
               <h3 className="text-lg font-semibold text-white">
                 Desconectar {disconnectTarget.institutionName}?
               </h3>
-              <p className="text-xs leading-relaxed text-[var(--stater-text-secondary)]">
+              <p className="text-xs leading-relaxed text-[var(--Upside-text-secondary)]">
                 Escolha se deseja apenas encerrar a conexão automática com a Pluggy ou também remover
                 as contas e transações já importadas por este banco.
               </p>

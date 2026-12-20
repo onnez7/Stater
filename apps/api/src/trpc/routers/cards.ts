@@ -4,7 +4,7 @@ import {
   applyRulesToTransaction,
   buildInstallmentSchedule,
   computeStatementCycle,
-} from '@stater/core';
+} from '@upside/core';
 import {
   auditLog,
   cardStatement,
@@ -15,7 +15,7 @@ import {
   rule,
   transaction,
   type Database,
-} from '@stater/db';
+} from '@upside/db';
 import {
   createCardWithAccountSchema,
   createInstallmentPurchaseSchema,
@@ -23,7 +23,7 @@ import {
   upsertCardProfileSchema,
   type CardBrand,
   type Currency,
-} from '@stater/validators';
+} from '@upside/validators';
 import { TRPCError } from '@trpc/server';
 import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';

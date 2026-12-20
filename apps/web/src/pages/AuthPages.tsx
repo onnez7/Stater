@@ -1,32 +1,143 @@
-import { useTRPC } from '@stater/api-client';
-import { useAuthProviders } from '@stater/shared-hooks';
+import { useTRPC } from '@upside/api-client';
+import { useAuthProviders } from '@upside/shared-hooks';
+import {
+  IconCheck,
+  IconEye,
+  IconEyeOff,
+  IconKey,
+  IconShieldCheck,
+  IconSparkles,
+} from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { KeyRound, ShieldCheck, Sparkles } from 'lucide-react';
-import { useState } from 'react';
-import { GlassButton, GlassCard, GlassInput, StatusPill } from '../components/ui/Glass';
+import { useState, type ReactNode } from 'react';
+import { Logo } from '../components/ui/BrandLogo';
+import { Badge } from '../components/ui/badge';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
 import { authClient } from '../lib/auth-client';
 
-function AuthLayout({
+function PasswordInput({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder = '••••••••',
+  required = true,
+  minLength,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (next: string) => void;
+  placeholder?: string;
+  required?: boolean;
+  minLength?: number;
+}) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-xs font-medium text-[var(--text-secondary)]">
+        {label}
+      </label>
+      <div className="relative">
+        <Input
+          id={id}
+          type={visible ? 'text' : 'password'}
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          required={required}
+          minLength={minLength}
+          className="pr-10"
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          aria-label={visible ? 'Ocultar senha' : 'Mostrar senha'}
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
+        >
+          {visible ? <IconEyeOff size={17} stroke={1.75} /> : <IconEye size={17} stroke={1.75} />}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AuthSplitLayout({
   title,
   subtitle,
   children,
 }: {
   title: string;
   subtitle: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-5">
-        <div className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FF6A1A] text-xl font-bold text-white shadow-[0_10px_30px_rgba(255,106,26,0.35)]">
-            S
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--surface-page)] p-4 md:p-8">
+      <div className="grid w-full max-w-4xl overflow-hidden rounded-[28px] border border-[var(--border-subtle)] bg-[var(--surface-card)] md:grid-cols-2">
+        {/* Left: Form */}
+        <div className="flex flex-col justify-between p-6 sm:p-8 lg:p-10">
+          <div className="space-y-6">
+            <Logo className="h-7" />
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+                {title}
+              </h1>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">{subtitle}</p>
+            </div>
+            {children}
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          <p className="mt-1 text-sm text-[var(--stater-text-secondary)]">{subtitle}</p>
+
+          <p className="mt-8 text-center text-xs text-[var(--text-muted)]">
+            Ao continuar, você concorda com os{' '}
+            <Link to="/terms" className="text-[var(--text-accent)] hover:underline">
+              Termos de Uso
+            </Link>{' '}
+            e a{' '}
+            <Link to="/privacy" className="text-[var(--text-accent)] hover:underline">
+              Política de Privacidade
+            </Link>
+            .
+          </p>
         </div>
-        <GlassCard large>{children}</GlassCard>
+
+        {/* Right: Upside Brand Showcase Panel */}
+        <div className="upside-aurora relative hidden flex-col justify-between border-l border-[var(--border-subtle)] bg-[#0A0A0C] p-10 text-white md:flex">
+          <div className="flex items-center justify-between">
+            <Badge className="border border-white/15 bg-white/10 text-white">
+              Self-hosted · Privado
+            </Badge>
+            <span className="h-2.5 w-2.5 rounded-full bg-[#C8FF00] shadow-[0_0_12px_#C8FF00]" />
+          </div>
+
+          <div className="space-y-4">
+            <h2 className="text-3xl font-semibold leading-tight tracking-tight">
+              Suas finanças, contas e investimentos em um só lugar.
+            </h2>
+            <p className="text-sm leading-relaxed text-white/70">
+              Open Finance independente por perfil (Pessoal e Empresa), cartões, assinaturas e
+              Assistente de IA rodando primeiro no seu servidor.
+            </p>
+            <ul className="space-y-2 pt-2 text-xs text-white/80">
+              <li className="flex items-center gap-2">
+                <IconCheck size={15} className="text-[#C8FF00]" />
+                Zero vazamento: segredos criptografados em AES-256-GCM
+              </li>
+              <li className="flex items-center gap-2">
+                <IconCheck size={15} className="text-[#C8FF00]" />
+                WhatsApp Business com reconciliação automática × Pluggy
+              </li>
+              <li className="flex items-center gap-2">
+                <IconCheck size={15} className="text-[#C8FF00]" />
+                Passkeys, 2FA e sincronização em tempo real entre dispositivos
+              </li>
+            </ul>
+          </div>
+
+          <p className="text-xs text-white/45">Upside Finance · Privacidade em primeiro lugar</p>
+        </div>
       </div>
     </div>
   );
@@ -100,129 +211,126 @@ export function SignInPage() {
 
   if (needsTwoFactor) {
     return (
-      <AuthLayout
+      <AuthSplitLayout
         title="Verificação em 2 etapas"
-        subtitle="Digite o código de 6 dígitos do seu app autenticador"
+        subtitle="Digite o código de 6 dígitos do seu autenticador"
       >
         <form onSubmit={handleVerifyTotp} className="space-y-4">
-          <div className="flex items-center gap-2 rounded-2xl border border-[#FF6A1A]/30 bg-[#FF6A1A]/10 p-3 text-xs text-[#FF9B66]">
-            <ShieldCheck className="h-4 w-4 shrink-0" />
+          <div className="flex items-center gap-2 rounded-2xl border border-[#005AFF]/30 bg-[#005AFF]/10 p-3 text-xs text-[var(--text-accent)]">
+            <IconShieldCheck size={16} className="shrink-0" />
             Sua conta está protegida com 2FA (TOTP).
           </div>
-          <GlassInput
-            label="Código TOTP"
-            placeholder="000000"
-            value={totpCode}
-            onChange={(e) => setTotpCode(e.target.value)}
-            maxLength={6}
-            required
-          />
-          {error ? <p className="text-xs text-[#FF5468]">{error}</p> : null}
-          <GlassButton type="submit" variant="primary" className="w-full" disabled={loading}>
+          <div className="space-y-1.5">
+            <label htmlFor="totp-code" className="block text-xs font-medium text-[var(--text-secondary)]">
+              Código TOTP
+            </label>
+            <Input
+              id="totp-code"
+              placeholder="000000"
+              value={totpCode}
+              onChange={(e) => setTotpCode(e.target.value)}
+              maxLength={6}
+              required
+            />
+          </div>
+          {error ? <p className="text-xs text-[var(--status-error)]">{error}</p> : null}
+          <Button type="submit" className="w-full" disabled={loading}>
             {loading ? 'Validando...' : 'Confirmar código'}
-          </GlassButton>
+          </Button>
         </form>
-      </AuthLayout>
+      </AuthSplitLayout>
     );
   }
 
   return (
-    <AuthLayout
-      title="Entrar no Stater"
-      subtitle="Seu painel financeiro pessoal e da empresa"
+    <AuthSplitLayout
+      title="Entrar no Upside"
+      subtitle="Acesse seus espaços financeiros ou o painel administrativo"
     >
-      <form onSubmit={handlePasswordSignIn} className="space-y-3.5">
-        <GlassInput
-          label="E-mail"
-          type="email"
-          placeholder="voce@dominio.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <GlassInput
+      <form onSubmit={handlePasswordSignIn} className="space-y-4">
+        <div className="space-y-1.5">
+          <label htmlFor="signin-email" className="block text-xs font-medium text-[var(--text-secondary)]">
+            E-mail
+          </label>
+          <Input
+            id="signin-email"
+            type="email"
+            placeholder="voce@dominio.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </div>
+
+        <PasswordInput
+          id="signin-password"
           label="Senha"
-          type="password"
-          placeholder="••••••••"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
+          onChange={setPassword}
         />
+
         <div className="flex justify-end">
           <Link
             to="/forgot-password"
-            className="text-xs text-[var(--stater-text-secondary)] hover:text-white"
+            className="text-xs text-[var(--text-accent)] hover:underline"
           >
             Esqueceu a senha?
           </Link>
         </div>
 
-        {error ? <p className="text-xs text-[#FF5468]">{error}</p> : null}
+        {error ? <p className="text-xs text-[var(--status-error)]">{error}</p> : null}
 
-        <GlassButton type="submit" variant="primary" className="w-full" disabled={loading}>
+        <Button type="submit" className="w-full" disabled={loading}>
           {loading ? 'Entrando...' : 'Entrar'}
-        </GlassButton>
+        </Button>
       </form>
 
-      <div className="my-4 flex items-center gap-3">
-        <div className="h-px flex-1 bg-white/10" />
-        <span className="text-[11px] uppercase tracking-wider text-[var(--stater-text-muted)]">
-          ou
-        </span>
-        <div className="h-px flex-1 bg-white/10" />
+      <div className="my-5 flex items-center gap-3">
+        <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+        <span className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">ou</span>
+        <div className="h-px flex-1 bg-[var(--border-subtle)]" />
       </div>
 
-      <div className="space-y-2">
-        <GlassButton
+      <div className="space-y-2.5">
+        <Button
           type="button"
           variant="secondary"
           className="w-full"
           onClick={handlePasskeySignIn}
           disabled={loading}
         >
-          <KeyRound className="h-4 w-4 text-[#FF6A1A]" />
+          <IconKey size={16} className="mr-2" />
           Entrar com Passkey (Face ID / Touch ID)
-        </GlassButton>
+        </Button>
 
-        {providers?.apple ? (
-          <GlassButton
+        {providers?.google && (
+          <Button
             type="button"
-            variant="secondary"
+            variant="outline"
             className="w-full"
-            onClick={() => authClient.signIn.social({ provider: 'apple', callbackURL: '/' })}
-          >
-            Continuar com Apple
-          </GlassButton>
-        ) : null}
-
-        {providers?.google ? (
-          <GlassButton
-            type="button"
-            variant="secondary"
-            className="w-full"
-            onClick={() => authClient.signIn.social({ provider: 'google', callbackURL: '/' })}
+            onClick={() => void authClient.signIn.social({ provider: 'google' })}
           >
             Continuar com Google
-          </GlassButton>
-        ) : null}
+          </Button>
+        )}
       </div>
 
-      <p className="mt-5 text-center text-xs text-[var(--stater-text-secondary)]">
-        Ainda não tem conta?{' '}
-        <Link to="/sign-up" className="font-medium text-[#FF8E52] hover:underline">
-          Criar conta
+      <p className="mt-5 text-center text-xs text-[var(--text-secondary)]">
+        Recebeu um convite privado?{' '}
+        <Link to="/sign-up" className="font-medium text-[var(--text-accent)] hover:underline">
+          Criar conta com convite
         </Link>
       </p>
-    </AuthLayout>
+    </AuthSplitLayout>
   );
 }
 
 export function SignUpPage() {
   const trpc = useTRPC();
-  const { data: providers } = useAuthProviders();
-  const searchParams =
-    typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-  const initialInvite = searchParams?.get('invite') ?? '';
+  const initialInvite =
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('invite') ?? ''
+      : '';
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -232,32 +340,32 @@ export function SignUpPage() {
   const [error, setError] = useState<string | null>(null);
 
   const inviteCheck = useQuery({
-    ...trpc.invites.validate.queryOptions({ code: inviteCode, email: email || undefined }),
+    ...trpc.invites.validate.queryOptions({
+      code: inviteCode.trim() || 'INVALID',
+      email: email.trim() || undefined,
+    }),
     enabled: inviteCode.trim().length >= 4,
   });
 
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (!inviteCode.trim()) {
+      setError('Cadastro aberto apenas com código de convite emitido pelo administrador.');
+      return;
+    }
     setLoading(true);
     try {
       const res = await authClient.signUp.email(
+        { name, email, password },
         {
-          name,
-          email,
-          password,
+          headers: {
+            'x-invite-code': inviteCode.trim(),
+          },
         },
-        inviteCode.trim()
-          ? {
-              headers: {
-                'x-invite-code': inviteCode.trim(),
-              },
-            }
-          : undefined,
       );
-
       if (res.error) {
-        setError(res.error.message ?? 'Não foi possível criar a conta');
+        setError(res.error.message ?? 'Não foi possível criar sua conta');
         return;
       }
       window.location.href = '/';
@@ -269,131 +377,161 @@ export function SignUpPage() {
   }
 
   return (
-    <AuthLayout
-      title="Criar conta no Stater"
-      subtitle="Seu espaço Pessoal já nasce pronto automaticamente"
+    <AuthSplitLayout
+      title="Criar conta no Upside"
+      subtitle="Acesso exclusivo por convite privado"
     >
-      {providers?.inviteOnly ? (
-        <div className="mb-4 flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs">
-          <span className="flex items-center gap-1.5 text-[var(--stater-text-secondary)]">
-            <Sparkles className="h-3.5 w-3.5 text-[#FF6A1A]" />
-            Acesso privado por convite
-          </span>
-          <StatusPill tone={inviteCheck.data?.valid ? 'success' : 'accent'}>
-            {inviteCheck.data?.valid ? 'Convite válido' : 'Informe o código'}
-          </StatusPill>
-        </div>
-      ) : null}
-
-      <form onSubmit={handleSignUp} className="space-y-3.5">
-        <GlassInput
-          label="Seu nome"
-          placeholder="Ex.: Roni"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-        />
-        <GlassInput
-          label="E-mail"
-          type="email"
-          placeholder="voce@dominio.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <GlassInput
-          label="Senha (mínimo 8 caracteres)"
-          type="password"
-          placeholder="••••••••"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          minLength={8}
-          required
-        />
-        {(providers?.inviteOnly || inviteCode) ? (
-          <GlassInput
-            label="Código de convite"
-            placeholder="Ex.: A1B2C3D4E5F6"
+      <form onSubmit={handleSignUp} className="space-y-4">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <label htmlFor="signup-invite" className="block text-xs font-medium text-[var(--text-secondary)]">
+              Código de convite
+            </label>
+            {inviteCheck.data?.valid ? (
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-signal)]">
+                <IconSparkles size={13} /> Convite válido
+              </span>
+            ) : inviteCode.trim().length >= 4 && inviteCheck.data && !inviteCheck.data.valid ? (
+              <span className="text-[11px] text-[var(--status-error)]">
+                {inviteCheck.data.reason}
+              </span>
+            ) : null}
+          </div>
+          <Input
+            id="signup-invite"
+            placeholder="EX: A1B2C3D4E5F6"
             value={inviteCode}
-            onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-            error={
-              inviteCode.trim().length >= 4 && inviteCheck.data && !inviteCheck.data.valid
-                ? inviteCheck.data.reason
-                : undefined
-            }
+            onChange={(e) => setInviteCode(e.target.value)}
+            required
           />
-        ) : null}
+        </div>
 
-        {error ? <p className="text-xs text-[#FF5468]">{error}</p> : null}
+        <div className="space-y-1.5">
+          <label htmlFor="signup-name" className="block text-xs font-medium text-[var(--text-secondary)]">
+            Nome completo
+          </label>
+          <Input
+            id="signup-name"
+            placeholder="Seu nome"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
+        </div>
 
-        <GlassButton type="submit" variant="primary" className="w-full" disabled={loading}>
-          {loading ? 'Criando conta...' : 'Criar conta e entrar'}
-        </GlassButton>
+        <div className="space-y-1.5">
+          <label htmlFor="signup-email" className="block text-xs font-medium text-[var(--text-secondary)]">
+            E-mail
+          </label>
+          <Input
+            id="signup-email"
+            type="email"
+            placeholder="voce@dominio.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </div>
+
+        <PasswordInput
+          id="signup-password"
+          label="Senha (mínimo 8 caracteres)"
+          value={password}
+          onChange={setPassword}
+          minLength={8}
+        />
+
+        {error ? <p className="text-xs text-[var(--status-error)]">{error}</p> : null}
+
+        <Button type="submit" className="w-full" disabled={loading}>
+          {loading ? 'Criando conta...' : 'Criar conta'}
+        </Button>
       </form>
 
-      <p className="mt-5 text-center text-xs text-[var(--stater-text-secondary)]">
+      <p className="mt-5 text-center text-xs text-[var(--text-secondary)]">
         Já tem conta?{' '}
-        <Link to="/sign-in" className="font-medium text-[#FF8E52] hover:underline">
+        <Link to="/sign-in" className="font-medium text-[var(--text-accent)] hover:underline">
           Entrar
         </Link>
       </p>
-    </AuthLayout>
+    </AuthSplitLayout>
   );
 }
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const res = await authClient.requestPasswordReset({
-      email,
-      redirectTo: `${window.location.origin}/sign-in`,
-    });
-    if (res.error) {
-      setError(res.error.message ?? 'Erro ao solicitar redefinição');
-      return;
+    setLoading(true);
+    try {
+      const apiBase = import.meta.env.VITE_API_URL || '';
+      const res = await fetch(`${apiBase}/api/auth/request-password-reset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          email,
+          redirectTo: `${window.location.origin}/sign-in`,
+        }),
+      });
+      if (!res.ok) {
+        setError('Não foi possível enviar o link de recuperação.');
+        return;
+      }
+      setSent(true);
+    } catch {
+      setError('Erro de conexão ao solicitar redefinição.');
+    } finally {
+      setLoading(false);
     }
-    setSent(true);
   }
 
   return (
-    <AuthLayout
+    <AuthSplitLayout
       title="Recuperar senha"
-      subtitle="Enviaremos um link de redefinição para o seu e-mail"
+      subtitle="Enviaremos um link seguro via Resend para redefinir sua senha"
     >
       {sent ? (
-        <div className="space-y-4 text-center">
-          <p className="text-sm text-[var(--stater-text-secondary)]">
-            Se o e-mail existir, você receberá as instruções em instantes.
-          </p>
-          <Link to="/sign-in" className="inline-block text-sm font-medium text-[#FF8E52]">
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-[#C8FF00]/30 bg-[#C8FF00]/10 p-4 text-sm text-[var(--text-primary)]">
+            Se existir uma conta com <strong>{email}</strong>, você receberá um e-mail com o link
+            para redefinir sua senha.
+          </div>
+          <Link to="/sign-in" className="block text-center text-sm text-[var(--text-accent)] hover:underline">
             Voltar para o login
           </Link>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
-          <GlassInput
-            label="E-mail da conta"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          {error ? <p className="text-xs text-[#FF5468]">{error}</p> : null}
-          <GlassButton type="submit" variant="primary" className="w-full">
-            Enviar link de recuperação
-          </GlassButton>
-          <p className="text-center text-xs">
-            <Link to="/sign-in" className="text-[var(--stater-text-secondary)] hover:text-white">
-              Voltar
+          <div className="space-y-1.5">
+            <label htmlFor="forgot-email" className="block text-xs font-medium text-[var(--text-secondary)]">
+              E-mail cadastrado
+            </label>
+            <Input
+              id="forgot-email"
+              type="email"
+              placeholder="voce@dominio.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+          {error ? <p className="text-xs text-[var(--status-error)]">{error}</p> : null}
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading ? 'Enviando...' : 'Enviar link de recuperação'}
+          </Button>
+          <p className="text-center text-xs text-[var(--text-secondary)]">
+            <Link to="/sign-in" className="text-[var(--text-accent)] hover:underline">
+              Voltar para o login
             </Link>
           </p>
         </form>
       )}
-    </AuthLayout>
+    </AuthSplitLayout>
   );
 }

@@ -5,6 +5,6 @@ export default defineConfig({
   format: ['esm'],
   target: 'node22',
   clean: true,
-  noExternal: [/^@stater\//],
+  noExternal: [/^@upside\//],
   outExtension: () => ({ js: '.js' }),
 });

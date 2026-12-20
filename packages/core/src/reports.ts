@@ -1,4 +1,4 @@
-import type { Currency, DashboardWidgetConfig } from '@stater/validators';
+import type { Currency, DashboardWidgetConfig } from '@upside/validators';
 import { addDaysIso } from './cards';
 import { formatMoney } from './money';
 
@@ -350,7 +350,7 @@ export function buildAccountantCsv(input: {
   }>;
 }): string {
   const lines: string[] = [
-    '\uFEFF# Relatório Contábil Stater',
+    '\uFEFF# Relatório Contábil Upside',
     `Espaço;${escapeCsvCell(input.spaceName)}`,
     `CNPJ;${escapeCsvCell(input.cnpj || 'Não informado')}`,
     `Período;${input.dateFrom} a ${input.dateTo}`,

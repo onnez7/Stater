@@ -1,10 +1,10 @@
 @import 'tailwindcss';
-@import '@stater/ui-tokens/theme.css';
+@import '@upside/ui-tokens/theme.css';
 
 @layer base {
   html,
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    font-family: 'Open Runde', ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, -apple-system, sans-serif;
     color: var(--text-primary);
     background-color: var(--surface-page);
     -webkit-font-smoothing: antialiased;

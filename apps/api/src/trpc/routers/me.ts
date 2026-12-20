@@ -1,11 +1,19 @@
 import { randomUUID } from 'node:crypto';
-import { auditLog, member, organization, spaceSettings, user, userPreferences } from '@stater/db';
-import { ResendClient, buildTestEmailHtml } from '@stater/integrations';
+import {
+  auditLog,
+  globalIntegrationConfig,
+  member,
+  organization,
+  spaceSettings,
+  user,
+  userPreferences,
+} from '@upside/db';
+import { ResendClient, buildTestEmailHtml } from '@upside/integrations';
 import {
   updateDashboardLayoutSchema,
   updateUserAvatarSchema,
   userPreferencesSchema,
-} from '@stater/validators';
+} from '@upside/validators';
 import { eq } from 'drizzle-orm';
 import { env } from '../../env';
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '../init';
@@ -29,7 +37,7 @@ export const meRouter = createTRPCRouter({
         .insert(userPreferences)
         .values({
           userId: ctx.user.id,
-          theme: 'orange',
+          theme: 'dark',
           locale: 'pt-BR',
           privacyMode: false,
           baseCurrency: 'BRL',
@@ -40,30 +48,58 @@ export const meRouter = createTRPCRouter({
         .returning();
     }
 
-    const memberships = await ctx.db
-      .select({
-        id: organization.id,
-        name: organization.name,
-        slug: organization.slug,
-        role: member.role,
-        kind: spaceSettings.kind,
-        baseCurrency: spaceSettings.baseCurrency,
-        accentColor: spaceSettings.accentColor,
-        cnpj: spaceSettings.cnpj,
-      })
-      .from(member)
-      .innerJoin(organization, eq(member.organizationId, organization.id))
-      .leftJoin(spaceSettings, eq(organization.id, spaceSettings.organizationId))
-      .where(eq(member.userId, ctx.user.id));
+    const normalizedTheme =
+      prefs!.theme === 'light' || prefs!.theme === 'light-blue'
+        ? 'light'
+        : prefs!.theme === 'system'
+          ? 'system'
+          : 'dark';
+
+    const [flagsRow] = await ctx.db
+      .select()
+      .from(globalIntegrationConfig)
+      .where(eq(globalIntegrationConfig.key, 'system_flags'))
+      .limit(1);
+    const mcpEnabled = Boolean(
+      (flagsRow?.publicConfig as { mcpEnabled?: boolean } | null)?.mcpEnabled ?? false,
+    );
+
+    const memberships =
+      ctx.userRole === 'admin'
+        ? []
+        : await ctx.db
+            .select({
+              id: organization.id,
+              name: organization.name,
+              slug: organization.slug,
+              role: member.role,
+              kind: spaceSettings.kind,
+              baseCurrency: spaceSettings.baseCurrency,
+              accentColor: spaceSettings.accentColor,
+              cnpj: spaceSettings.cnpj,
+            })
+            .from(member)
+            .innerJoin(organization, eq(member.organizationId, organization.id))
+            .leftJoin(spaceSettings, eq(organization.id, spaceSettings.organizationId))
+            .where(eq(member.userId, ctx.user.id));
 
     const activeSpace =
       memberships.find((s) => s.id === ctx.activeSpaceId) ?? memberships[0] ?? null;
 
     return {
-      user: ctx.user,
-      preferences: prefs!,
+      user: {
+        ...ctx.user,
+        role: ctx.userRole,
+        isAdmin: ctx.userRole === 'admin',
+        mustChangePassword: ctx.mustChangePassword,
+      },
+      preferences: {
+        ...prefs!,
+        theme: normalizedTheme,
+      },
       activeSpace,
       spacesCount: memberships.length,
+      mcpEnabled,
     };
   }),
 
@@ -123,7 +159,7 @@ export const meRouter = createTRPCRouter({
     const resend = new ResendClient(env.RESEND_API_KEY, env.EMAIL_FROM, env.RESEND_API_URL);
     return resend.sendEmail({
       to: ctx.user.email,
-      subject: 'Teste de e-mail · Stater',
+      subject: 'Teste de e-mail · Upside',
       html: buildTestEmailHtml(ctx.user.name),
     });
   }),

@@ -1,7 +1,7 @@
-import { useTRPC } from '@stater/api-client';
-import { toMinorUnits } from '@stater/core';
-import { useFormatMoney, usePrivacyMode, useSpaces } from '@stater/shared-hooks';
-import type { TransactionKind } from '@stater/validators';
+import { useTRPC } from '@upside/api-client';
+import { toMinorUnits } from '@upside/core';
+import { useFormatMoney, usePrivacyMode, useSpaces } from '@upside/shared-hooks';
+import type { TransactionKind } from '@upside/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeftRight,
@@ -124,7 +124,7 @@ export function TransactionsPage() {
             <h1 className="text-3xl font-semibold tracking-tight">Transações</h1>
             {activeSpace ? <StatusPill tone="accent">{activeSpace.name}</StatusPill> : null}
           </div>
-          <p className="mt-1 text-sm text-[var(--stater-text-secondary)]">
+          <p className="mt-1 text-sm text-[var(--Upside-text-secondary)]">
             {txQuery.data?.totalCount ?? 0} lançamentos encontrados
           </p>
         </div>
@@ -208,12 +208,12 @@ export function TransactionsPage() {
 
       <GlassCard className="grid gap-3 sm:grid-cols-4">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[var(--stater-text-muted)]" />
+          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[var(--Upside-text-muted)]" />
           <input
             placeholder="Buscar descrição..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-2xl border border-white/10 bg-white/[0.05] py-2 pl-9 pr-3 text-sm text-white placeholder:text-[var(--stater-text-muted)] focus:outline-none"
+            className="w-full rounded-2xl border border-white/10 bg-white/[0.05] py-2 pl-9 pr-3 text-sm text-white placeholder:text-[var(--Upside-text-muted)] focus:outline-none"
           />
         </div>
 
@@ -297,12 +297,12 @@ export function TransactionsPage() {
       <div className="grid gap-4 lg:grid-cols-12">
         <GlassCard className={`overflow-x-auto p-0 ${detailItem ? 'lg:col-span-8' : 'lg:col-span-12'}`}>
           {items.length === 0 ? (
-            <div className="p-8 text-center text-sm text-[var(--stater-text-muted)]">
+            <div className="p-8 text-center text-sm text-[var(--Upside-text-muted)]">
               Nenhuma transação encontrada. Crie um lançamento ou importe um arquivo CSV/OFX.
             </div>
           ) : (
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-white/[0.08] text-xs text-[var(--stater-text-muted)]">
+              <thead className="border-b border-white/[0.08] text-xs text-[var(--Upside-text-muted)]">
                 <tr>
                   <th className="px-4 py-3">
                     <input
@@ -345,7 +345,7 @@ export function TransactionsPage() {
                       />
                     </td>
                     {visibleCols.date ? (
-                      <td className="whitespace-nowrap px-3 py-3 text-xs text-[var(--stater-text-secondary)]">
+                      <td className="whitespace-nowrap px-3 py-3 text-xs text-[var(--Upside-text-secondary)]">
                         {item.date}
                       </td>
                     ) : null}
@@ -356,7 +356,7 @@ export function TransactionsPage() {
                           {item.tags.map((t) => (
                             <span
                               key={t.id}
-                              className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-[var(--stater-text-secondary)]"
+                              className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-[var(--Upside-text-secondary)]"
                             >
                               #{t.name}
                             </span>
@@ -456,7 +456,7 @@ export function TransactionsPage() {
               <button
                 type="button"
                 onClick={() => setDetailId(null)}
-                className="cursor-pointer rounded-full bg-white/[0.06] p-1.5 text-[var(--stater-text-secondary)]"
+                className="cursor-pointer rounded-full bg-white/[0.06] p-1.5 text-[var(--Upside-text-secondary)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -489,7 +489,7 @@ export function TransactionsPage() {
                 required
               />
               <label className="block space-y-1.5">
-                <span className="text-xs text-[var(--stater-text-secondary)]">Categoria</span>
+                <span className="text-xs text-[var(--Upside-text-secondary)]">Categoria</span>
                 <select
                   value={editCatId}
                   onChange={(e) => setEditCatId(e.target.value)}

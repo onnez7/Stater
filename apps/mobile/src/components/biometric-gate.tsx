@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppTheme } from '@/lib/theme';
 
-const BIOMETRIC_PREF_KEY = 'stater_biometric_lock';
+const BIOMETRIC_PREF_KEY = 'Upside_biometric_lock';
 
 export async function getBiometricLockEnabled(): Promise<boolean> {
   try {
@@ -34,7 +34,7 @@ export function BiometricGate({ children }: { children: ReactNode }) {
     setLocked(true);
     try {
       const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Desbloquear Stater',
+        promptMessage: 'Desbloquear Upside',
         cancelLabel: 'Cancelar',
       });
       if (result.success) {
@@ -77,7 +77,7 @@ export function BiometricGate({ children }: { children: ReactNode }) {
       >
         <IconLock size={28} color={palette.actionPrimary} />
       </View>
-      <Text style={[styles.title, { color: palette.textPrimary }]}>Stater bloqueado</Text>
+      <Text style={[styles.title, { color: palette.textPrimary }]}>Upside bloqueado</Text>
       <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
         Use Face ID ou biometria para continuar
       </Text>

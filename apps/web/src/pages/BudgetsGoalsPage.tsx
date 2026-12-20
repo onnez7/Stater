@@ -1,7 +1,7 @@
-import { useTRPC } from '@stater/api-client';
-import { toMinorUnits } from '@stater/core';
-import { useFormatMoney } from '@stater/shared-hooks';
-import type { BudgetBucket, Currency } from '@stater/validators';
+import { useTRPC } from '@upside/api-client';
+import { toMinorUnits } from '@upside/core';
+import { useFormatMoney } from '@upside/shared-hooks';
+import type { BudgetBucket, Currency } from '@upside/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PiggyBank, Plus, Target, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -126,7 +126,7 @@ export function BudgetsGoalsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Orçamentos & Metas</h1>
-          <p className="text-sm text-[var(--stater-text-secondary)]">
+          <p className="text-sm text-[var(--Upside-text-secondary)]">
             Limites por categoria com rollover, regra 50/30/20 e metas com projeção de prazo.
           </p>
         </div>
@@ -165,7 +165,7 @@ export function BudgetsGoalsPage() {
           className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-medium transition ${
             tab === 'budgets'
               ? 'bg-[#FF6A1A] text-white'
-              : 'text-[var(--stater-text-secondary)] hover:text-white'
+              : 'text-[var(--Upside-text-secondary)] hover:text-white'
           }`}
         >
           Orçamentos ({summary?.items.length ?? 0})
@@ -176,7 +176,7 @@ export function BudgetsGoalsPage() {
           className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-medium transition ${
             tab === 'goals'
               ? 'bg-[#FF6A1A] text-white'
-              : 'text-[var(--stater-text-secondary)] hover:text-white'
+              : 'text-[var(--Upside-text-secondary)] hover:text-white'
           }`}
         >
           Metas ({goals.length})
@@ -189,7 +189,7 @@ export function BudgetsGoalsPage() {
           <GlassCard className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">Distribuição 50 / 30 / 20 ({yearMonth})</h2>
-              <span className="text-xs text-[var(--stater-text-secondary)]">
+              <span className="text-xs text-[var(--Upside-text-secondary)]">
                 Receita do mês: {formatMoney(summary?.rule503020.incomeMinor ?? 0n, baseCurr)}
               </span>
             </div>
@@ -205,12 +205,12 @@ export function BudgetsGoalsPage() {
                   key={b.key}
                   className="rounded-2xl border border-white/10 bg-white/[0.04] p-3"
                 >
-                  <div className="text-[var(--stater-text-muted)]">{b.title}</div>
+                  <div className="text-[var(--Upside-text-muted)]">{b.title}</div>
                   <div className="mt-1 flex items-baseline justify-between">
                     <span className="text-base font-semibold text-white tabular-nums">
                       {b.d?.actualPct ?? 0}%
                     </span>
-                    <span className="tabular-nums text-[var(--stater-text-secondary)]">
+                    <span className="tabular-nums text-[var(--Upside-text-secondary)]">
                       {formatMoney(b.d?.actualMinor ?? 0n, baseCurr)}
                     </span>
                   </div>
@@ -221,7 +221,7 @@ export function BudgetsGoalsPage() {
 
           {/* Budget items */}
           {(summary?.items.length ?? 0) === 0 ? (
-            <GlassCard className="py-10 text-center text-xs text-[var(--stater-text-muted)]">
+            <GlassCard className="py-10 text-center text-xs text-[var(--Upside-text-muted)]">
               Nenhum orçamento configurado ainda. Defina limites por categoria com alerta de 80%.
             </GlassCard>
           ) : (
@@ -248,7 +248,7 @@ export function BudgetsGoalsPage() {
                             </StatusPill>
                           ) : null}
                         </div>
-                        <div className="mt-0.5 text-[11px] text-[var(--stater-text-muted)]">
+                        <div className="mt-0.5 text-[11px] text-[var(--Upside-text-muted)]">
                           {BUCKET_LABELS[item.bucket]}
                           {item.rolloverCarryMinor > 0n
                             ? ` · +${formatMoney(item.rolloverCarryMinor, baseCurr)} acumulado`
@@ -278,7 +278,7 @@ export function BudgetsGoalsPage() {
                       <span>
                         Gasto: <strong>{formatMoney(item.spentMinor, baseCurr)}</strong>
                       </span>
-                      <span className="text-[var(--stater-text-secondary)]">
+                      <span className="text-[var(--Upside-text-secondary)]">
                         Limite: {formatMoney(item.effectiveLimitMinor, baseCurr)}
                       </span>
                     </div>
@@ -291,7 +291,7 @@ export function BudgetsGoalsPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {goals.length === 0 ? (
-            <GlassCard className="md:col-span-2 py-10 text-center text-xs text-[var(--stater-text-muted)]">
+            <GlassCard className="md:col-span-2 py-10 text-center text-xs text-[var(--Upside-text-muted)]">
               Nenhuma meta cadastrada ainda. Crie sua reserva de emergência, viagem ou objetivo.
             </GlassCard>
           ) : (
@@ -307,7 +307,7 @@ export function BudgetsGoalsPage() {
                     </span>
                     <div>
                       <div className="text-sm font-semibold">{g.name}</div>
-                      <div className="text-[11px] text-[var(--stater-text-muted)]">
+                      <div className="text-[11px] text-[var(--Upside-text-muted)]">
                         {g.linkedAccountName ? `Vinculada: ${g.linkedAccountName}` : 'Meta manual'}
                         {g.targetDate ? ` · Prazo: ${g.targetDate}` : ''}
                       </div>
@@ -333,12 +333,12 @@ export function BudgetsGoalsPage() {
                   <span>
                     {formatMoney(g.effectiveCurrentMinor, g.currency)} ({g.progressPct}%)
                   </span>
-                  <span className="text-[var(--stater-text-secondary)]">
+                  <span className="text-[var(--Upside-text-secondary)]">
                     Objetivo: {formatMoney(g.targetAmountMinor, g.currency)}
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px] text-[var(--stater-text-secondary)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px] text-[var(--Upside-text-secondary)]">
                   <span>
                     {g.requiredMonthlyMinor
                       ? `Necessário: ${formatMoney(g.requiredMonthlyMinor, g.currency)}/mês`
@@ -395,7 +395,7 @@ export function BudgetsGoalsPage() {
                     required
                   />
                   <label className="block space-y-1.5">
-                    <span className="block text-xs text-[var(--stater-text-secondary)]">
+                    <span className="block text-xs text-[var(--Upside-text-secondary)]">
                       Grupo 50/30/20
                     </span>
                     <select
@@ -409,7 +409,7 @@ export function BudgetsGoalsPage() {
                     </select>
                   </label>
                 </div>
-                <label className="flex items-center gap-2 text-xs text-[var(--stater-text-secondary)]">
+                <label className="flex items-center gap-2 text-xs text-[var(--Upside-text-secondary)]">
                   <input
                     type="checkbox"
                     checked={bRollover}
@@ -417,7 +417,7 @@ export function BudgetsGoalsPage() {
                   />
                   Acumular saldo não utilizado para o próximo mês (rollover)
                 </label>
-                <label className="flex items-center gap-2 text-xs text-[var(--stater-text-secondary)]">
+                <label className="flex items-center gap-2 text-xs text-[var(--Upside-text-secondary)]">
                   <input
                     type="checkbox"
                     checked={bRecurring}

@@ -1,4 +1,4 @@
-import { createStaterTRPCClient } from '@stater/api-client';
+import { createUpsideTRPCClient } from '@upside/api-client';
 import { QueryClient } from '@tanstack/react-query';
 import { getApiBaseUrl } from './auth-client';
 
@@ -17,6 +17,6 @@ export const queryClient = new QueryClient({
   },
 });
 
-export const trpcClient = createStaterTRPCClient({
+export const trpcClient = createUpsideTRPCClient({
   apiUrl: getApiBaseUrl(),
 });

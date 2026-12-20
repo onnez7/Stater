@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { advanceRecurrenceDate } from '@stater/core';
-import { financialAccount, scheduledBill, transaction, type Database } from '@stater/db';
+import { advanceRecurrenceDate } from '@upside/core';
+import { financialAccount, scheduledBill, transaction, type Database } from '@upside/db';
 import {
   billKindSchema,
   billStatusSchema,
@@ -11,7 +11,7 @@ import {
   type BillRecurrence,
   type BillStatus,
   type Currency,
-} from '@stater/validators';
+} from '@upside/validators';
 import { TRPCError } from '@trpc/server';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';

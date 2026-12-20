@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { toMinorUnits } from '@stater/core';
-import type { AccountClassification, AccountType, Currency, TransactionKind } from '@stater/validators';
+import { toMinorUnits } from '@upside/core';
+import type { AccountClassification, AccountType, Currency, TransactionKind } from '@upside/validators';
 
 export function signPluggyWebhookPayload(
   rawBody: string,
@@ -16,10 +16,11 @@ export function signPluggyWebhookPayload(
 export function verifyPluggyWebhookSignature(
   rawBody: string,
   signatureHeader: string | null | undefined,
-  signingSecret: string,
+  signingSecret: string | string[],
   opts: { toleranceSeconds?: number; nowSeconds?: number } = {},
 ): boolean {
-  if (!signatureHeader || !signingSecret) return false;
+  const secrets = (Array.isArray(signingSecret) ? signingSecret : [signingSecret]).filter(Boolean);
+  if (!signatureHeader || secrets.length === 0) return false;
 
   let timestamp: number | null = null;
   const signatures: string[] = [];
@@ -43,15 +44,17 @@ export function verifyPluggyWebhookSignature(
   const nowSeconds = opts.nowSeconds ?? Math.floor(Date.now() / 1000);
   if (Math.abs(nowSeconds - timestamp) > tolerance) return false;
 
-  const expectedHex = createHmac('sha256', signingSecret)
-    .update(`${timestamp}.${rawBody}`)
-    .digest('hex');
-  const expectedBuf = Buffer.from(expectedHex, 'utf8');
+  return secrets.some((secret) => {
+    const expectedHex = createHmac('sha256', secret)
+      .update(`${timestamp}.${rawBody}`)
+      .digest('hex');
+    const expectedBuf = Buffer.from(expectedHex, 'utf8');
 
-  return signatures.some((sig) => {
-    const candidateBuf = Buffer.from(sig, 'utf8');
-    if (candidateBuf.length !== expectedBuf.length) return false;
-    return timingSafeEqual(candidateBuf, expectedBuf);
+    return signatures.some((sig) => {
+      const candidateBuf = Buffer.from(sig, 'utf8');
+      if (candidateBuf.length !== expectedBuf.length) return false;
+      return timingSafeEqual(candidateBuf, expectedBuf);
+    });
   });
 }
 
@@ -84,11 +87,15 @@ export interface PluggyAccount {
     availableBalance?: number;
   };
   creditData?: {
+    brand?: string;
+    level?: string;
     creditLimit?: number;
     availableCreditLimit?: number;
     balanceCloseDate?: string;
     balanceDueDate?: string;
   };
+  owner?: string;
+  taxNumber?: string;
 }
 
 export interface PluggyInvestment {
@@ -131,6 +138,18 @@ export interface PluggyTransaction {
   merchant?: {
     name?: string;
     businessName?: string;
+    cnpj?: string;
+  } | null;
+  paymentData?: {
+    receiver?: {
+      name?: string;
+      documentNumber?: { value?: string; type?: string };
+    };
+    payer?: {
+      name?: string;
+      documentNumber?: { value?: string; type?: string };
+    };
+    paymentMethod?: string;
   } | null;
 }
 
@@ -201,17 +220,24 @@ export class PluggyClient {
     itemId?: string;
     webhookUrl?: string;
     clientUserId?: string;
+    avoidDuplicates?: boolean;
   }): Promise<{ accessToken: string }> {
     return this.request<{ accessToken: string }>('/connect_token', {
       method: 'POST',
       body: JSON.stringify({
         ...(params.itemId ? { itemId: params.itemId } : {}),
         options: {
-          avoidDuplicates: Boolean(params.itemId),
+          avoidDuplicates: params.avoidDuplicates ?? true,
           ...(params.webhookUrl ? { webhookUrl: params.webhookUrl } : {}),
           ...(params.clientUserId ? { clientUserId: params.clientUserId } : {}),
         },
       }),
+    });
+  }
+
+  async deleteItem(itemId: string): Promise<void> {
+    await this.request(`/items/${encodeURIComponent(itemId)}`, {
+      method: 'DELETE',
     });
   }
 

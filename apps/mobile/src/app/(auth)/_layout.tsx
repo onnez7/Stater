@@ -1,4 +1,4 @@
-import { tokens } from '@stater/ui-tokens';
+import { tokens } from '@upside/ui-tokens';
 import { Stack } from 'expo-router';
 
 export default function AuthLayout() {

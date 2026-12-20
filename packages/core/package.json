@@ -1,5 +1,5 @@
 {
-  "name": "@stater/core",
+  "name": "@upside/core",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -15,7 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@stater/validators": "workspace:*"
+    "@upside/validators": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

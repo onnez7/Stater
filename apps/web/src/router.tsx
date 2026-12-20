@@ -8,6 +8,7 @@ import {
 import { AppShell } from './components/layout/AppShell';
 import { authClient } from './lib/auth-client';
 import { AccountsPage } from './pages/AccountsPage';
+import { AdminPage } from './pages/AdminPage';
 import { AiMcpPage } from './pages/AiMcpPage';
 import { ForgotPasswordPage, SignInPage, SignUpPage } from './pages/AuthPages';
 import { BillsCalendarPage } from './pages/BillsCalendarPage';
@@ -21,11 +22,53 @@ import { SettingsPage } from './pages/SettingsPage';
 import { SubscriptionsPage } from './pages/SubscriptionsPage';
 import { TransactionsPage } from './pages/TransactionsPage';
 
-async function requireSession() {
-  const session = await authClient.getSession();
-  if (!session.data?.user) {
-    throw redirect({ to: '/sign-in' });
+let lastConfirmedSessionAt = 0;
+
+function isTransientAuthError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const status = (error as { status?: number }).status;
+  if (typeof status === 'number') {
+    if (status === 401 || status === 403) return false;
+    if (status === 429 || status >= 500 || status === 0) return true;
   }
+  const code = (error as { code?: string }).code;
+  if (code === 'RATE_LIMITED' || code === 'FETCH_ERROR' || code === 'NETWORK_ERROR') {
+    return true;
+  }
+  return true;
+}
+
+async function fetchSessionOnce() {
+  try {
+    const res = await authClient.getSession();
+    return { res, thrown: null as unknown };
+  } catch (err) {
+    return { res: null, thrown: err };
+  }
+}
+
+async function requireSession() {
+  let { res, thrown } = await fetchSessionOnce();
+
+  const transientFirst = thrown !== null || (res?.error && isTransientAuthError(res.error));
+  if (transientFirst) {
+    await new Promise((r) => setTimeout(r, 300));
+    ({ res, thrown } = await fetchSessionOnce());
+  }
+
+  if (res?.data?.user) {
+    lastConfirmedSessionAt = Date.now();
+    return;
+  }
+
+  const stillTransient = thrown !== null || (res?.error && isTransientAuthError(res.error));
+  if (stillTransient && lastConfirmedSessionAt > 0 && Date.now() - lastConfirmedSessionAt < 1000 * 60 * 30) {
+    // Falha passageira de rede/proxy/429/5xx: mantém o usuário autenticado sem expulsar
+    return;
+  }
+
+  lastConfirmedSessionAt = 0;
+  throw redirect({ to: '/sign-in' });
 }
 
 const rootRoute = createRootRoute({
@@ -60,6 +103,13 @@ const termsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/terms',
   component: TermsOfServicePage,
+});
+
+const adminRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/admin',
+  beforeLoad: requireSession,
+  component: AdminPage,
 });
 
 const protectedLayoutRoute = createRoute({
@@ -145,6 +195,7 @@ const routeTree = rootRoute.addChildren([
   forgotPasswordRoute,
   privacyRoute,
   termsRoute,
+  adminRoute,
   protectedLayoutRoute.addChildren([
     indexRoute,
     settingsRoute,

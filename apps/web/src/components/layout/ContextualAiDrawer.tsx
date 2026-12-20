@@ -1,5 +1,5 @@
-import { useTRPC } from '@stater/api-client';
-import type { AiGenerativeWidget } from '@stater/core';
+import { useTRPC } from '@upside/api-client';
+import type { AiGenerativeWidget } from '@upside/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
 import { Bot, Send, Sparkles, X } from 'lucide-react';
@@ -12,7 +12,7 @@ function MiniWidget({ widget }: { widget: AiGenerativeWidget }) {
       <div className="mt-2 grid gap-1.5 rounded-xl border border-white/10 bg-black/30 p-2.5 sm:grid-cols-2">
         {widget.items.map((item) => (
           <div key={item.label} className="rounded-lg bg-white/[0.04] p-2">
-            <div className="text-[10px] text-[var(--stater-text-muted)]">{item.label}</div>
+            <div className="text-[10px] text-[var(--Upside-text-muted)]">{item.label}</div>
             <div className="mt-0.5 text-xs font-semibold tabular-nums text-white">{item.value}</div>
           </div>
         ))}
@@ -24,7 +24,7 @@ function MiniWidget({ widget }: { widget: AiGenerativeWidget }) {
     const maxVal = Math.max(1, ...widget.items.map((i) => Math.abs(i.value)));
     return (
       <div className="mt-2 space-y-1.5 rounded-xl border border-white/10 bg-black/30 p-2.5">
-        <div className="text-[11px] font-medium text-[var(--stater-text-secondary)]">
+        <div className="text-[11px] font-medium text-[var(--Upside-text-secondary)]">
           {widget.title}
         </div>
         {widget.items.slice(0, 5).map((item) => (
@@ -50,9 +50,9 @@ function MiniWidget({ widget }: { widget: AiGenerativeWidget }) {
 
   return (
     <div className="mt-2 space-y-1 rounded-xl border border-white/10 bg-black/30 p-2.5 text-[11px]">
-      <div className="font-medium text-[var(--stater-text-secondary)]">{widget.title}</div>
+      <div className="font-medium text-[var(--Upside-text-secondary)]">{widget.title}</div>
       {widget.rows.slice(0, 5).map((row, i) => (
-        <div key={i} className="flex justify-between gap-2 text-[var(--stater-text-muted)]">
+        <div key={i} className="flex justify-between gap-2 text-[var(--Upside-text-muted)]">
           <span className="truncate">{row.slice(0, -1).join(' · ')}</span>
           <span className="shrink-0 text-white">{row[row.length - 1]}</span>
         </div>
@@ -104,7 +104,7 @@ export function ContextualAiDrawer({
           </div>
           <div>
             <div className="text-sm font-semibold">IA Contextual</div>
-            <div className="text-[11px] text-[var(--stater-text-muted)]">
+            <div className="text-[11px] text-[var(--Upside-text-muted)]">
               Tela atual: <code>{pathname}</code>
             </div>
           </div>
@@ -112,7 +112,7 @@ export function ContextualAiDrawer({
         <button
           type="button"
           onClick={onClose}
-          className="cursor-pointer rounded-full bg-white/[0.06] p-1.5 text-[var(--stater-text-secondary)] hover:text-white"
+          className="cursor-pointer rounded-full bg-white/[0.06] p-1.5 text-[var(--Upside-text-secondary)] hover:text-white"
         >
           <X className="h-4 w-4" />
         </button>
@@ -120,8 +120,8 @@ export function ContextualAiDrawer({
 
       <div className="flex-1 space-y-3 overflow-y-auto py-4">
         {messages.length === 0 ? (
-          <div className="space-y-3 text-xs text-[var(--stater-text-secondary)]">
-            <p className="flex items-center gap-1.5 text-[var(--stater-text-muted)]">
+          <div className="space-y-3 text-xs text-[var(--Upside-text-secondary)]">
+            <p className="flex items-center gap-1.5 text-[var(--Upside-text-muted)]">
               <Sparkles className="h-3.5 w-3.5 text-[#FF6A1A]" />
               Pergunte sobre o que está vendo agora em <strong>{pathname}</strong>:
             </p>
@@ -157,14 +157,14 @@ export function ContextualAiDrawer({
               }`}
             >
               <div className="mb-1 flex items-center justify-between gap-2">
-                <span className="font-semibold">{m.role === 'user' ? 'Você' : 'Stater IA'}</span>
+                <span className="font-semibold">{m.role === 'user' ? 'Você' : 'Upside IA'}</span>
                 {m.role === 'assistant' && m.locality ? (
                   <StatusPill tone={m.locality === 'local' ? 'success' : 'accent'}>
                     {m.locality === 'local' ? 'Local' : 'Nuvem'}
                   </StatusPill>
                 ) : null}
               </div>
-              <p className="whitespace-pre-wrap leading-relaxed text-[var(--stater-text-primary)]">
+              <p className="whitespace-pre-wrap leading-relaxed text-[var(--Upside-text-primary)]">
                 {m.content}
               </p>
               {m.widgets?.map((w, idx) => (

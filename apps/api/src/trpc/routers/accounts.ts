@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { matchInstitutionByText } from '@stater/catalog';
-import { convertMoneyMinor } from '@stater/core';
+import { matchInstitutionByText } from '@upside/catalog';
+import { convertMoneyMinor } from '@upside/core';
 import {
   auditLog,
   bankConnectionAccountMap,
   creditCardProfile,
   financialAccount as account,
   transaction,
-} from '@stater/db';
+} from '@upside/db';
 import {
   adjustBalanceSchema,
   createAccountSchema,
@@ -15,7 +15,7 @@ import {
   type AccountClassification,
   type AccountType,
   type Currency,
-} from '@stater/validators';
+} from '@upside/validators';
 import { TRPCError } from '@trpc/server';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';

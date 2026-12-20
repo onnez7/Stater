@@ -40,10 +40,10 @@ const ICONS = {
 };
 
 const LABELS: Record<string, string> = {
-  index: 'Overview',
-  transactions: 'Lançamentos',
+  index: 'Início',
+  transactions: 'Transações',
   accounts: 'Contas',
-  insights: 'Insights',
+  insights: 'Assistente',
 };
 
 export function FloatingTabBar({ state, navigation, emitter, navigateToTab }: TabBarProps) {
@@ -62,8 +62,8 @@ export function FloatingTabBar({ state, navigation, emitter, navigateToTab }: Ta
         ]}
       >
         <BlurView
-          intensity={24}
-          tint={palette.id === 'lime-soft' ? 'light' : 'dark'}
+          intensity={32}
+          tint={palette.isLight ? 'light' : 'dark'}
           style={StyleSheet.absoluteFill}
         />
         <View style={styles.row}>
@@ -99,7 +99,13 @@ export function FloatingTabBar({ state, navigation, emitter, navigateToTab }: Ta
                 <Icon
                   size={20}
                   strokeWidth={focused ? 2 : 1.75}
-                  color={focused ? palette.actionPrimary : palette.navTextInactive}
+                  color={
+                    focused
+                      ? palette.isLight
+                        ? palette.actionPrimary
+                        : palette.actionSignal
+                      : palette.navTextInactive
+                  }
                 />
                 <Text
                   style={[

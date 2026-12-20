@@ -2,10 +2,10 @@ import { passkeyClient } from '@better-auth/passkey/client';
 import { organizationClient, twoFactorClient } from 'better-auth/client/plugins';
 import { createAuthClient } from 'better-auth/react';
 
-import { getStaterDesktop } from './desktop-bridge';
+import { getUpsideDesktop } from './desktop-bridge';
 
 export function getApiBaseUrl(): string {
-  const desktop = getStaterDesktop();
+  const desktop = getUpsideDesktop();
   if (desktop?.apiBaseUrl && desktop.apiBaseUrl.trim().length > 0) {
     return desktop.apiBaseUrl.trim().replace(/\/$/, '');
   }

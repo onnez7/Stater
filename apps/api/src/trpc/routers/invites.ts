@@ -1,19 +1,19 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { appInvite, auditLog } from '@stater/db';
-import { ResendClient, buildInviteEmailHtml } from '@stater/integrations';
-import { createInviteSchema } from '@stater/validators';
-import { and, desc, eq } from 'drizzle-orm';
+import { adminAuditLog, appInvite } from '@upside/db';
+import { ResendClient, buildInviteEmailHtml } from '@upside/integrations';
+import { createInviteSchema } from '@upside/validators';
+import { TRPCError } from '@trpc/server';
+import { desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { env } from '../../env';
-import { validateInviteCode } from '../../middleware/invite-guard';
-import { createTRPCRouter, protectedProcedure, publicProcedure } from '../init';
+import { getNonAdminUserCount, validateInviteCode } from '../../middleware/invite-guard';
+import { adminProcedure, createTRPCRouter, publicProcedure } from '../init';
 
 export const invitesRouter = createTRPCRouter({
-  list: protectedProcedure.query(async ({ ctx }) => {
+  list: adminProcedure.query(async ({ ctx }) => {
     const items = await ctx.db
       .select()
       .from(appInvite)
-      .where(eq(appInvite.createdByUserId, ctx.user.id))
       .orderBy(desc(appInvite.createdAt));
 
     return items.map((item) => ({
@@ -22,7 +22,15 @@ export const invitesRouter = createTRPCRouter({
     }));
   }),
 
-  create: protectedProcedure.input(createInviteSchema).mutation(async ({ ctx, input }) => {
+  create: adminProcedure.input(createInviteSchema).mutation(async ({ ctx, input }) => {
+    const currentUsers = await getNonAdminUserCount();
+    if (currentUsers >= env.MAX_USERS) {
+      throw new TRPCError({
+        code: 'PRECONDITION_FAILED',
+        message: `Limite máximo de ${env.MAX_USERS} usuários atingido. Remova ou suspenda um usuário antes de gerar novos convites.`,
+      });
+    }
+
     const code = randomBytes(6).toString('hex').toUpperCase();
     const expiresAt = new Date(Date.now() + input.expiresInDays * 24 * 60 * 60 * 1000);
     const id = randomUUID();
@@ -39,13 +47,12 @@ export const invitesRouter = createTRPCRouter({
       })
       .returning();
 
-    await ctx.db.insert(auditLog).values({
+    await ctx.db.insert(adminAuditLog).values({
       id: randomUUID(),
-      spaceId: ctx.activeSpaceId,
-      userId: ctx.user.id,
+      adminUserId: ctx.user.id,
       action: 'invite.created',
-      entityType: 'app_invite',
-      entityId: id,
+      targetType: 'app_invite',
+      targetId: id,
       metadata: { maxUses: input.maxUses, restrictedEmail: Boolean(input.email) },
     });
 
@@ -56,7 +63,7 @@ export const invitesRouter = createTRPCRouter({
       try {
         const sent = await resend.sendEmail({
           to: input.email,
-          subject: `${ctx.user.name} convidou você para o Stater`,
+          subject: `${ctx.user.name} convidou você para o Upside`,
           html: buildInviteEmailHtml({
             inviterName: ctx.user.name,
             inviteUrl,
@@ -65,7 +72,7 @@ export const invitesRouter = createTRPCRouter({
         });
         emailSent = sent.delivered;
       } catch (err) {
-        console.warn('[stater-invites] Resend invite email failed:', err);
+        console.warn('[Upside-invites] Resend invite email failed:', err);
       }
     }
 
@@ -76,13 +83,21 @@ export const invitesRouter = createTRPCRouter({
     };
   }),
 
-  revoke: protectedProcedure
+  revoke: adminProcedure
     .input(z.object({ id: z.string().min(1) }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
         .update(appInvite)
         .set({ revokedAt: new Date() })
-        .where(and(eq(appInvite.id, input.id), eq(appInvite.createdByUserId, ctx.user.id)));
+        .where(eq(appInvite.id, input.id));
+
+      await ctx.db.insert(adminAuditLog).values({
+        id: randomUUID(),
+        adminUserId: ctx.user.id,
+        action: 'invite.revoked',
+        targetType: 'app_invite',
+        targetId: input.id,
+      });
 
       return { ok: true };
     }),

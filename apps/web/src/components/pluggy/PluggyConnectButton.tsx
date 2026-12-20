@@ -1,4 +1,4 @@
-import { useTRPC } from '@stater/api-client';
+import { useTRPC } from '@upside/api-client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link2, Loader2 } from 'lucide-react';
 import { useState } from 'react';

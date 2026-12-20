@@ -28,8 +28,8 @@ for (const candidate of ['.env', '../../.env']) {
 }
 
 const DATABASE_URL =
-  process.env.DATABASE_URL ?? 'postgresql://stater:stater_dev@localhost:5432/stater';
-const DEMO_EMAIL = process.env.DEMO_EMAIL ?? 'demo@stater.app';
+  process.env.DATABASE_URL ?? 'postgresql://Upside:Upside_dev@localhost:5432/Upside';
+const DEMO_EMAIL = process.env.DEMO_EMAIL ?? 'demo@Upside.app';
 
 async function main() {
   const { db, client } = createDb(DATABASE_URL);

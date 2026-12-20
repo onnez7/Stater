@@ -1,4 +1,4 @@
-import { matchInstitutionByText } from '@stater/catalog';
+import { matchInstitutionByText } from '@upside/catalog';
 import { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useAppTheme } from '@/lib/theme';

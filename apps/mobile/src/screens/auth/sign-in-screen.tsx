@@ -1,5 +1,5 @@
-import { useAuthProviders } from '@stater/shared-hooks';
-import { tokens } from '@stater/ui-tokens';
+import { useAuthProviders } from '@upside/shared-hooks';
+import { tokens } from '@upside/ui-tokens';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -41,7 +41,7 @@ export function SignInScreen() {
         <View style={styles.logoBadge}>
           <Text style={styles.logoText}>S</Text>
         </View>
-        <Text style={styles.title}>Entrar no Stater</Text>
+        <Text style={styles.title}>Entrar no Upside</Text>
         <Text style={styles.subtitle}>Suas finanças pessoais e PJ no seu bolso</Text>
 
         <GlassCard style={styles.card}>
@@ -75,7 +75,7 @@ export function SignInScreen() {
           {providers?.apple ? (
             <Pressable
               onPress={() =>
-                void authClient.signIn.social({ provider: 'apple', callbackURL: 'stater://' })
+                void authClient.signIn.social({ provider: 'apple', callbackURL: 'Upside://' })
               }
               style={styles.socialBtn}
             >
@@ -86,7 +86,7 @@ export function SignInScreen() {
           {providers?.google ? (
             <Pressable
               onPress={() =>
-                void authClient.signIn.social({ provider: 'google', callbackURL: 'stater://' })
+                void authClient.signIn.social({ provider: 'google', callbackURL: 'Upside://' })
               }
               style={styles.socialBtn}
             >

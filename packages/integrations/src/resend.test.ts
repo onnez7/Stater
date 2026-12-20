@@ -12,7 +12,7 @@ describe('Resend email integration', () => {
   });
 
   it('uses console fallback cleanly when RESEND_API_KEY is not set', async () => {
-    const client = new ResendClient(undefined, 'Stater <noreply@stater.app>');
+    const client = new ResendClient(undefined, 'Upside <noreply@Upside.app>');
     expect(client.isConfigured).toBe(false);
     const res = await client.sendEmail({
       to: 'user@example.com',
@@ -28,10 +28,10 @@ describe('Resend email integration', () => {
       new Response(JSON.stringify({ id: 're_12345' }), { status: 200 }),
     );
 
-    const client = new ResendClient('re_test_key', 'Stater <noreply@stater.app>', 'https://api.resend.com');
+    const client = new ResendClient('re_test_key', 'Upside <noreply@Upside.app>', 'https://api.resend.com');
     const html = buildInviteEmailHtml({
       inviterName: 'Roni',
-      inviteUrl: 'https://app.stater.local/sign-up?invite=ABC123',
+      inviteUrl: 'https://app.Upside.local/sign-up?invite=ABC123',
       code: 'ABC123',
     });
     const digest = buildWeeklyDigestEmailHtml({
@@ -46,7 +46,7 @@ describe('Resend email integration', () => {
 
     const res = await client.sendEmail({
       to: 'amigo@example.com',
-      subject: 'Convite Stater',
+      subject: 'Convite Upside',
       html,
     });
     expect(fetchSpy).toHaveBeenCalledTimes(1);

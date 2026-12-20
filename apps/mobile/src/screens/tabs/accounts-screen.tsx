@@ -1,7 +1,7 @@
-import { useTRPC } from '@stater/api-client';
-import { toMinorUnits } from '@stater/core';
-import { useFormatMoney } from '@stater/shared-hooks';
-import type { AccountType } from '@stater/validators';
+import { useTRPC } from '@upside/api-client';
+import { toMinorUnits } from '@upside/core';
+import { useFormatMoney } from '@upside/shared-hooks';
+import type { AccountType } from '@upside/validators';
 import { IconArrowUpRight, IconPlus, IconX } from '@tabler/icons-react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';

@@ -11,20 +11,20 @@ export function PrivacyPolicyPage() {
           className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-accent)] hover:underline"
         >
           <IconArrowLeft size={15} />
-          Voltar para o Stater
+          Voltar para o Upside
         </Link>
 
         <GlassCard large className="space-y-4">
           <div className="flex items-center gap-2.5">
             <IconShieldLock size={24} className="text-[var(--text-accent)]" />
-            <h1 className="text-2xl font-semibold tracking-tight">Política de Privacidade · Stater</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Política de Privacidade · Upside</h1>
           </div>
           <p className="text-xs text-[var(--text-muted)]">Última atualização: Dezembro de 2026</p>
 
           <section className="space-y-2 text-sm text-[var(--text-secondary)]">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">1. Hospedagem Própria e Controle dos Dados</h2>
             <p>
-              O Stater é um aplicativo de gestão financeira pessoal e empresarial projetado para operar
+              O Upside é um aplicativo de gestão financeira pessoal e empresarial projetado para operar
               em infraestrutura própria (self-hosted). Todos os lançamentos, contas, cartões, assinaturas
               e carteiras de investimentos ficam armazenados no seu banco de dados PostgreSQL isolado por
               Row-Level Security (RLS) e credenciais externas criptografadas em repouso com AES-256-GCM.
@@ -63,20 +63,20 @@ export function TermsOfServicePage() {
           className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-accent)] hover:underline"
         >
           <IconArrowLeft size={15} />
-          Voltar para o Stater
+          Voltar para o Upside
         </Link>
 
         <GlassCard large className="space-y-4">
           <div className="flex items-center gap-2.5">
             <IconFileText size={24} className="text-[var(--text-accent)]" />
-            <h1 className="text-2xl font-semibold tracking-tight">Termos de Uso · Stater</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Termos de Uso · Upside</h1>
           </div>
           <p className="text-xs text-[var(--text-muted)]">Última atualização: Dezembro de 2026</p>
 
           <section className="space-y-2 text-sm text-[var(--text-secondary)]">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">1. Finalidade Informativa</h2>
             <p>
-              O Stater consolida dados financeiros, cotações, assinaturas e insights de IA para apoiar
+              O Upside consolida dados financeiros, cotações, assinaturas e insights de IA para apoiar
               sua organização pessoal e empresarial. O aplicativo não constitui consultoria financeira,
               contábil ou recomendação de compra/venda de ativos.
             </p>

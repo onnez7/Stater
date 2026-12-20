@@ -1,8 +1,8 @@
-import { useTRPC } from '@stater/api-client';
-import { toMinorUnits } from '@stater/core';
-import { useFormatMoney } from '@stater/shared-hooks';
-import { tokens } from '@stater/ui-tokens';
-import type { TransactionKind } from '@stater/validators';
+import { useTRPC } from '@upside/api-client';
+import { toMinorUnits } from '@upside/core';
+import { useFormatMoney } from '@upside/shared-hooks';
+import { tokens } from '@upside/ui-tokens';
+import type { TransactionKind } from '@upside/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Search, X } from 'lucide-react-native';
 import { useState } from 'react';

@@ -1,13 +1,15 @@
-import { useTRPC } from '@stater/api-client';
-import { formatMoney, type FormatMoneyOptions } from '@stater/core';
+import { useTRPC } from '@upside/api-client';
+import { formatMoney, type FormatMoneyOptions } from '@upside/core';
 import {
   getThemePalette,
   normalizeThemeId,
+  normalizeThemeMode,
   THEME_PRESETS,
   type SemanticThemePalette,
   type ThemeId,
-} from '@stater/ui-tokens';
-import type { Currency } from '@stater/validators';
+  type ThemeMode,
+} from '@upside/ui-tokens';
+import type { Currency } from '@upside/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -124,33 +126,56 @@ export function useSpaces(enabled = true) {
   };
 }
 
-const THEME_STORAGE_KEY = 'stater:theme';
+const THEME_STORAGE_KEY = 'upside:theme';
 
 type BrowserGlobal = {
   localStorage?: { getItem(key: string): string | null; setItem(key: string, val: string): void };
-  document?: { documentElement?: { dataset: Record<string, string | undefined> } };
+  document?: {
+    documentElement?: {
+      dataset: Record<string, string | undefined>;
+      classList?: { toggle(cls: string, force?: boolean): void };
+    };
+  };
+  matchMedia?: (query: string) => { matches: boolean };
 };
 
-function readCachedTheme(): ThemeId {
+function resolveEffectiveTheme(mode: ThemeMode): ThemeId {
+  if (mode === 'system') {
+    try {
+      const g = globalThis as unknown as BrowserGlobal;
+      if (g.matchMedia && g.matchMedia('(prefers-color-scheme: light)').matches) {
+        return 'light';
+      }
+    } catch {
+      // fallback dark
+    }
+    return 'dark';
+  }
+  return normalizeThemeId(mode);
+}
+
+function readCachedThemeMode(): ThemeMode {
   try {
     const g = globalThis as unknown as BrowserGlobal;
     if (g.localStorage) {
-      return normalizeThemeId(g.localStorage.getItem(THEME_STORAGE_KEY));
+      return normalizeThemeMode(g.localStorage.getItem(THEME_STORAGE_KEY));
     }
   } catch {
     // Ignore storage errors
   }
-  return 'orange';
+  return 'dark';
 }
 
-export function applyWebTheme(themeId: ThemeId) {
+export function applyWebTheme(mode: ThemeMode) {
   try {
+    const effective = resolveEffectiveTheme(mode);
     const g = globalThis as unknown as BrowserGlobal;
     if (g.document?.documentElement) {
-      g.document.documentElement.dataset.theme = themeId;
+      g.document.documentElement.dataset.theme = effective;
+      g.document.documentElement.classList?.toggle('dark', effective === 'dark');
     }
     if (g.localStorage) {
-      g.localStorage.setItem(THEME_STORAGE_KEY, themeId);
+      g.localStorage.setItem(THEME_STORAGE_KEY, mode);
     }
   } catch {
     // Ignore non-browser environments
@@ -161,21 +186,23 @@ export function useTheme(enabled = true) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const meQuery = useMe(enabled);
-  const serverTheme = meQuery.data?.preferences.theme
-    ? normalizeThemeId(meQuery.data.preferences.theme)
+  const serverMode = meQuery.data?.preferences.theme
+    ? normalizeThemeMode(meQuery.data.preferences.theme)
     : null;
 
-  const [themeId, setThemeIdState] = useState<ThemeId>(() => serverTheme ?? readCachedTheme());
+  const [themeMode, setThemeModeState] = useState<ThemeMode>(
+    () => serverMode ?? readCachedThemeMode(),
+  );
 
   useEffect(() => {
-    if (serverTheme) {
-      setThemeIdState(serverTheme);
+    if (serverMode) {
+      setThemeModeState(serverMode);
     }
-  }, [serverTheme]);
+  }, [serverMode]);
 
   useEffect(() => {
-    applyWebTheme(themeId);
-  }, [themeId]);
+    applyWebTheme(themeMode);
+  }, [themeMode]);
 
   const mutation = useMutation(
     trpc.me.updatePreferences.mutationOptions({
@@ -186,9 +213,9 @@ export function useTheme(enabled = true) {
   );
 
   const setTheme = useCallback(
-    (next: ThemeId) => {
-      const normalized = normalizeThemeId(next);
-      setThemeIdState(normalized);
+    (next: ThemeMode | ThemeId) => {
+      const normalized = normalizeThemeMode(next);
+      setThemeModeState(normalized);
       applyWebTheme(normalized);
       if (enabled) {
         mutation.mutate({ theme: normalized });
@@ -197,10 +224,12 @@ export function useTheme(enabled = true) {
     [enabled, mutation],
   );
 
+  const themeId: ThemeId = resolveEffectiveTheme(themeMode);
   const palette: SemanticThemePalette = getThemePalette(themeId);
 
   return {
     themeId,
+    themeMode,
     palette,
     presets: THEME_PRESETS,
     setTheme,

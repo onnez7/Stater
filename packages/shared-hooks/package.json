@@ -1,5 +1,5 @@
 {
-  "name": "@stater/shared-hooks",
+  "name": "@upside/shared-hooks",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,10 +13,10 @@
     "build": "tsc --noEmit"
   },
   "dependencies": {
-    "@stater/api-client": "workspace:*",
-    "@stater/core": "workspace:*",
-    "@stater/ui-tokens": "workspace:*",
-    "@stater/validators": "workspace:*",
+    "@upside/api-client": "workspace:*",
+    "@upside/core": "workspace:*",
+    "@upside/ui-tokens": "workspace:*",
+    "@upside/validators": "workspace:*",
     "@tanstack/react-query": "^5.76.1"
   },
   "peerDependencies": {

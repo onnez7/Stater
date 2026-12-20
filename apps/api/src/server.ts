@@ -10,12 +10,12 @@ const server = serve(
     port: env.PORT,
   },
   (info) => {
-    console.log(`[stater-api] listening on http://0.0.0.0:${info.port}`);
+    console.log(`[upside-api] listening on http://0.0.0.0:${info.port}`);
   },
 );
 
 const shutdown = async () => {
-  console.log('[stater-api] shutting down...');
+  console.log('[upside-api] shutting down...');
   server.close();
   await closeDb();
   process.exit(0);

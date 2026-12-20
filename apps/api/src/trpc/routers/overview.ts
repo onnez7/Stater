@@ -1,9 +1,10 @@
 import {
   applyIofMinor,
   calculateNetWorthSummary,
+  computeSafeToSpend,
   convertMoneyMinor,
   normalizeSubscriptionMonthlyMinor,
-} from '@stater/core';
+} from '@upside/core';
 import {
   balanceSnapshot,
   budget,
@@ -11,14 +12,14 @@ import {
   financialAccount as account,
   subscription,
   transaction,
-} from '@stater/db';
+} from '@upside/db';
 import type {
   AccountClassification,
   AccountType,
   Currency,
   SubscriptionCycle,
   TransactionKind,
-} from '@stater/validators';
+} from '@upside/validators';
 import { and, asc, desc, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import {
   getLatestRatesToBrl,
@@ -43,13 +44,62 @@ export const overviewRouter = createTRPCRouter({
         ),
       );
 
+    // Separa Dívidas/Cartões de Saldo negativo em conta (cheque especial) e detecta inconsistência Pluggy
+    let liabilitiesDebtMinor = 0n;
+    let overdraftMinor = 0n;
+    const overdraftAccounts: Array<{ id: string; name: string; balanceMinor: bigint; currency: string }> = [];
+    const inconsistentAccounts: Array<{
+      id: string;
+      name: string;
+      balanceMinor: bigint;
+      pluggyBalanceMinor: bigint;
+      currency: string;
+    }> = [];
+
+    for (const a of accounts) {
+      if (!a.includeInNetWorth) continue;
+      if (
+        a.source === 'pluggy' &&
+        a.classification === 'asset' &&
+        a.balanceMinor < 0n &&
+        a.pluggyBalanceMinor !== null &&
+        a.pluggyBalanceMinor >= 0n
+      ) {
+        inconsistentAccounts.push({
+          id: a.id,
+          name: a.name,
+          balanceMinor: a.balanceMinor,
+          pluggyBalanceMinor: a.pluggyBalanceMinor,
+          currency: a.currency,
+        });
+        continue;
+      }
+
+      const conv = convertMoneyMinor(a.balanceMinor, a.currency as Currency, spaceCurrency, rates);
+      if (a.classification === 'liability') {
+        liabilitiesDebtMinor += conv < 0n ? -conv : conv;
+      } else if (conv < 0n) {
+        overdraftMinor += -conv;
+        overdraftAccounts.push({
+          id: a.id,
+          name: a.name,
+          balanceMinor: a.balanceMinor,
+          currency: a.currency,
+        });
+      }
+    }
+
     const netWorth = calculateNetWorthSummary(
       accounts.map((a) => ({
         id: a.id,
         type: a.type as AccountType,
         classification: a.classification as AccountClassification,
         currency: a.currency as Currency,
-        balanceMinor: a.balanceMinor,
+        // Contas Pluggy usam saldo oficial quando disponivel para nao distorcer Passivos
+        balanceMinor:
+          a.source === 'pluggy' && a.pluggyBalanceMinor !== null
+            ? a.pluggyBalanceMinor
+            : a.balanceMinor,
         includeInNetWorth: a.includeInNetWorth,
       })),
       spaceCurrency,
@@ -156,6 +206,57 @@ export const overviewRouter = createTRPCRouter({
       }
     }
 
+    // Garante que Assinaturas apareca em Gastos por categoria (mes) com Pago vs Previsto
+    let subscriptionsExpectedMonthlyMinor = 0n;
+    let subscriptionsPaidThisMonthMinor = 0n;
+    for (const s of activeSubs) {
+      const eff = applyIofMinor(s.amountMinor, s.includeIof, s.iofRateBps);
+      const conv = convertMoneyMinor(eff, s.currency as Currency, spaceCurrency, rates);
+      const monthly = normalizeSubscriptionMonthlyMinor(conv, s.billingCycle as SubscriptionCycle);
+      subscriptionsExpectedMonthlyMinor += monthly;
+      if (s.lastPaidCycle === currentYm) {
+        subscriptionsPaidThisMonthMinor += monthly;
+      }
+    }
+
+    const subsCategory = spaceCategories.find(
+      (c) => c.name.toLowerCase() === 'assinaturas',
+    );
+    const subsCatKey = subsCategory?.id ?? '__subscriptions__';
+    if (subscriptionsExpectedMonthlyMinor > 0n && !spendingByCat.has(subsCatKey)) {
+      spendingByCat.set(subsCatKey, {
+        categoryId: subsCategory?.id ?? null,
+        name: 'Assinaturas',
+        color: subsCategory?.color ?? '#D946EF',
+        icon: subsCategory?.icon ?? 'IconRepeat',
+        iconColor: subsCategory?.iconColor ?? '#D946EF',
+        amountMinor: subscriptionsPaidThisMonthMinor,
+      });
+    }
+
+    const nowDate = new Date();
+    const lastDayOfMonth = new Date(nowDate.getUTCFullYear(), nowDate.getUTCMonth() + 1, 0).getUTCDate();
+    const daysRemainingInMonth = Math.max(1, lastDayOfMonth - nowDate.getUTCDate() + 1);
+    const subscriptionsRemainingMinor =
+      subscriptionsExpectedMonthlyMinor > subscriptionsPaidThisMonthMinor
+        ? subscriptionsExpectedMonthlyMinor - subscriptionsPaidThisMonthMinor
+        : 0n;
+
+    const safeToSpend = computeSafeToSpend({
+      expectedIncomeMinor: monthlyIncomeMinor,
+      fixedBillsRemainingMinor: 0n,
+      subscriptionsRemainingMinor,
+      installmentsAndCardDueMinor: liabilitiesDebtMinor,
+      goalsContributionMinor: 0n,
+      spentSoFarThisMonthMinor: monthlyExpenseMinor,
+      daysRemainingInMonth,
+    });
+
+    const pendingReviewCount = monthTxs.filter(
+      (t) => t.origin === 'pluggy' && t.reviewStatus === 'pending_review',
+    ).length;
+    const provisionalCount = monthTxs.filter((t) => t.reviewStatus === 'provisional').length;
+
     // Construcao da serie historica de patrimonio (ultimos 30 dias com snapshots + hoje)
     const includedAccountIds = new Set(
       accounts.filter((a) => a.includeInNetWorth).map((a) => a.id),
@@ -248,9 +349,25 @@ export const overviewRouter = createTRPCRouter({
       budgetsAlertCount,
       accountsCount: accounts.length,
       transactionsThisMonthCount: monthTxs.length,
+      liabilitiesBreakdown: {
+        liabilitiesDebtMinor,
+        overdraftMinor,
+        overdraftAccounts,
+        inconsistentAccounts,
+      },
+      subscriptionsSummary: {
+        expectedMonthlyMinor: subscriptionsExpectedMonthlyMinor,
+        paidThisMonthMinor: subscriptionsPaidThisMonthMinor,
+        activeCount: activeSubs.length,
+      },
+      safeToSpend,
+      reviewCounts: {
+        pendingReviewCount,
+        provisionalCount,
+      },
       spendingByCategory: Array.from(spendingByCat.values())
         .sort((a, b) => (a.amountMinor > b.amountMinor ? -1 : 1))
-        .slice(0, 6),
+        .slice(0, 8),
       recentTransactions: recentTxs.map((t) => {
         const acc = accountMap.get(t.accountId);
         const cat = t.categoryId ? categoryMap.get(t.categoryId) : undefined;

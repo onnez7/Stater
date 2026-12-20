@@ -1,10 +1,10 @@
-import { formatMoney } from '@stater/core';
-import type { Currency } from '@stater/validators';
+import { formatMoney } from '@upside/core';
+import type { Currency } from '@upside/validators';
 import { StyleSheet, Text, View } from 'react-native';
 import type { WidgetSnapshotPayload } from '@/lib/widget-sync';
 
 /**
- * Shared layout preview / Android AppWidget renderer for Stater "Patrimônio & Próximas Assinaturas".
+ * Shared layout preview / Android AppWidget renderer for Upside "Patrimônio & Próximas Assinaturas".
  */
 export function UpNextAndroidWidget({ snapshot }: { snapshot: WidgetSnapshotPayload | null }) {
   const currency = (snapshot?.currency ?? 'BRL') as Currency;
@@ -13,7 +13,7 @@ export function UpNextAndroidWidget({ snapshot }: { snapshot: WidgetSnapshotPayl
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.brand}>STATER</Text>
+        <Text style={styles.brand}>Upside</Text>
         <Text style={styles.badge}>{snapshot?.activeSubscriptionsCount ?? 0} assinaturas</Text>
       </View>
 

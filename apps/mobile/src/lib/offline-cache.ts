@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 
-const CACHE_PREFIX = 'stater_cache_';
+const CACHE_PREFIX = 'Upside_cache_';
 
 export async function saveOfflineCache<T>(key: string, value: T): Promise<void> {
   try {

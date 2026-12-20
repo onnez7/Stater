@@ -1,7 +1,7 @@
-import { useTRPC } from '@stater/api-client';
-import { toMinorUnits } from '@stater/core';
-import { useFormatMoney } from '@stater/shared-hooks';
-import type { Currency } from '@stater/validators';
+import { useTRPC } from '@upside/api-client';
+import { toMinorUnits } from '@upside/core';
+import { useFormatMoney } from '@upside/shared-hooks';
+import type { Currency } from '@upside/validators';
 import { useQuery } from '@tanstack/react-query';
 import { IconSparkles } from '@tabler/icons-react';
 import {
@@ -47,7 +47,7 @@ function SankeySvgChart({
 
   if (sankey.totalFlowMinor <= 0n || col2.length === 0) {
     return (
-      <div className="flex h-56 items-center justify-center text-xs text-[var(--stater-text-muted)]">
+      <div className="flex h-56 items-center justify-center text-xs text-[var(--Upside-text-muted)]">
         Lance receitas ou despesas no período para gerar o diagrama Sankey.
       </div>
     );
@@ -182,7 +182,7 @@ function ScenarioSvgChart({
         <path d={basePath} fill="none" stroke="#71717A" strokeWidth="2" strokeDasharray="5 4" />
         <path d={scenPath} fill="none" stroke="#2BD97C" strokeWidth="3" />
       </svg>
-      <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-[var(--stater-text-secondary)]">
+      <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-[var(--Upside-text-secondary)]">
         <span>Mês 0</span>
         <span className="flex items-center gap-3">
           <span>
@@ -270,7 +270,7 @@ export function ReportsPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `stater-contabil-${dateFrom}-a-${dateTo}.csv`;
+    link.download = `Upside-contabil-${dateFrom}-a-${dateTo}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -282,7 +282,7 @@ export function ReportsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Relatórios & Planejamento</h1>
-          <p className="mt-1 text-sm text-[var(--stater-text-secondary)]">
+          <p className="mt-1 text-sm text-[var(--Upside-text-secondary)]">
             Sankey, tabela dinâmica, comparação Pessoal × Empresa, cenários e exportação contábil.
           </p>
         </div>
@@ -335,25 +335,25 @@ export function ReportsPage() {
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-4">
             <GlassCard>
-              <div className="text-xs text-[var(--stater-text-muted)]">Receitas ({months}m)</div>
+              <div className="text-xs text-[var(--Upside-text-muted)]">Receitas ({months}m)</div>
               <div className="tabular-nums mt-1 text-xl font-semibold text-[#2BD97C]">
                 {formatMoney(adv.incomeTotalMinor, baseCurr)}
               </div>
             </GlassCard>
             <GlassCard>
-              <div className="text-xs text-[var(--stater-text-muted)]">Despesas ({months}m)</div>
+              <div className="text-xs text-[var(--Upside-text-muted)]">Despesas ({months}m)</div>
               <div className="tabular-nums mt-1 text-xl font-semibold text-[#FF8A98]">
                 {formatMoney(adv.expenseTotalMinor, baseCurr)}
               </div>
             </GlassCard>
             <GlassCard>
-              <div className="text-xs text-[var(--stater-text-muted)]">Saldo líquido</div>
+              <div className="text-xs text-[var(--Upside-text-muted)]">Saldo líquido</div>
               <div className="tabular-nums mt-1 text-xl font-semibold">
                 {formatMoney(adv.netSavingsMinor, baseCurr)}
               </div>
             </GlassCard>
             <GlassCard>
-              <div className="text-xs text-[var(--stater-text-muted)]">Taxa de poupança</div>
+              <div className="text-xs text-[var(--Upside-text-muted)]">Taxa de poupança</div>
               <div className="tabular-nums mt-1 text-xl font-semibold text-[#FF8E52]">
                 {adv.savingsRatePct}%
               </div>
@@ -378,7 +378,7 @@ export function ReportsPage() {
                 Treemap de gastos por categoria
               </div>
               {adv.treemap.length === 0 ? (
-                <p className="text-xs text-[var(--stater-text-muted)]">Sem despesas no período.</p>
+                <p className="text-xs text-[var(--Upside-text-muted)]">Sem despesas no período.</p>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {adv.treemap.map((block) => (
@@ -394,7 +394,7 @@ export function ReportsPage() {
                       <div className="tabular-nums mt-1 text-sm font-bold text-white">
                         {formatMoney(block.amountMinor, baseCurr)}
                       </div>
-                      <div className="text-[11px] text-[var(--stater-text-secondary)]">
+                      <div className="text-[11px] text-[var(--Upside-text-secondary)]">
                         {block.sharePct}% do total
                       </div>
                     </div>
@@ -409,7 +409,7 @@ export function ReportsPage() {
                   <Flame className="h-4 w-4 text-[#FF6A1A]" />
                   Heatmap diário (últimos 90 dias)
                 </div>
-                <span className="text-[11px] text-[var(--stater-text-muted)]">Menor -&gt; Maior</span>
+                <span className="text-[11px] text-[var(--Upside-text-muted)]">Menor -&gt; Maior</span>
               </div>
               <div className="grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1.5 sm:grid-cols-[repeat(18,minmax(0,1fr))]">
                 {adv.heatmap.map((cell) => {
@@ -441,12 +441,12 @@ export function ReportsPage() {
         <GlassCard className="overflow-x-auto p-0">
           <div className="border-b border-white/10 p-4">
             <h2 className="text-base font-semibold">Tabela dinâmica: Categoria × Mês</h2>
-            <p className="text-xs text-[var(--stater-text-muted)]">
+            <p className="text-xs text-[var(--Upside-text-muted)]">
               Despesas consolidadas por categoria nos últimos {adv.pivot.months.length} meses.
             </p>
           </div>
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/10 text-[var(--stater-text-muted)]">
+            <thead className="border-b border-white/10 text-[var(--Upside-text-muted)]">
               <tr>
                 <th className="px-4 py-3">Categoria</th>
                 {adv.pivot.months.map((m) => (
@@ -463,11 +463,11 @@ export function ReportsPage() {
                 <tr key={row.categoryName} className="hover:bg-white/[0.03]">
                   <td className="px-4 py-2.5 font-medium text-white">{row.categoryName}</td>
                   {row.monthValuesMinor.map((val, i) => (
-                    <td key={i} className="tabular-nums px-3 py-2.5 text-right text-[var(--stater-text-secondary)]">
+                    <td key={i} className="tabular-nums px-3 py-2.5 text-right text-[var(--Upside-text-secondary)]">
                       {val > 0n ? formatMoney(val, baseCurr) : '—'}
                     </td>
                   ))}
-                  <td className="tabular-nums px-3 py-2.5 text-right text-[var(--stater-text-muted)]">
+                  <td className="tabular-nums px-3 py-2.5 text-right text-[var(--Upside-text-muted)]">
                     {formatMoney(row.monthlyAverageMinor, baseCurr)}
                   </td>
                   <td className="tabular-nums px-4 py-2.5 text-right font-semibold text-white">
@@ -515,7 +515,7 @@ export function ReportsPage() {
             </div>
             <div className="mt-4 grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-4 text-xs">
               <div>
-                <div className="text-[var(--stater-text-muted)]">Ativos somados</div>
+                <div className="text-[var(--Upside-text-muted)]">Ativos somados</div>
                 <div className="tabular-nums mt-1 text-base font-semibold text-[#2BD97C]">
                   {formatMoney(
                     compareQuery.data.consolidated.totalAssetsMinor,
@@ -524,7 +524,7 @@ export function ReportsPage() {
                 </div>
               </div>
               <div>
-                <div className="text-[var(--stater-text-muted)]">Passivos somados</div>
+                <div className="text-[var(--Upside-text-muted)]">Passivos somados</div>
                 <div className="tabular-nums mt-1 text-base font-semibold text-[#FF8A98]">
                   {formatMoney(
                     compareQuery.data.consolidated.totalLiabilitiesMinor,
@@ -533,7 +533,7 @@ export function ReportsPage() {
                 </div>
               </div>
               <div>
-                <div className="text-[var(--stater-text-muted)]">Investimentos totais</div>
+                <div className="text-[var(--Upside-text-muted)]">Investimentos totais</div>
                 <div className="tabular-nums mt-1 text-base font-semibold text-white">
                   {formatMoney(
                     compareQuery.data.consolidated.investmentsTotalMinor,
@@ -542,7 +542,7 @@ export function ReportsPage() {
                 </div>
               </div>
               <div>
-                <div className="text-[var(--stater-text-muted)]">Assinaturas / mês</div>
+                <div className="text-[var(--Upside-text-muted)]">Assinaturas / mês</div>
                 <div className="tabular-nums mt-1 text-base font-semibold text-white">
                   {formatMoney(
                     compareQuery.data.consolidated.monthlySubscriptionsMinor,
@@ -569,29 +569,29 @@ export function ReportsPage() {
                   </StatusPill>
                 </div>
                 {sp.cnpj ? (
-                  <div className="text-[11px] text-[var(--stater-text-muted)]">CNPJ: {sp.cnpj}</div>
+                  <div className="text-[11px] text-[var(--Upside-text-muted)]">CNPJ: {sp.cnpj}</div>
                 ) : null}
                 <div className="space-y-1.5 text-xs">
                   <div className="flex justify-between">
-                    <span className="text-[var(--stater-text-muted)]">Patrimônio líquido</span>
+                    <span className="text-[var(--Upside-text-muted)]">Patrimônio líquido</span>
                     <span className="tabular-nums font-semibold text-white">
                       {formatMoney(sp.netWorthMinor, sp.baseCurrency)}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[var(--stater-text-muted)]">Receitas (3m)</span>
+                    <span className="text-[var(--Upside-text-muted)]">Receitas (3m)</span>
                     <span className="tabular-nums text-[#2BD97C]">
                       {formatMoney(sp.periodIncomeMinor, sp.baseCurrency)}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[var(--stater-text-muted)]">Despesas (3m)</span>
+                    <span className="text-[var(--Upside-text-muted)]">Despesas (3m)</span>
                     <span className="tabular-nums text-[#FF8A98]">
                       {formatMoney(sp.periodExpenseMinor, sp.baseCurrency)}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[var(--stater-text-muted)]">Investimentos</span>
+                    <span className="text-[var(--Upside-text-muted)]">Investimentos</span>
                     <span className="tabular-nums text-white">
                       {formatMoney(sp.investmentsTotalMinor, sp.baseCurrency)}
                     </span>
@@ -608,7 +608,7 @@ export function ReportsPage() {
           <div className="grid gap-4 lg:grid-cols-12">
             <GlassCard className="space-y-3 lg:col-span-5">
               <h2 className="text-base font-semibold">Simulador de cenários</h2>
-              <p className="text-xs text-[var(--stater-text-muted)]">
+              <p className="text-xs text-[var(--Upside-text-muted)]">
                 &quot;E se eu cancelar assinaturas e investir a diferença?&quot;
               </p>
               <div className="grid grid-cols-2 gap-3">
@@ -641,7 +641,7 @@ export function ReportsPage() {
 
               {activeSubs.length > 0 ? (
                 <div className="pt-2">
-                  <div className="mb-2 text-xs font-medium text-[var(--stater-text-secondary)]">
+                  <div className="mb-2 text-xs font-medium text-[var(--Upside-text-secondary)]">
                     Simular cancelamento de assinaturas (+
                     {formatMoney(cancelledSubMonthlyMinor, baseCurr)}/mês):
                   </div>
@@ -656,7 +656,7 @@ export function ReportsPage() {
                           className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs transition ${
                             active
                               ? 'border-[#2BD97C]/50 bg-[#2BD97C]/15 text-[#2BD97C]'
-                              : 'border-white/10 bg-white/[0.04] text-[var(--stater-text-secondary)]'
+                              : 'border-white/10 bg-white/[0.04] text-[var(--Upside-text-secondary)]'
                           }`}
                         >
                           {sub.name} ({formatMoney(sub.monthlyMinor, baseCurr)})
@@ -673,19 +673,19 @@ export function ReportsPage() {
                 <>
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div>
-                      <div className="text-xs text-[var(--stater-text-muted)]">Patrimônio no cenário</div>
+                      <div className="text-xs text-[var(--Upside-text-muted)]">Patrimônio no cenário</div>
                       <div className="tabular-nums mt-1 text-xl font-semibold text-[#2BD97C]">
                         {formatMoney(scenarioQuery.data.projection.scenarioFinalMinor, baseCurr)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-[var(--stater-text-muted)]">Ganho adicional</div>
+                      <div className="text-xs text-[var(--Upside-text-muted)]">Ganho adicional</div>
                       <div className="tabular-nums mt-1 text-xl font-semibold text-[#FF8E52]">
                         +{formatMoney(scenarioQuery.data.projection.deltaMinor, baseCurr)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-[var(--stater-text-muted)]">Juros compostos</div>
+                      <div className="text-xs text-[var(--Upside-text-muted)]">Juros compostos</div>
                       <div className="tabular-nums mt-1 text-xl font-semibold text-white">
                         {formatMoney(scenarioQuery.data.projection.totalYieldMinor, baseCurr)}
                       </div>
@@ -711,7 +711,7 @@ export function ReportsPage() {
                 </h3>
               </div>
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-white/10 text-[var(--stater-text-muted)]">
+                <thead className="border-b border-white/10 text-[var(--Upside-text-muted)]">
                   <tr>
                     <th className="px-4 py-2.5">Categoria</th>
                     {adv.annualBudgetPlan.months.map((m) => (
@@ -727,7 +727,7 @@ export function ReportsPage() {
                     <tr key={r.categoryId}>
                       <td className="px-4 py-2 font-medium text-white">{r.categoryName}</td>
                       {r.monthlyLimitsMinor.map((lim, i) => (
-                        <td key={i} className="tabular-nums px-2 py-2 text-right text-[var(--stater-text-secondary)]">
+                        <td key={i} className="tabular-nums px-2 py-2 text-right text-[var(--Upside-text-secondary)]">
                           {formatMoney(lim, baseCurr)}
                         </td>
                       ))}
@@ -781,7 +781,7 @@ export function ReportsPage() {
                     <h2 className="text-lg font-semibold">
                       Demonstrativo para Contador · {accQuery.data.spaceName}
                     </h2>
-                    <div className="text-xs text-[var(--stater-text-muted)]">
+                    <div className="text-xs text-[var(--Upside-text-muted)]">
                       CNPJ: {accQuery.data.cnpj || 'Não informado'} · Período{' '}
                       {accQuery.data.dateFrom} a {accQuery.data.dateTo}
                     </div>
@@ -794,25 +794,25 @@ export function ReportsPage() {
 
               <div className="grid gap-3 sm:grid-cols-4">
                 <div>
-                  <div className="text-xs text-[var(--stater-text-muted)]">Receitas</div>
+                  <div className="text-xs text-[var(--Upside-text-muted)]">Receitas</div>
                   <div className="tabular-nums mt-1 text-lg font-semibold text-[#2BD97C]">
                     {formatMoney(accQuery.data.dre.incomeMinor, accQuery.data.spaceCurrency)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-[var(--stater-text-muted)]">Despesas</div>
+                  <div className="text-xs text-[var(--Upside-text-muted)]">Despesas</div>
                   <div className="tabular-nums mt-1 text-lg font-semibold text-[#FF8A98]">
                     {formatMoney(accQuery.data.dre.expenseMinor, accQuery.data.spaceCurrency)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-[var(--stater-text-muted)]">Resultado líquido</div>
+                  <div className="text-xs text-[var(--Upside-text-muted)]">Resultado líquido</div>
                   <div className="tabular-nums mt-1 text-lg font-semibold text-white">
                     {formatMoney(accQuery.data.dre.netMinor, accQuery.data.spaceCurrency)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-[var(--stater-text-muted)]">Patrimônio líquido</div>
+                  <div className="text-xs text-[var(--Upside-text-muted)]">Patrimônio líquido</div>
                   <div className="tabular-nums mt-1 text-lg font-semibold text-white">
                     {formatMoney(accQuery.data.netWorthMinor, accQuery.data.spaceCurrency)}
                   </div>
@@ -821,7 +821,7 @@ export function ReportsPage() {
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-white/10 text-[var(--stater-text-muted)]">
+                  <thead className="border-b border-white/10 text-[var(--Upside-text-muted)]">
                     <tr>
                       <th className="py-2">Categoria</th>
                       <th className="py-2">Natureza</th>
@@ -832,7 +832,7 @@ export function ReportsPage() {
                     {accQuery.data.dre.byCategory.map((c, idx) => (
                       <tr key={idx}>
                         <td className="py-2 text-white">{c.categoryName}</td>
-                        <td className="py-2 text-[var(--stater-text-secondary)]">{c.kind}</td>
+                        <td className="py-2 text-[var(--Upside-text-secondary)]">{c.kind}</td>
                         <td className="tabular-nums py-2 text-right font-medium text-white">
                           {formatMoney(c.amountMinor, accQuery.data.spaceCurrency)}
                         </td>

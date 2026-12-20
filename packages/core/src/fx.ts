@@ -1,4 +1,4 @@
-import type { Currency } from '@stater/validators';
+import type { Currency } from '@upside/validators';
 
 export type RatesToBrl = Record<Currency, number>;
 

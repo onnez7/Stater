@@ -2,7 +2,7 @@ import type {
   RuleActionInput,
   RuleConditionInput,
   TransactionKind,
-} from '@stater/validators';
+} from '@upside/validators';
 
 export interface RuleCandidateTransaction {
   description: string;

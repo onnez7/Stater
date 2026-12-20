@@ -1,4 +1,5 @@
-export type ThemeId = 'orange' | 'lime-neon' | 'lime-soft' | 'light-blue' | 'red';
+export type ThemeId = 'dark' | 'light';
+export type ThemeMode = 'dark' | 'light' | 'system';
 
 export interface SemanticThemePalette {
   id: ThemeId;
@@ -9,14 +10,19 @@ export interface SemanticThemePalette {
   surfacePage: string;
   surfaceCard: string;
   surfaceElevated: string;
+  surfaceSidebar: string;
   surfaceNav: string;
   surfaceInverse: string;
+  surfaceScrim: string;
   surfaceHero: string;
   surfaceHeroSolid: string;
   surfaceBanner: string;
-  // Actions
+  // Actions (Azul #005AFF = acao | Lima #C8FF00 = sinal)
   actionPrimary: string;
   actionPrimaryHover: string;
+  actionPrimarySoft: string;
+  actionSignal: string;
+  actionSignalHover: string;
   actionSecondary: string;
   accentSecondary: string;
   accentSoft: string;
@@ -25,24 +31,38 @@ export interface SemanticThemePalette {
   textSecondary: string;
   textMuted: string;
   textOnAccent: string;
+  textOnSignal: string;
+  textOnInverse: string;
   textAccent: string;
-  // Hero text (contrasting against surfaceHero)
+  textSignal: string;
+  // Hero text
   heroTextPrimary: string;
   heroTextSecondary: string;
   heroTextMuted: string;
-  // Nav text (contrasting against surfaceNav)
+  // Nav text
   navTextActive: string;
   navTextInactive: string;
   // Borders & Status
   borderDefault: string;
   borderSubtle: string;
+  borderFocus: string;
+  borderGlassTop: string;
+  borderGlassBottom: string;
   statusSuccess: string;
   statusWarning: string;
   statusError: string;
+  statusInfo: string;
+  // Charts & Effects
+  chartPrimary: string;
+  chartSecondary: string;
+  chartComparison: string;
+  chartGrid: string;
+  glowAction: string;
+  glowSignal: string;
   // Desktop TitleBar
   titleBarBg: string;
   titleBarText: string;
-  // Legacy aliases (for progressive compatibility)
+  // Legacy aliases (progressive compatibility)
   canvas: string;
   canvasElevated: string;
   canvasWarmGlow: string;
@@ -58,269 +78,153 @@ export interface SemanticThemePalette {
 }
 
 export const THEME_PALETTES: Record<ThemeId, SemanticThemePalette> = {
-  orange: {
-    id: 'orange',
-    label: 'Laranja (Padrão)',
-    description: 'Dark sofisticado com acento laranja fintech',
+  dark: {
+    id: 'dark',
+    label: 'Escuro',
+    description: 'Preto profundo com acento azul Upside e sinal lima',
     isLight: false,
-    surfacePage: '#121212',
-    surfaceCard: '#1C1C1C',
-    surfaceElevated: '#2A2A2A',
-    surfaceNav: 'rgba(30, 30, 30, 0.85)',
-    surfaceInverse: '#FFFFFF',
-    surfaceHero: 'linear-gradient(145deg, #242424 0%, #171717 100%)',
-    surfaceHeroSolid: '#1F1F1F',
-    surfaceBanner: 'linear-gradient(120deg, #2E1B11 0%, #1C1C1C 100%)',
-    actionPrimary: '#F26B21',
-    actionPrimaryHover: '#D95A14',
-    actionSecondary: '#2A2A2A',
-    accentSecondary: '#F26B21',
-    accentSoft: 'rgba(242, 107, 33, 0.16)',
+    surfacePage: '#0A0A0C',
+    surfaceCard: '#1C1C1E',
+    surfaceElevated: '#242426',
+    surfaceSidebar: '#0F0F11',
+    surfaceNav: 'rgba(28, 28, 30, 0.86)',
+    surfaceInverse: '#F5F5F5',
+    surfaceScrim: 'rgba(0, 0, 0, 0.60)',
+    surfaceHero: 'linear-gradient(145deg, #161B2E 0%, #141418 58%, #0A0A0C 100%)',
+    surfaceHeroSolid: '#1C1C1E',
+    surfaceBanner: 'linear-gradient(120deg, rgba(0, 90, 255, 0.22) 0%, #1C1C1E 100%)',
+    actionPrimary: '#005AFF',
+    actionPrimaryHover: '#0048CC',
+    actionPrimarySoft: 'rgba(0, 90, 255, 0.16)',
+    actionSignal: '#C8FF00',
+    actionSignalHover: '#B4E600',
+    actionSecondary: '#242426',
+    accentSecondary: '#C8FF00',
+    accentSoft: 'rgba(0, 90, 255, 0.16)',
     textPrimary: '#FFFFFF',
-    textSecondary: '#A6A6A6',
-    textMuted: '#6B6B6B',
+    textSecondary: '#9A9AA0',
+    textMuted: '#6B6B70',
     textOnAccent: '#FFFFFF',
-    textAccent: '#F26B21',
+    textOnSignal: '#0A0A0C',
+    textOnInverse: '#0A0A0C',
+    textAccent: '#4D8DFF',
+    textSignal: '#C8FF00',
     heroTextPrimary: '#FFFFFF',
-    heroTextSecondary: '#A6A6A6',
-    heroTextMuted: '#6B6B6B',
+    heroTextSecondary: '#9A9AA0',
+    heroTextMuted: '#6B6B70',
     navTextActive: '#FFFFFF',
-    navTextInactive: '#8C8C8C',
+    navTextInactive: '#9A9AA0',
     borderDefault: 'rgba(255, 255, 255, 0.10)',
     borderSubtle: 'rgba(255, 255, 255, 0.06)',
-    statusSuccess: '#2BD97C',
-    statusWarning: '#F5B841',
-    statusError: '#EF4444',
-    titleBarBg: '#121212',
+    borderFocus: '#4D8DFF',
+    borderGlassTop: 'rgba(255, 255, 255, 0.22)',
+    borderGlassBottom: 'rgba(255, 255, 255, 0.04)',
+    statusSuccess: '#C8FF00',
+    statusWarning: '#FFB020',
+    statusError: '#FF5C7A',
+    statusInfo: '#4D8DFF',
+    chartPrimary: '#C8FF00',
+    chartSecondary: '#3D82FF',
+    chartComparison: 'rgba(255, 255, 255, 0.50)',
+    chartGrid: 'rgba(255, 255, 255, 0.08)',
+    glowAction: 'rgba(0, 90, 255, 0.45)',
+    glowSignal: 'rgba(200, 255, 0, 0.35)',
+    titleBarBg: '#0F0F11',
     titleBarText: '#FFFFFF',
-    canvas: '#121212',
-    canvasElevated: '#1C1C1C',
-    canvasWarmGlow: 'rgba(242, 107, 33, 0.12)',
-    surfaceGlass: '#1C1C1C',
-    surfaceGlassHover: '#242424',
-    surfaceGlassStrong: '#2A2A2A',
+    canvas: '#0A0A0C',
+    canvasElevated: '#1C1C1E',
+    canvasWarmGlow: 'rgba(0, 90, 255, 0.14)',
+    surfaceGlass: '#1C1C1E',
+    surfaceGlassHover: '#242426',
+    surfaceGlassStrong: '#242426',
     borderGlass: 'rgba(255, 255, 255, 0.10)',
-    borderGlassStrong: 'rgba(255, 255, 255, 0.16)',
-    accent: '#F26B21',
-    success: '#2BD97C',
-    warning: '#F5B841',
-    danger: '#EF4444',
+    borderGlassStrong: 'rgba(255, 255, 255, 0.18)',
+    accent: '#005AFF',
+    success: '#C8FF00',
+    warning: '#FFB020',
+    danger: '#FF5C7A',
   },
-  'lime-neon': {
-    id: 'lime-neon',
-    label: 'Lime Neon',
-    description: 'Dark azulado de alto contraste com verde neon',
-    isLight: false,
-    surfacePage: '#0B0E14',
-    surfaceCard: '#1B1E24',
-    surfaceElevated: '#262A31',
-    surfaceNav: 'rgba(11, 14, 20, 0.90)',
-    surfaceInverse: '#FFFFFF',
-    surfaceHero: 'linear-gradient(135deg, #8ED03A 0%, #D3F23B 100%)',
-    surfaceHeroSolid: '#B8E63A',
-    surfaceBanner: 'linear-gradient(120deg, #1E2816 0%, #1B1E24 100%)',
-    actionPrimary: '#C6F31B',
-    actionPrimaryHover: '#B0DB0E',
-    actionSecondary: '#262A31',
-    accentSecondary: '#8ED03A',
-    accentSoft: 'rgba(198, 243, 27, 0.16)',
-    textPrimary: '#FFFFFF',
-    textSecondary: '#A0A4AD',
-    textMuted: '#6B7079',
-    textOnAccent: '#0B1200',
-    textAccent: '#C6F31B',
-    heroTextPrimary: '#0B1200',
-    heroTextSecondary: 'rgba(11, 18, 0, 0.72)',
-    heroTextMuted: 'rgba(11, 18, 0, 0.52)',
-    navTextActive: '#C6F31B',
-    navTextInactive: '#8A8F99',
-    borderDefault: 'rgba(255, 255, 255, 0.08)',
-    borderSubtle: 'rgba(255, 255, 255, 0.05)',
-    statusSuccess: '#C6F31B',
-    statusWarning: '#F5B841',
-    statusError: '#FF4D8D',
-    titleBarBg: '#0B0E14',
-    titleBarText: '#FFFFFF',
-    canvas: '#0B0E14',
-    canvasElevated: '#1B1E24',
-    canvasWarmGlow: 'rgba(198, 243, 27, 0.10)',
-    surfaceGlass: '#1B1E24',
-    surfaceGlassHover: '#22262E',
-    surfaceGlassStrong: '#262A31',
-    borderGlass: 'rgba(255, 255, 255, 0.08)',
-    borderGlassStrong: 'rgba(255, 255, 255, 0.15)',
-    accent: '#C6F31B',
-    success: '#C6F31B',
-    warning: '#F5B841',
-    danger: '#FF4D8D',
-  },
-  'lime-soft': {
-    id: 'lime-soft',
-    label: 'Lime Suave',
-    description: 'Preto profundo com hero lima suave e lavanda',
-    isLight: false,
-    surfacePage: '#0B0B0B',
-    surfaceCard: '#1A1A1A',
-    surfaceElevated: '#262626',
-    surfaceNav: '#FFFFFF',
-    surfaceInverse: '#FFFFFF',
-    surfaceHero: '#B4EE5A',
-    surfaceHeroSolid: '#B4EE5A',
-    surfaceBanner: 'linear-gradient(120deg, #B9B3F7 0%, #A79EF0 100%)',
-    actionPrimary: '#B4EE5A',
-    actionPrimaryHover: '#9DD84A',
-    actionSecondary: '#1F1F1F',
-    accentSecondary: '#B8B1F6',
-    accentSoft: 'rgba(180, 238, 90, 0.16)',
-    textPrimary: '#FFFFFF',
-    textSecondary: '#A6A6A6',
-    textMuted: '#6E6E6E',
-    textOnAccent: '#0F1A08',
-    textAccent: '#B4EE5A',
-    heroTextPrimary: '#0F1A08',
-    heroTextSecondary: 'rgba(15, 26, 8, 0.72)',
-    heroTextMuted: 'rgba(15, 26, 8, 0.50)',
-    navTextActive: '#0B0B0B',
-    navTextInactive: '#6E6E6E',
-    borderDefault: 'rgba(255, 255, 255, 0.10)',
-    borderSubtle: 'rgba(255, 255, 255, 0.06)',
-    statusSuccess: '#2FAE55',
-    statusWarning: '#F5B841',
-    statusError: '#F2665E',
-    titleBarBg: '#0B0B0B',
-    titleBarText: '#FFFFFF',
-    canvas: '#0B0B0B',
-    canvasElevated: '#1A1A1A',
-    canvasWarmGlow: 'rgba(180, 238, 90, 0.09)',
-    surfaceGlass: '#1A1A1A',
-    surfaceGlassHover: '#222222',
-    surfaceGlassStrong: '#262626',
-    borderGlass: 'rgba(255, 255, 255, 0.10)',
-    borderGlassStrong: 'rgba(255, 255, 255, 0.16)',
-    accent: '#B4EE5A',
-    success: '#2FAE55',
-    warning: '#F5B841',
-    danger: '#F2665E',
-  },
-  'light-blue': {
-    id: 'light-blue',
-    label: 'Claro Azul',
-    description: 'Interface clara e limpa com acento azul',
+  light: {
+    id: 'light',
+    label: 'Claro',
+    description: 'Superfícies claras de alto contraste AA com azul Upside',
     isLight: true,
-    surfacePage: '#F2F2F2',
+    surfacePage: '#F5F5F7',
     surfaceCard: '#FFFFFF',
-    surfaceElevated: '#F7F7F7',
-    surfaceNav: '#1A1A1A',
-    surfaceInverse: '#1A1A1A',
-    surfaceHero: '#2B2B2B',
-    surfaceHeroSolid: '#2B2B2B',
-    surfaceBanner: 'linear-gradient(120deg, #EBF3FE 0%, #FFFFFF 100%)',
-    actionPrimary: '#2F7BE0',
-    actionPrimaryHover: '#2568C4',
-    actionSecondary: '#EFEFEF',
-    accentSecondary: '#2468D0',
-    accentSoft: 'rgba(47, 123, 224, 0.12)',
-    textPrimary: '#111111',
-    textSecondary: '#6F6F6F',
-    textMuted: '#A3A3A3',
+    surfaceElevated: '#EFEFF2',
+    surfaceSidebar: '#FFFFFF',
+    surfaceNav: 'rgba(255, 255, 255, 0.90)',
+    surfaceInverse: '#0A0A0C',
+    surfaceScrim: 'rgba(10, 10, 12, 0.45)',
+    surfaceHero: 'linear-gradient(145deg, #FFFFFF 0%, #EEF4FF 100%)',
+    surfaceHeroSolid: '#FFFFFF',
+    surfaceBanner: 'linear-gradient(120deg, rgba(0, 90, 255, 0.10) 0%, #FFFFFF 100%)',
+    actionPrimary: '#005AFF',
+    actionPrimaryHover: '#0048CC',
+    actionPrimarySoft: 'rgba(0, 90, 255, 0.10)',
+    actionSignal: '#C8FF00',
+    actionSignalHover: '#B4E600',
+    actionSecondary: '#EFEFF2',
+    accentSecondary: '#005AFF',
+    accentSoft: 'rgba(0, 90, 255, 0.10)',
+    textPrimary: '#0A0A0C',
+    textSecondary: '#52525B',
+    textMuted: '#71717A',
     textOnAccent: '#FFFFFF',
-    textAccent: '#2468D0',
-    heroTextPrimary: '#FFFFFF',
-    heroTextSecondary: 'rgba(255, 255, 255, 0.72)',
-    heroTextMuted: 'rgba(255, 255, 255, 0.50)',
-    navTextActive: '#FFFFFF',
-    navTextInactive: '#A3A3A3',
-    borderDefault: '#E8E8E8',
-    borderSubtle: '#F0F0F0',
-    statusSuccess: '#17A35B',
-    statusWarning: '#D18B15',
-    statusError: '#E5393B',
-    titleBarBg: '#F2F2F2',
-    titleBarText: '#111111',
-    canvas: '#F2F2F2',
+    textOnSignal: '#0A0A0C',
+    textOnInverse: '#FFFFFF',
+    textAccent: '#005AFF',
+    textSignal: '#15803D', // AA-safe green on white; #C8FF00 is only used as filled pill with #0A0A0C text
+    heroTextPrimary: '#0A0A0C',
+    heroTextSecondary: '#52525B',
+    heroTextMuted: '#71717A',
+    navTextActive: '#005AFF',
+    navTextInactive: '#52525B',
+    borderDefault: 'rgba(10, 10, 12, 0.12)',
+    borderSubtle: 'rgba(10, 10, 12, 0.06)',
+    borderFocus: '#005AFF',
+    borderGlassTop: 'rgba(255, 255, 255, 0.70)',
+    borderGlassBottom: 'rgba(10, 10, 12, 0.08)',
+    statusSuccess: '#15803D',
+    statusWarning: '#B45309',
+    statusError: '#D6264A',
+    statusInfo: '#005AFF',
+    chartPrimary: '#005AFF',
+    chartSecondary: '#15803D',
+    chartComparison: 'rgba(10, 10, 12, 0.40)',
+    chartGrid: 'rgba(10, 10, 12, 0.08)',
+    glowAction: 'rgba(0, 90, 255, 0.25)',
+    glowSignal: 'rgba(200, 255, 0, 0.35)',
+    titleBarBg: '#FFFFFF',
+    titleBarText: '#0A0A0C',
+    canvas: '#F5F5F7',
     canvasElevated: '#FFFFFF',
-    canvasWarmGlow: 'rgba(47, 123, 224, 0.08)',
+    canvasWarmGlow: 'rgba(0, 90, 255, 0.06)',
     surfaceGlass: '#FFFFFF',
-    surfaceGlassHover: '#F7F7F7',
-    surfaceGlassStrong: '#EFEFEF',
-    borderGlass: '#E8E8E8',
-    borderGlassStrong: '#D4D4D8',
-    accent: '#2F7BE0',
-    success: '#17A35B',
-    warning: '#D18B15',
-    danger: '#E5393B',
-  },
-  red: {
-    id: 'red',
-    label: 'Vermelho Rubi',
-    description: 'OLED puro com brilho vinho e acento vermelho',
-    isLight: false,
-    surfacePage: '#050505',
-    surfaceCard: '#141414',
-    surfaceElevated: '#262626',
-    surfaceNav: 'rgba(28, 28, 28, 0.88)',
-    surfaceInverse: '#FFFFFF',
-    surfaceHero: 'linear-gradient(180deg, #4A0D15 0%, #1A0508 45%, #100809 100%)',
-    surfaceHeroSolid: '#2B090E',
-    surfaceBanner: 'linear-gradient(120deg, #5A1520 0%, #2A1015 60%, #1A0E10 100%)',
-    actionPrimary: '#F0334D',
-    actionPrimaryHover: '#D82A42',
-    actionSecondary: '#2A2A2A',
-    accentSecondary: '#F06070',
-    accentSoft: 'rgba(240, 51, 77, 0.16)',
-    textPrimary: '#FFFFFF',
-    textSecondary: '#9A9A9A',
-    textMuted: '#5E5E5E',
-    textOnAccent: '#FFFFFF',
-    textAccent: '#F06070',
-    heroTextPrimary: '#FFFFFF',
-    heroTextSecondary: 'rgba(255, 255, 255, 0.72)',
-    heroTextMuted: 'rgba(255, 255, 255, 0.48)',
-    navTextActive: '#FFFFFF',
-    navTextInactive: '#8A8A8A',
-    borderDefault: 'rgba(255, 255, 255, 0.10)',
-    borderSubtle: 'rgba(255, 255, 255, 0.06)',
-    statusSuccess: '#2ED47A',
-    statusWarning: '#F5B841',
-    statusError: '#FF7A59',
-    titleBarBg: '#050505',
-    titleBarText: '#FFFFFF',
-    canvas: '#050505',
-    canvasElevated: '#141414',
-    canvasWarmGlow: 'rgba(240, 51, 77, 0.14)',
-    surfaceGlass: '#141414',
-    surfaceGlassHover: '#1D1D1D',
-    surfaceGlassStrong: '#262626',
-    borderGlass: 'rgba(255, 255, 255, 0.10)',
-    borderGlassStrong: 'rgba(255, 255, 255, 0.16)',
-    accent: '#F0334D',
-    success: '#2ED47A',
-    warning: '#F5B841',
-    danger: '#FF7A59',
+    surfaceGlassHover: '#F5F5F7',
+    surfaceGlassStrong: '#EFEFF2',
+    borderGlass: 'rgba(10, 10, 12, 0.10)',
+    borderGlassStrong: 'rgba(10, 10, 12, 0.16)',
+    accent: '#005AFF',
+    success: '#15803D',
+    warning: '#B45309',
+    danger: '#D6264A',
   },
 };
 
-export const THEME_PRESETS: SemanticThemePalette[] = [
-  THEME_PALETTES.orange,
-  THEME_PALETTES['lime-neon'],
-  THEME_PALETTES['lime-soft'],
-  THEME_PALETTES['light-blue'],
-  THEME_PALETTES.red,
-];
+export const THEME_LIST: SemanticThemePalette[] = [THEME_PALETTES.dark, THEME_PALETTES.light];
+export const THEME_PRESETS = THEME_LIST;
 
 export function normalizeThemeId(value?: string | null): ThemeId {
-  if (!value) return 'orange';
-  if (
-    value === 'orange' ||
-    value === 'lime-neon' ||
-    value === 'lime-soft' ||
-    value === 'light-blue' ||
-    value === 'red'
-  ) {
-    return value;
-  }
-  if (value === 'light') return 'light-blue';
-  return 'orange';
+  if (!value) return 'dark';
+  if (value === 'light' || value === 'light-blue') return 'light';
+  return 'dark';
+}
+
+export function normalizeThemeMode(value?: string | null): ThemeMode {
+  if (value === 'light' || value === 'light-blue') return 'light';
+  if (value === 'system') return 'system';
+  return 'dark';
 }
 
 export function getThemePalette(value?: string | null): SemanticThemePalette {
@@ -329,14 +233,17 @@ export function getThemePalette(value?: string | null): SemanticThemePalette {
 
 export const tokens = {
   themes: THEME_PALETTES,
-  dark: THEME_PALETTES.orange,
-  light: THEME_PALETTES['light-blue'],
+  dark: THEME_PALETTES.dark,
+  light: THEME_PALETTES.light,
   radii: {
     xs: 8,
     sm: 12,
     md: 16,
+    lg: 20,
+    xl: 28,
+    xxl: 32,
     card: 20,
-    cardLg: 24,
+    cardLg: 28,
     pill: 9999,
   },
   spacing: {
@@ -348,23 +255,24 @@ export const tokens = {
     xxl: 32,
   },
   blur: {
-    nav: 20,
+    nav: 24,
     card: 24,
     modal: 32,
   },
   typography: {
-    sansWeb: '"Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif',
+    sansWeb:
+      '"Open Runde", ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, -apple-system, sans-serif',
     mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
   },
 } as const;
 
 export const spaceAccentPresets = [
-  { name: 'Laranja Stater', hex: '#F26B21' },
-  { name: 'Azul Oceano', hex: '#2F7BE0' },
-  { name: 'Lima Neon', hex: '#C6F31B' },
-  { name: 'Esmeralda', hex: '#2ED47A' },
-  { name: 'Rubi', hex: '#F0334D' },
-  { name: 'Lavanda', hex: '#B8B1F6' },
+  { name: 'Azul Upside', hex: '#005AFF' },
+  { name: 'Lima Sinal', hex: '#C8FF00' },
+  { name: 'Violeta', hex: '#6A3DFF' },
+  { name: 'Coral', hex: '#FF5C7A' },
+  { name: 'Esmeralda', hex: '#22C55E' },
+  { name: 'Âmbar', hex: '#FFB020' },
 ] as const;
 
 export type ThemeTokens = SemanticThemePalette;

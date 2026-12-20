@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { DEFAULT_CATEGORIES, FALLBACK_RATES_TO_BRL, type RatesToBrl } from '@stater/core';
+import { DEFAULT_CATEGORIES, FALLBACK_RATES_TO_BRL, type RatesToBrl } from '@upside/core';
 import {
   balanceSnapshot,
   category,
   exchangeRate,
   spaceSettings,
   type Database,
-} from '@stater/db';
-import type { Currency } from '@stater/validators';
+} from '@upside/db';
+import type { Currency } from '@upside/validators';
 import { desc, eq } from 'drizzle-orm';
 
 export function todayIsoDate(): string {

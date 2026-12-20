@@ -1,5 +1,5 @@
 {
-  "name": "@stater/catalog",
+  "name": "@upside/catalog",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,7 +13,7 @@
     "build": "tsc --noEmit"
   },
   "dependencies": {
-    "@stater/validators": "workspace:*"
+    "@upside/validators": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.8.3"

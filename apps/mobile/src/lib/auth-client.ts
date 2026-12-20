@@ -4,7 +4,7 @@ import { createAuthClient } from 'better-auth/react';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 
-const API_URL_OVERRIDE_KEY = 'stater_api_url_override';
+const API_URL_OVERRIDE_KEY = 'upside_api_url_override';
 
 export function isExpoGo(): boolean {
   return Constants.appOwnership === 'expo';
@@ -48,8 +48,8 @@ export const authClient = createAuthClient({
   baseURL: getMobileApiUrl(),
   plugins: [
     expoClient({
-      scheme: 'stater',
-      storagePrefix: 'stater',
+      scheme: 'Upside',
+      storagePrefix: 'Upside',
       storage: SecureStore,
     }),
     organizationClient(),

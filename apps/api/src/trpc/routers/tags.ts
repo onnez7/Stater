@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { tag } from '@stater/db';
-import { createTagSchema } from '@stater/validators';
+import { tag } from '@upside/db';
+import { createTagSchema } from '@upside/validators';
 import { and, asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { createTRPCRouter, spaceProcedure } from '../init';

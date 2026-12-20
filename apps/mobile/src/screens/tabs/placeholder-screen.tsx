@@ -1,4 +1,4 @@
-import { tokens } from '@stater/ui-tokens';
+import { tokens } from '@upside/ui-tokens';
 import { SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import { GlassCard } from '@/components/glass-card';
 

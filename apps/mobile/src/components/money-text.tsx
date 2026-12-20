@@ -1,5 +1,5 @@
-import { formatMoney } from '@stater/core';
-import type { Currency } from '@stater/validators';
+import { formatMoney } from '@upside/core';
+import type { Currency } from '@upside/validators';
 import { Text, type TextStyle } from 'react-native';
 import { useAppTheme } from '@/lib/theme';
 

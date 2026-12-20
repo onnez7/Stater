@@ -1,4 +1,4 @@
-import { buildBrandGradient } from '@stater/ui-tokens';
+import { buildBrandGradient } from '@upside/ui-tokens';
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
 import { cn } from '../../lib/utils';
 import { Badge } from './badge';

@@ -12,7 +12,7 @@ COPY packages/db/package.json ./packages/db/package.json
 COPY packages/integrations/package.json ./packages/integrations/package.json
 COPY packages/validators/package.json ./packages/validators/package.json
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --filter @stater/worker... --frozen-lockfile=false
+    pnpm install --filter @upside/worker... --frozen-lockfile=false
 
 FROM deps AS build
 COPY tsconfig.base.json ./
@@ -21,7 +21,7 @@ COPY packages/db ./packages/db
 COPY packages/integrations ./packages/integrations
 COPY packages/validators ./packages/validators
 COPY apps/worker ./apps/worker
-RUN pnpm --filter @stater/worker build
+RUN pnpm --filter @upside/worker build
 
 FROM node:22-alpine AS runner
 WORKDIR /app

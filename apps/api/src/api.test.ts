@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { auth } from './auth';
 import { app } from './index';
 
-describe('stater-api HTTP surface & Better Auth schema', () => {
+describe('upside-api HTTP surface & Better Auth schema', () => {
   it('validates Better Auth Drizzle schema without SchemaMismatchError', async () => {
     const ctx = await auth.$context;
     expect(ctx.adapter).toBeDefined();
@@ -20,7 +20,7 @@ describe('stater-api HTTP surface & Better Auth schema', () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ok: boolean; service: string };
     expect(body.ok).toBe(true);
-    expect(body.service).toBe('stater-api');
+    expect(body.service).toBe('upside-api');
   });
 
   it('exposes authProviders on tRPC without requiring session', async () => {

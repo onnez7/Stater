@@ -21,7 +21,7 @@ export function ModulePlaceholderPage({
             <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
             <StatusPill tone="accent">{phase}</StatusPill>
           </div>
-          <p className="mt-1 text-sm text-[var(--stater-text-secondary)]">{description}</p>
+          <p className="mt-1 text-sm text-[var(--Upside-text-secondary)]">{description}</p>
         </div>
         <Link to="/">
           <GlassButton>
@@ -40,7 +40,7 @@ export function ModulePlaceholderPage({
           {highlights.map((item) => (
             <li
               key={item}
-              className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-[var(--stater-text-secondary)]"
+              className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-[var(--Upside-text-secondary)]"
             >
               {item}
             </li>

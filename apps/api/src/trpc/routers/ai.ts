@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { parseNaturalLanguageTransaction } from '@stater/core';
-import { encryptSecret } from '@stater/core/crypto';
+import { parseNaturalLanguageTransaction } from '@upside/core';
+import { encryptSecret } from '@upside/core/crypto';
 import {
   aiConversation,
   aiInsight,
@@ -8,12 +8,12 @@ import {
   aiUserSettings,
   mcpAccessToken,
   userPreferences,
-} from '@stater/db';
+} from '@upside/db';
 import {
   OllamaClient,
   generateOpaqueToken,
   hashOpaqueToken,
-} from '@stater/integrations';
+} from '@upside/integrations';
 import {
   aiCategorizeBatchSchema,
   aiChatMessageInputSchema,
@@ -25,7 +25,7 @@ import {
   updateAiSettingsSchema,
   type AiLocality,
   type McpScope,
-} from '@stater/validators';
+} from '@upside/validators';
 import { TRPCError } from '@trpc/server';
 import { and, asc, desc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';

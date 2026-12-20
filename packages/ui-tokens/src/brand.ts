@@ -20,7 +20,7 @@ function normalizeHex(hexColor: string): string {
   if (/^[0-9a-fA-F]{6}$/.test(cleaned)) {
     return `#${cleaned.toUpperCase()}`;
   }
-  return '#FF6A1A';
+  return '#005AFF';
 }
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {

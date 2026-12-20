@@ -1,4 +1,4 @@
-import { tokens } from '@stater/ui-tokens';
+import { tokens } from '@upside/ui-tokens';
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { useAppTheme } from '@/lib/theme';

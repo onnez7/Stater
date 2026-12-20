@@ -1,12 +1,12 @@
-import { useTRPC } from '@stater/api-client';
-import { useMe } from '@stater/shared-hooks';
+import { useTRPC } from '@upside/api-client';
+import { useMe } from '@upside/shared-hooks';
 import {
   getThemePalette,
   normalizeThemeId,
   THEME_PRESETS,
   type SemanticThemePalette,
   type ThemeId,
-} from '@stater/ui-tokens';
+} from '@upside/ui-tokens';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as SecureStore from 'expo-secure-store';
 import {
@@ -18,7 +18,7 @@ import {
   type ReactNode,
 } from 'react';
 
-const MOBILE_THEME_KEY = 'stater_theme_id_v1';
+const MOBILE_THEME_KEY = 'upside_theme_id_v1';
 
 interface AppThemeContextValue {
   themeId: ThemeId;
@@ -28,8 +28,8 @@ interface AppThemeContextValue {
 }
 
 const AppThemeContext = createContext<AppThemeContextValue>({
-  themeId: 'orange',
-  palette: getThemePalette('orange'),
+  themeId: 'dark',
+  palette: getThemePalette('dark'),
   presets: THEME_PRESETS,
   setTheme: () => {},
 });
@@ -38,7 +38,7 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const meQuery = useMe(true);
-  const [themeId, setThemeId] = useState<ThemeId>('orange');
+  const [themeId, setThemeId] = useState<ThemeId>('dark');
 
   useEffect(() => {
     void SecureStore.getItemAsync(MOBILE_THEME_KEY).then((stored) => {

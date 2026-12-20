@@ -1,4 +1,4 @@
-import type { CategoryKind } from '@stater/validators';
+import type { CategoryKind } from '@upside/validators';
 
 export interface DefaultCategorySeed {
   name: string;

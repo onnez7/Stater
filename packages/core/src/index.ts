@@ -10,3 +10,8 @@ export * from './subscriptions';
 export * from './investments_budgets';
 export * from './ai';
 export * from './reports';
+export * from './transfers';
+export * from './subscription-matching';
+export * from './reconciliation';
+export * from './quick-parser';
+export * from './budget-pacing';

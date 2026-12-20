@@ -1,4 +1,4 @@
-import type { TransactionKind } from '@stater/validators';
+import type { TransactionKind } from '@upside/validators';
 import { addDaysIso } from './cards';
 import { formatMoney } from './money';
 

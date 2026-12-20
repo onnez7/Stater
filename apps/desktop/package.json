@@ -1,5 +1,5 @@
 {
-  "name": "@stater/desktop",
+  "name": "@upside/desktop",
   "version": "0.1.0",
   "private": true,
   "main": "./dist/main.js",
@@ -14,8 +14,8 @@
     "dist:linux": "electron-builder --linux AppImage"
   },
   "build": {
-    "appId": "com.stater.finance.desktop",
-    "productName": "Stater",
+    "appId": "com.upside.finance.desktop",
+    "productName": "Upside",
     "directories": {
       "output": "release"
     },
@@ -43,7 +43,7 @@
       {
         "provider": "github",
         "owner": "onnez7",
-        "repo": "Stater"
+        "repo": "Upside"
       }
     ]
   },

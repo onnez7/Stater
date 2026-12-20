@@ -5,16 +5,16 @@ import {
   computeWeightedAverageCost,
   convertMoneyMinor,
   toMinorUnits,
-} from '@stater/core';
-import { decryptSecret, encryptSecret } from '@stater/core/crypto';
+} from '@upside/core';
+import { decryptSecret, encryptSecret } from '@upside/core/crypto';
 import {
   exchangeConnection,
   financialAccount,
   investmentPosition,
   investmentTransaction,
   type Database,
-} from '@stater/db';
-import { matchInstitutionByText } from '@stater/catalog';
+} from '@upside/db';
+import { matchInstitutionByText } from '@upside/catalog';
 import {
   BinanceClient,
   MercadoBitcoinClient,
@@ -22,7 +22,7 @@ import {
   fetchCoinGeckoPrices,
   fetchYahooQuote,
   resolveBinanceAssetUsdPrice,
-} from '@stater/integrations';
+} from '@upside/integrations';
 import {
   connectExchangeSchema,
   createPositionSchema,
@@ -33,7 +33,7 @@ import {
   type Currency,
   type ExchangeProvider,
   type InvestmentTxType,
-} from '@stater/validators';
+} from '@upside/validators';
 import { TRPCError } from '@trpc/server';
 import { and, asc, desc, eq, gte, isNull } from 'drizzle-orm';
 import { z } from 'zod';

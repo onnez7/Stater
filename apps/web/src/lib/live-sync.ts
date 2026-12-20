@@ -61,7 +61,7 @@ export function useLiveSync(enabled = true) {
 
     if (typeof BroadcastChannel !== 'undefined') {
       try {
-        channel = new BroadcastChannel('stater-sync');
+        channel = new BroadcastChannel('Upside-sync');
         channel.onmessage = (evt) => {
           const payload = evt.data as { version?: number } | null;
           scheduleInvalidate(payload?.version);

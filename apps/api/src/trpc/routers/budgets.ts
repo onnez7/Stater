@@ -4,14 +4,14 @@ import {
   computeBudgetSummary,
   computeGoalProjection,
   convertMoneyMinor,
-} from '@stater/core';
+} from '@upside/core';
 import {
   budget,
   category,
   financialAccount,
   savingsGoal,
   transaction,
-} from '@stater/db';
+} from '@upside/db';
 import {
   contributeGoalSchema,
   createGoalSchema,
@@ -20,7 +20,7 @@ import {
   type BudgetBucket,
   type Currency,
   type GoalStatus,
-} from '@stater/validators';
+} from '@upside/validators';
 import { TRPCError } from '@trpc/server';
 import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { z } from 'zod';

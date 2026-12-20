@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { matchInstitutionByText } from '@stater/catalog';
-import { applyRulesToTransaction, toMinorUnits } from '@stater/core';
+import { matchInstitutionByText } from '@upside/catalog';
+import { applyRulesToTransaction, toMinorUnits } from '@upside/core';
 import {
   bankConnection,
   bankConnectionAccountMap,
@@ -11,7 +11,7 @@ import {
   transaction,
   transactionTag,
   type Database,
-} from '@stater/db';
+} from '@upside/db';
 import {
   PluggyClient,
   mapPluggyAccountType,
@@ -20,11 +20,15 @@ import {
   normalizePluggyCurrency,
   resolvePluggyInvestmentValue,
   type PluggyAccount,
-} from '@stater/integrations';
+} from '@upside/integrations';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { env } from '../env';
 import { upsertAccountSnapshot } from './finance-helpers';
 import { resolvePluggyCredentials } from './pluggy-credentials';
+import {
+  runSpaceSubscriptionReconciliation,
+  runSpaceTransferDetection,
+} from './post-sync-hooks';
 
 type SyncResult = {
   skippedCooldown: boolean;
@@ -170,9 +174,9 @@ async function runSyncPluggyConnection(
     }
   }
 
-  const resolved = await resolvePluggyCredentials(db, conn.userId);
+  const resolved = await resolvePluggyCredentials(db, conn.spaceId);
   if (!resolved.clientId || !resolved.clientSecret) {
-    throw new Error('Credenciais Pluggy nao configuradas (.env ou Configuracoes).');
+    throw new Error('Credenciais Pluggy nao configuradas para este espaco.');
   }
 
   const client = new PluggyClient(env.PLUGGY_API_URL);
@@ -297,6 +301,9 @@ async function runSyncPluggyConnection(
           classification: mapped.classification,
           currency,
           balanceMinor: signedBalance,
+          pluggyBalanceMinor: signedBalance,
+          accountNumber: pAcc.number ?? null,
+          ownerTaxId: pAcc.taxNumber ?? null,
           institution: accInstitutionName,
           logoUrl: accLogoUrl,
           color: accColor,
@@ -319,6 +326,9 @@ async function runSyncPluggyConnection(
             type: mapped.type,
             classification: mapped.classification,
             balanceMinor: signedBalance,
+            pluggyBalanceMinor: signedBalance,
+            ...(pAcc.number ? { accountNumber: pAcc.number } : {}),
+            ...(pAcc.taxNumber ? { ownerTaxId: pAcc.taxNumber } : {}),
             institution: accInstitutionName,
             logoUrl: accLogoUrl,
             color: accColor,
@@ -343,9 +353,15 @@ async function runSyncPluggyConnection(
         }
 
         const creditLimitMinor = rawLimit > 0 ? toMinorUnits(rawLimit, currency) : 0n;
+        const availableLimitMinor =
+          pAcc.creditData?.availableCreditLimit !== undefined
+            ? toMinorUnits(Math.max(0, pAcc.creditData.availableCreditLimit), currency)
+            : null;
         const closingDay = parseDayFromPluggyDate(pAcc.creditData?.balanceCloseDate, 25);
         const dueDay = parseDayFromPluggyDate(pAcc.creditData?.balanceDueDate, 5);
         const lastFourDigits = pAcc.number ? pAcc.number.replace(/\D/g, '').slice(-4) || null : null;
+        const cardBrand = (pAcc.creditData?.brand || 'mastercard').toLowerCase();
+        const cardLevel = (pAcc.creditData?.level || 'standard').toLowerCase();
 
         await db
           .insert(creditCardProfile)
@@ -355,7 +371,11 @@ async function runSyncPluggyConnection(
             closingDay,
             dueDay,
             creditLimitMinor,
-            brand: 'mastercard',
+            availableLimitMinor,
+            brand: cardBrand,
+            level: cardLevel,
+            color: accColor,
+            logoUrl: accLogoUrl,
             lastFourDigits,
           })
           .onConflictDoUpdate({
@@ -364,6 +384,9 @@ async function runSyncPluggyConnection(
               closingDay,
               dueDay,
               ...(creditLimitMinor > 0n ? { creditLimitMinor } : {}),
+              ...(availableLimitMinor !== null ? { availableLimitMinor } : {}),
+              ...(pAcc.creditData?.brand ? { brand: cardBrand } : {}),
+              ...(pAcc.creditData?.level ? { level: cardLevel } : {}),
               ...(lastFourDigits ? { lastFourDigits } : {}),
               updatedAt: new Date(),
             },
@@ -423,6 +446,11 @@ async function runSyncPluggyConnection(
           activeRules,
         );
 
+        const merchantCnpj =
+          pTx.paymentData?.receiver?.documentNumber?.value?.replace(/\D/g, '') ||
+          pTx.merchant?.cnpj?.replace(/\D/g, '') ||
+          null;
+
         const txId = randomUUID();
         const insertedRows = await db
           .insert(transaction)
@@ -434,6 +462,9 @@ async function runSyncPluggyConnection(
             date: parsed.date,
             description: parsed.description,
             merchantName: match.merchantName ?? parsed.merchantName,
+            merchantCnpj,
+            origin: 'pluggy',
+            reviewStatus: 'pending_review',
             amountMinor: parsed.amountMinor,
             currency: parsed.currency,
             kind: parsed.kind,
@@ -500,6 +531,35 @@ async function runSyncPluggyConnection(
           .limit(1);
 
         let invFinAccId = syncedInvestmentAccountId ?? existingInvMap?.financialAccountId;
+
+        if (!invFinAccId) {
+          // Reaproveita conta investment existente do mesmo espaco + instituicao (evita 6x C6 Bank - Investimentos)
+          const [reusableInv] = await db
+            .select({ id: financialAccount.id })
+            .from(financialAccount)
+            .where(
+              and(
+                eq(financialAccount.spaceId, conn.spaceId),
+                eq(financialAccount.type, 'investment'),
+                eq(financialAccount.institution, bankMeta.name),
+                isNull(financialAccount.deletedAt),
+              ),
+            )
+            .limit(1);
+          if (reusableInv) {
+            invFinAccId = reusableInv.id;
+            await db
+              .insert(bankConnectionAccountMap)
+              .values({
+                id: randomUUID(),
+                connectionId: conn.id,
+                externalAccountId: invExtAccId,
+                financialAccountId: invFinAccId,
+              })
+              .onConflictDoNothing();
+          }
+        }
+
         const reusedSyncedAccount = Boolean(invFinAccId && invFinAccId === syncedInvestmentAccountId);
         if (reusedSyncedAccount && invFinAccId) {
           // Reuse brokerage account (e.g. BTG Investimentos / Avenue) instead of duplicating
@@ -644,6 +704,14 @@ async function runSyncPluggyConnection(
         updatedAt: new Date(),
       })
       .where(eq(bankConnection.id, conn.id));
+
+    // Pos-sync: deteccao conservadora de transferencias internas e conciliacao de assinaturas pagas
+    await runSpaceTransferDetection(db, conn.spaceId).catch((e) =>
+      console.warn('[pluggy-sync] transfer detection warning:', e),
+    );
+    await runSpaceSubscriptionReconciliation(db, conn.spaceId).catch((e) =>
+      console.warn('[pluggy-sync] subscription reconcile warning:', e),
+    );
 
     return {
       skippedCooldown: false,

@@ -1,7 +1,7 @@
-import { useTRPC } from '@stater/api-client';
-import { toMinorUnits } from '@stater/core';
-import { useFormatMoney, usePrivacyMode, useSpaces } from '@stater/shared-hooks';
-import type { BillKind, BillRecurrence, Currency } from '@stater/validators';
+import { useTRPC } from '@upside/api-client';
+import { toMinorUnits } from '@upside/core';
+import { useFormatMoney, usePrivacyMode, useSpaces } from '@upside/shared-hooks';
+import type { BillKind, BillRecurrence, Currency } from '@upside/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarDays,
@@ -54,7 +54,7 @@ function CashflowChart({
           strokeLinejoin="round"
         />
       </svg>
-      <div className="mt-1 flex justify-between text-[11px] text-[var(--stater-text-muted)]">
+      <div className="mt-1 flex justify-between text-[11px] text-[var(--Upside-text-muted)]">
         <span>{days[0]?.date}</span>
         <span>{days[days.length - 1]?.date}</span>
       </div>
@@ -144,7 +144,7 @@ export function BillsCalendarPage() {
             <h1 className="text-3xl font-semibold tracking-tight">Contas & Calendário</h1>
             {activeSpace ? <StatusPill tone="accent">{activeSpace.name}</StatusPill> : null}
           </div>
-          <p className="mt-1 text-sm text-[var(--stater-text-secondary)]">
+          <p className="mt-1 text-sm text-[var(--Upside-text-secondary)]">
             Boletos, contas a pagar/receber, calendário financeiro e fluxo de caixa projetado
           </p>
         </div>
@@ -172,7 +172,7 @@ export function BillsCalendarPage() {
               className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm transition ${
                 view === tab.id
                   ? 'bg-[#FF6A1A] font-medium text-white'
-                  : 'border border-white/10 bg-white/[0.05] text-[var(--stater-text-secondary)] hover:text-white'
+                  : 'border border-white/10 bg-white/[0.05] text-[var(--Upside-text-secondary)] hover:text-white'
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -185,7 +185,7 @@ export function BillsCalendarPage() {
       {view === 'bills' ? (
         <GlassCard large className="space-y-3">
           {(billsQuery.data ?? []).length === 0 ? (
-            <p className="py-8 text-center text-sm text-[var(--stater-text-muted)]">
+            <p className="py-8 text-center text-sm text-[var(--Upside-text-muted)]">
               Nenhuma conta a pagar ou receber cadastrada.
             </p>
           ) : (
@@ -217,7 +217,7 @@ export function BillsCalendarPage() {
                         <StatusPill tone="accent">{bill.recurrence}</StatusPill>
                       ) : null}
                     </div>
-                    <div className="mt-0.5 text-xs text-[var(--stater-text-muted)]">
+                    <div className="mt-0.5 text-xs text-[var(--Upside-text-muted)]">
                       Vencimento: {bill.dueDate} ·{' '}
                       {bill.kind === 'payable' ? 'A pagar' : 'A receber'}
                     </div>
@@ -288,7 +288,7 @@ export function BillsCalendarPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] text-[var(--stater-text-muted)]">
+            <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] text-[var(--Upside-text-muted)]">
               {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d) => (
                 <div key={d} className="py-1">
                   {d}
@@ -328,7 +328,7 @@ export function BillsCalendarPage() {
                         <div className="truncate text-[#F5B841]">{dayStmts.length} fatura(s)</div>
                       ) : null}
                       {dayTxs.length > 0 ? (
-                        <div className="truncate text-[var(--stater-text-muted)]">
+                        <div className="truncate text-[var(--Upside-text-muted)]">
                           {dayTxs.length} lanç.
                         </div>
                       ) : null}
@@ -392,7 +392,7 @@ export function BillsCalendarPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold">Saldo projetado</h2>
-                <p className="text-xs text-[var(--stater-text-secondary)]">
+                <p className="text-xs text-[var(--Upside-text-secondary)]">
                   Considera saldo atual em caixa + contas agendadas + faturas de cartão
                 </p>
               </div>
@@ -412,13 +412,13 @@ export function BillsCalendarPage() {
 
             <div className="grid grid-cols-3 gap-4 border-y border-white/[0.08] py-3">
               <div>
-                <div className="text-xs text-[var(--stater-text-muted)]">Saldo inicial (caixa)</div>
+                <div className="text-xs text-[var(--Upside-text-muted)]">Saldo inicial (caixa)</div>
                 <div className="tabular-nums mt-1 text-lg font-semibold">
                   {formatMoney(cashflowQuery.data?.startingCashMinor ?? 0n)}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-[var(--stater-text-muted)]">
+                <div className="text-xs text-[var(--Upside-text-muted)]">
                   Menor saldo ({cashflowQuery.data?.lowestBalanceDate ?? '-'})
                 </div>
                 <div className="tabular-nums mt-1 text-lg font-semibold text-[#F5B841]">
@@ -426,7 +426,7 @@ export function BillsCalendarPage() {
                 </div>
               </div>
               <div>
-                <div className="text-xs text-[var(--stater-text-muted)]">
+                <div className="text-xs text-[var(--Upside-text-muted)]">
                   Saldo final ({horizonDays}d)
                 </div>
                 <div className="tabular-nums mt-1 text-lg font-semibold text-[#2BD97C]">
@@ -444,7 +444,7 @@ export function BillsCalendarPage() {
           <GlassCard className="space-y-2">
             <h3 className="text-sm font-semibold">Eventos considerados na projeção</h3>
             {(cashflowQuery.data?.upcomingEvents ?? []).length === 0 ? (
-              <p className="text-xs text-[var(--stater-text-muted)]">
+              <p className="text-xs text-[var(--Upside-text-muted)]">
                 Nenhum vencimento nos próximos {horizonDays} dias.
               </p>
             ) : (
@@ -483,7 +483,7 @@ export function BillsCalendarPage() {
                     className={`cursor-pointer rounded-full py-2 text-xs font-semibold ${
                       kind === k
                         ? 'bg-[#FF6A1A] text-white'
-                        : 'bg-white/[0.06] text-[var(--stater-text-secondary)]'
+                        : 'bg-white/[0.06] text-[var(--Upside-text-secondary)]'
                     }`}
                   >
                     {k === 'payable' ? 'Conta a pagar' : 'Conta a receber'}
@@ -514,7 +514,7 @@ export function BillsCalendarPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block space-y-1.5">
-                  <span className="text-xs text-[var(--stater-text-secondary)]">Recorrência</span>
+                  <span className="text-xs text-[var(--Upside-text-secondary)]">Recorrência</span>
                   <select
                     value={recurrence}
                     onChange={(e) => setRecurrence(e.target.value as BillRecurrence)}
@@ -527,7 +527,7 @@ export function BillsCalendarPage() {
                   </select>
                 </label>
                 <label className="block space-y-1.5">
-                  <span className="text-xs text-[var(--stater-text-secondary)]">Conta</span>
+                  <span className="text-xs text-[var(--Upside-text-secondary)]">Conta</span>
                   <select
                     value={accountId}
                     onChange={(e) => setAccountId(e.target.value)}

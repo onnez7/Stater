@@ -5,7 +5,7 @@ import {
   convertMoneyMinor,
   projectCashflow,
   type CashflowEvent,
-} from '@stater/core';
+} from '@upside/core';
 import {
   cardStatement,
   creditCardProfile,
@@ -13,8 +13,8 @@ import {
   scheduledBill,
   subscription,
   transaction,
-} from '@stater/db';
-import type { Currency } from '@stater/validators';
+} from '@upside/db';
+import type { Currency } from '@upside/validators';
 import { and, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
 import { z } from 'zod';
 import {

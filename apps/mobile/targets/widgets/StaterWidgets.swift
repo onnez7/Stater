@@ -1,7 +1,7 @@
 import WidgetKit
 import SwiftUI
 
-struct StaterWidgetSnapshot: Codable {
+struct UpsideWidgetSnapshot: Codable {
     let currency: String
     let netWorthMinor: String
     let monthlyExpenseMinor: String
@@ -20,36 +20,36 @@ struct StaterWidgetSnapshot: Codable {
     }
 }
 
-struct StaterWidgetEntry: TimelineEntry {
+struct UpsideWidgetEntry: TimelineEntry {
     let date: Date
-    let snapshot: StaterWidgetSnapshot?
+    let snapshot: UpsideWidgetSnapshot?
 }
 
-struct StaterWidgetProvider: TimelineProvider {
-    private let suiteName = "group.app.stater.finance"
-    private let key = "stater_widget_snapshot_v1"
+struct UpsideWidgetProvider: TimelineProvider {
+    private let suiteName = "group.app.upside.finance"
+    private let key = "Upside_widget_snapshot_v1"
 
-    func placeholder(in context: Context) -> StaterWidgetEntry {
-        StaterWidgetEntry(date: Date(), snapshot: nil)
+    func placeholder(in context: Context) -> UpsideWidgetEntry {
+        UpsideWidgetEntry(date: Date(), snapshot: nil)
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (StaterWidgetEntry) -> Void) {
-        completion(StaterWidgetEntry(date: Date(), snapshot: loadSnapshot()))
+    func getSnapshot(in context: Context, completion: @escaping (UpsideWidgetEntry) -> Void) {
+        completion(UpsideWidgetEntry(date: Date(), snapshot: loadSnapshot()))
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<StaterWidgetEntry>) -> Void) {
-        let entry = StaterWidgetEntry(date: Date(), snapshot: loadSnapshot())
+    func getTimeline(in context: Context, completion: @escaping (Timeline<UpsideWidgetEntry>) -> Void) {
+        let entry = UpsideWidgetEntry(date: Date(), snapshot: loadSnapshot())
         let nextUpdate = Calendar.current.date(byAdding: .minute, value: 30, to: Date()) ?? Date()
         completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
     }
 
-    private func loadSnapshot() -> StaterWidgetSnapshot? {
+    private func loadSnapshot() -> UpsideWidgetSnapshot? {
         guard let defaults = UserDefaults(suiteName: suiteName),
               let raw = defaults.string(forKey: key),
               let data = raw.data(using: .utf8) else {
             return nil
         }
-        return try? JSONDecoder().decode(StaterWidgetSnapshot.self, from: data)
+        return try? JSONDecoder().decode(UpsideWidgetSnapshot.self, from: data)
     }
 }
 
@@ -63,15 +63,15 @@ func formatMinor(_ minorStr: String, currency: String) -> String {
     return formatter.string(from: NSNumber(value: value)) ?? "\(currency) \(value)"
 }
 
-struct StaterWidgetView: View {
-    var entry: StaterWidgetEntry
+struct UpsideWidgetView: View {
+    var entry: UpsideWidgetEntry
 
     var body: some View {
         ZStack {
             Color(red: 0.07, green: 0.07, blue: 0.07)
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("STATER")
+                    Text("Upside")
                         .font(.caption2.bold())
                         .foregroundColor(Color(red: 0.95, green: 0.42, blue: 0.13))
                     Spacer()
@@ -105,7 +105,7 @@ struct StaterWidgetView: View {
                         }
                     }
                 } else {
-                    Text("Abra o Stater para sincronizar")
+                    Text("Abra o Upside para sincronizar")
                         .font(.caption)
                         .foregroundColor(.gray)
                 }
@@ -116,14 +116,14 @@ struct StaterWidgetView: View {
 }
 
 @main
-struct StaterWidgets: Widget {
-    let kind: String = "StaterWidgets"
+struct UpsideWidgets: Widget {
+    let kind: String = "UpsideWidgets"
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: StaterWidgetProvider()) { entry in
-            StaterWidgetView(entry: entry)
+        StaticConfiguration(kind: kind, provider: UpsideWidgetProvider()) { entry in
+            UpsideWidgetView(entry: entry)
         }
-        .configurationDisplayName("Stater · Patrimônio & Assinaturas")
+        .configurationDisplayName("Upside · Patrimônio & Assinaturas")
         .description("Acompanhe seu patrimônio líquido e próximas renovações.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }

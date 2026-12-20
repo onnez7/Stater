@@ -11,7 +11,7 @@ import {
   computeYearInReview,
   convertMoneyMinor,
   normalizeSubscriptionMonthlyMinor,
-} from '@stater/core';
+} from '@upside/core';
 import {
   budget,
   category,
@@ -23,7 +23,7 @@ import {
   subscription,
   transaction,
   userPreferences,
-} from '@stater/db';
+} from '@upside/db';
 import {
   accountantExportInputSchema,
   reportsAdvancedInputSchema,
@@ -32,7 +32,7 @@ import {
   type AccountType,
   type Currency,
   type SubscriptionCycle,
-} from '@stater/validators';
+} from '@upside/validators';
 import { and, asc, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { z } from 'zod';
 import {

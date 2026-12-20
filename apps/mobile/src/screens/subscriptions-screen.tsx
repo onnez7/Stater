@@ -1,12 +1,12 @@
-import { useTRPC } from '@stater/api-client';
-import { toMinorUnits } from '@stater/core';
-import { useFormatMoney } from '@stater/shared-hooks';
-import { buildBrandGradient, tokens } from '@stater/ui-tokens';
+import { useTRPC } from '@upside/api-client';
+import { toMinorUnits } from '@upside/core';
+import { useFormatMoney } from '@upside/shared-hooks';
+import { buildBrandGradient, tokens } from '@upside/ui-tokens';
 import type {
   Currency,
   SubscriptionCycle,
   SubscriptionStatus,
-} from '@stater/validators';
+} from '@upside/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';

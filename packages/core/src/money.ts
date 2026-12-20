@@ -1,4 +1,4 @@
-import type { Currency } from '@stater/validators';
+import type { Currency } from '@upside/validators';
 
 const CURRENCY_DECIMALS: Record<Currency, number> = {
   BRL: 2,

@@ -1,15 +1,15 @@
-import { useTRPC } from '@stater/api-client';
+import { useTRPC } from '@upside/api-client';
 import {
   SERVICE_CATEGORY_LABELS,
   type ServiceCatalogCategory,
-} from '@stater/catalog';
-import { applyIofMinor, toMinorUnits } from '@stater/core';
-import { useFormatMoney } from '@stater/shared-hooks';
+} from '@upside/catalog';
+import { applyIofMinor, toMinorUnits } from '@upside/core';
+import { useFormatMoney } from '@upside/shared-hooks';
 import type {
   Currency,
   SubscriptionCycle,
   SubscriptionStatus,
-} from '@stater/validators';
+} from '@upside/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -449,7 +449,7 @@ export function SubscriptionsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Assinaturas & Recorrências</h1>
-          <p className="text-sm text-[var(--stater-text-secondary)]">
+          <p className="text-sm text-[var(--Upside-text-secondary)]">
             Controle de streaming, SaaS, testes grátis, IOF automático e previsões no fluxo de caixa.
           </p>
         </div>
@@ -466,18 +466,18 @@ export function SubscriptionsPage() {
         <GlassCard large className="lg:col-span-7 flex flex-col justify-between gap-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <span className="text-xs font-medium uppercase tracking-wider text-[var(--stater-text-muted)]">
+              <span className="text-xs font-medium uppercase tracking-wider text-[var(--Upside-text-muted)]">
                 Equivalente mensal ativo
               </span>
               <div className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
                 {formatMoney(insights?.monthlyTotalMinor ?? 0n, baseCurr)}
               </div>
-              <p className="mt-1 text-xs text-[var(--stater-text-secondary)]">
+              <p className="mt-1 text-xs text-[var(--Upside-text-secondary)]">
                 Inclui IOF nas assinaturas estrangeiras configuradas e conversão para {baseCurr}.
               </p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-right">
-              <div className="text-[11px] uppercase tracking-wider text-[var(--stater-text-muted)]">
+              <div className="text-[11px] uppercase tracking-wider text-[var(--Upside-text-muted)]">
                 Projeção anual
               </div>
               <div className="mt-0.5 text-lg font-semibold tabular-nums">
@@ -488,19 +488,19 @@ export function SubscriptionsPage() {
 
           <div className="grid grid-cols-3 gap-3 border-t border-white/[0.08] pt-4 text-sm">
             <div>
-              <div className="text-xs text-[var(--stater-text-muted)]">A cobrar este mês</div>
+              <div className="text-xs text-[var(--Upside-text-muted)]">A cobrar este mês</div>
               <div className="mt-0.5 font-semibold tabular-nums">
                 {formatMoney(insights?.dueThisMonthMinor ?? 0n, baseCurr)}
               </div>
             </div>
             <div>
-              <div className="text-xs text-[var(--stater-text-muted)]">Ativas</div>
+              <div className="text-xs text-[var(--Upside-text-muted)]">Ativas</div>
               <div className="mt-0.5 font-semibold tabular-nums">
                 {insights?.activeCount ?? 0}
               </div>
             </div>
             <div>
-              <div className="text-xs text-[var(--stater-text-muted)]">Em teste grátis</div>
+              <div className="text-xs text-[var(--Upside-text-muted)]">Em teste grátis</div>
               <div className="mt-0.5 font-semibold tabular-nums text-[#FF9B5E]">
                 {insights?.trialCount ?? 0}
               </div>
@@ -510,7 +510,7 @@ export function SubscriptionsPage() {
 
         <GlassCard large className="lg:col-span-5 flex flex-col justify-between gap-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-[var(--stater-text-muted)]">
+            <span className="text-xs font-medium uppercase tracking-wider text-[var(--Upside-text-muted)]">
               Suas marcas ativas
             </span>
             <StatusPill tone="accent">
@@ -519,7 +519,7 @@ export function SubscriptionsPage() {
           </div>
 
           {iconCloudSubs.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 py-6 text-center text-xs text-[var(--stater-text-muted)]">
+            <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 py-6 text-center text-xs text-[var(--Upside-text-muted)]">
               <Sparkles className="mb-2 h-5 w-5 text-[#FF6A1A]" />
               Escolha entre mais de 60 serviços no catálogo com cores e logos prontos.
             </div>
@@ -547,7 +547,7 @@ export function SubscriptionsPage() {
           <button
             type="button"
             onClick={openCreateFromCatalog}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.05] py-2.5 text-xs font-medium text-[var(--stater-text-primary)] transition hover:bg-white/[0.1]"
+            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.05] py-2.5 text-xs font-medium text-[var(--Upside-text-primary)] transition hover:bg-white/[0.1]"
           >
             <Plus className="h-3.5 w-3.5" />
             Explorar catálogo de 60+ serviços
@@ -567,7 +567,7 @@ export function SubscriptionsPage() {
                 {candidates.length > 1 ? 's' : ''} nas transações
               </h2>
             </div>
-            <span className="text-xs text-[var(--stater-text-muted)]">
+            <span className="text-xs text-[var(--Upside-text-muted)]">
               Parcelamentos já são filtrados automaticamente
             </span>
           </div>
@@ -589,7 +589,7 @@ export function SubscriptionsPage() {
                     <div className="truncate text-sm font-medium">
                       {c.catalogMatch?.name ?? c.sampleDescription}
                     </div>
-                    <div className="text-[11px] text-[var(--stater-text-secondary)]">
+                    <div className="text-[11px] text-[var(--Upside-text-secondary)]">
                       {CYCLE_LABELS[c.billingCycle]} · {formatMoney(c.amountMinor, c.currency)} ·{' '}
                       {c.occurrences}x
                     </div>
@@ -607,7 +607,7 @@ export function SubscriptionsPage() {
                     type="button"
                     title="Ignorar sugestão"
                     onClick={() => dismissCandidate.mutate({ fingerprint: c.fingerprint })}
-                    className="cursor-pointer rounded-full p-1 text-[var(--stater-text-muted)] hover:bg-white/10 hover:text-white"
+                    className="cursor-pointer rounded-full p-1 text-[var(--Upside-text-muted)] hover:bg-white/10 hover:text-white"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -630,7 +630,7 @@ export function SubscriptionsPage() {
                     <div className="text-sm font-semibold">
                       Teste grátis terminando: {tr.name}
                     </div>
-                    <div className="text-xs text-[var(--stater-text-secondary)]">
+                    <div className="text-xs text-[var(--Upside-text-secondary)]">
                       {tr.daysUntilTrialEnd === 0
                         ? 'Termina hoje'
                         : `Termina em ${tr.daysUntilTrialEnd} dia(s)`}{' '}
@@ -663,7 +663,7 @@ export function SubscriptionsPage() {
                       <div className="text-sm font-semibold">
                         Mudança de preço detectada: {pc.subscriptionName}
                       </div>
-                      <div className="text-xs text-[var(--stater-text-secondary)]">
+                      <div className="text-xs text-[var(--Upside-text-secondary)]">
                         Cadastrado: {formatMoney(pc.previousAmountMinor, pc.currency)} → Última
                         cobrança: {formatMoney(pc.detectedAmountMinor, pc.currency)}
                       </div>
@@ -688,7 +688,7 @@ export function SubscriptionsPage() {
                           return next;
                         })
                       }
-                      className="cursor-pointer rounded-full p-1 text-[var(--stater-text-muted)] hover:bg-white/10"
+                      className="cursor-pointer rounded-full p-1 text-[var(--Upside-text-muted)] hover:bg-white/10"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -704,7 +704,7 @@ export function SubscriptionsPage() {
       {(insights?.upNext.length ?? 0) > 0 ? (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[var(--stater-text-secondary)]">
+            <h2 className="text-sm font-semibold text-[var(--Upside-text-secondary)]">
               Próximas cobranças (30 dias)
             </h2>
           </div>
@@ -760,7 +760,7 @@ export function SubscriptionsPage() {
               className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-medium transition ${
                 tab === item.id
                   ? 'bg-[#FF6A1A] text-white shadow-sm'
-                  : 'text-[var(--stater-text-secondary)] hover:text-[var(--stater-text-primary)]'
+                  : 'text-[var(--Upside-text-secondary)] hover:text-[var(--Upside-text-primary)]'
               }`}
             >
               {item.label}
@@ -771,13 +771,13 @@ export function SubscriptionsPage() {
         {tab !== 'insights' ? (
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[var(--stater-text-muted)]" />
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[var(--Upside-text-muted)]" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar assinatura..."
-                className="rounded-full border border-white/10 bg-white/[0.05] py-1.5 pl-8 pr-4 text-xs text-[var(--stater-text-primary)] placeholder:text-[var(--stater-text-muted)] focus:border-[#FF6A1A]/60 focus:outline-none"
+                className="rounded-full border border-white/10 bg-white/[0.05] py-1.5 pl-8 pr-4 text-xs text-[var(--Upside-text-primary)] placeholder:text-[var(--Upside-text-muted)] focus:border-[#FF6A1A]/60 focus:outline-none"
               />
             </div>
             <button
@@ -791,7 +791,7 @@ export function SubscriptionsPage() {
                       : 'next_renewal',
                 )
               }
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs text-[var(--stater-text-secondary)] hover:bg-white/[0.09]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs text-[var(--Upside-text-secondary)] hover:bg-white/[0.09]"
             >
               <ArrowUpDown className="h-3.5 w-3.5" />
               {sortMode === 'next_renewal'
@@ -811,7 +811,7 @@ export function SubscriptionsPage() {
           <GlassCard className="lg:col-span-6 space-y-4">
             <h3 className="text-sm font-semibold">Gasto mensal por categoria</h3>
             {(insights?.byCategory.length ?? 0) === 0 ? (
-              <p className="text-xs text-[var(--stater-text-muted)]">
+              <p className="text-xs text-[var(--Upside-text-muted)]">
                 Nenhuma assinatura ativa para calcular distribuição por categoria.
               </p>
             ) : (
@@ -823,7 +823,7 @@ export function SubscriptionsPage() {
                     <div key={cat.name} className="space-y-1">
                       <div className="flex justify-between text-xs">
                         <span className="font-medium">{cat.name}</span>
-                        <span className="tabular-nums text-[var(--stater-text-secondary)]">
+                        <span className="tabular-nums text-[var(--Upside-text-secondary)]">
                           {formatMoney(cat.monthlyMinor, baseCurr)}/mês ({pct}%)
                         </span>
                       </div>
@@ -840,7 +840,7 @@ export function SubscriptionsPage() {
             )}
 
             <div className="border-t border-white/[0.08] pt-4">
-              <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-[var(--stater-text-muted)]">
+              <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-[var(--Upside-text-muted)]">
                 Maiores custos anuais
               </h4>
               <div className="space-y-2">
@@ -858,7 +858,7 @@ export function SubscriptionsPage() {
                       />
                       {item.name}
                     </span>
-                    <span className="tabular-nums text-[var(--stater-text-secondary)]">
+                    <span className="tabular-nums text-[var(--Upside-text-secondary)]">
                       {formatMoney(item.yearlySpaceMinor, baseCurr)}/ano
                     </span>
                   </button>
@@ -875,7 +875,7 @@ export function SubscriptionsPage() {
                   <TrendingDown className="h-4 w-4 text-emerald-400" />
                   Simulador de economia
                 </h3>
-                <p className="text-xs text-[var(--stater-text-secondary)]">
+                <p className="text-xs text-[var(--Upside-text-secondary)]">
                   Marque assinaturas que você considera cancelar e veja o impacto anual.
                 </p>
               </div>
@@ -883,7 +883,7 @@ export function SubscriptionsPage() {
                 <button
                   type="button"
                   onClick={() => setSimulatorIds(new Set())}
-                  className="cursor-pointer text-xs text-[var(--stater-text-muted)] hover:text-white"
+                  className="cursor-pointer text-xs text-[var(--Upside-text-muted)] hover:text-white"
                 >
                   Limpar
                 </button>
@@ -938,7 +938,7 @@ export function SubscriptionsPage() {
                         />
                         <span className="font-medium">{sub.name}</span>
                       </span>
-                      <span className="tabular-nums text-[var(--stater-text-secondary)]">
+                      <span className="tabular-nums text-[var(--Upside-text-secondary)]">
                         {formatMoney(sub.yearlyEquivalentSpaceMinor, baseCurr)}/ano
                       </span>
                     </label>
@@ -950,13 +950,13 @@ export function SubscriptionsPage() {
       ) : (
         <GlassCard>
           {listQuery.isLoading ? (
-            <p className="py-8 text-center text-sm text-[var(--stater-text-muted)]">
+            <p className="py-8 text-center text-sm text-[var(--Upside-text-muted)]">
               Carregando assinaturas...
             </p>
           ) : filteredList.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 text-center">
               <p className="text-sm font-medium">Nenhuma assinatura nesta aba.</p>
-              <p className="mt-1 text-xs text-[var(--stater-text-muted)]">
+              <p className="mt-1 text-xs text-[var(--Upside-text-muted)]">
                 Adicione um serviço do catálogo ou aguarde a detecção automática de recorrências.
               </p>
               <GlassButton variant="primary" className="mt-4" onClick={openCreateFromCatalog}>
@@ -988,12 +988,12 @@ export function SubscriptionsPage() {
                           </StatusPill>
                         ) : null}
                         {sub.includeIof ? (
-                          <span className="rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[10px] text-[var(--stater-text-muted)]">
+                          <span className="rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[10px] text-[var(--Upside-text-muted)]">
                             +IOF
                           </span>
                         ) : null}
                       </div>
-                      <div className="mt-0.5 text-xs text-[var(--stater-text-secondary)]">
+                      <div className="mt-0.5 text-xs text-[var(--Upside-text-secondary)]">
                         {sub.status === 'cancelled'
                           ? `Cancelada${sub.cancelledAt ? '' : ''}`
                           : `Renova: ${formatRelativeRenewal(sub.daysUntilRenewal, sub.nextRenewalDate)}`}
@@ -1006,7 +1006,7 @@ export function SubscriptionsPage() {
                     <div className="text-sm font-semibold tabular-nums">
                       {formatMoney(sub.effectiveAmountMinor, sub.currency)}
                     </div>
-                    <div className="text-[11px] text-[var(--stater-text-muted)]">
+                    <div className="text-[11px] text-[var(--Upside-text-muted)]">
                       {CYCLE_LABELS[sub.billingCycle]}
                       {sub.currency !== baseCurr
                         ? ` · ≈ ${formatMoney(sub.monthlyEquivalentSpaceMinor, baseCurr)}/mês`
@@ -1249,7 +1249,7 @@ export function SubscriptionsPage() {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="cursor-pointer rounded-full p-1.5 text-[var(--stater-text-muted)] hover:bg-white/10"
+                className="cursor-pointer rounded-full p-1.5 text-[var(--Upside-text-muted)] hover:bg-white/10"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1259,19 +1259,19 @@ export function SubscriptionsPage() {
               <div className="space-y-4">
                 <div className="flex flex-wrap gap-2">
                   <div className="relative flex-1 min-w-[200px]">
-                    <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[var(--stater-text-muted)]" />
+                    <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[var(--Upside-text-muted)]" />
                     <input
                       type="text"
                       value={catalogSearch}
                       onChange={(e) => setCatalogSearch(e.target.value)}
                       placeholder="Buscar Netflix, ChatGPT, Duolingo, Spotify..."
-                      className="w-full rounded-2xl border border-white/10 bg-white/[0.05] py-2.5 pl-9 pr-4 text-sm text-[var(--stater-text-primary)] placeholder:text-[var(--stater-text-muted)] focus:border-[#FF6A1A]/60 focus:outline-none"
+                      className="w-full rounded-2xl border border-white/10 bg-white/[0.05] py-2.5 pl-9 pr-4 text-sm text-[var(--Upside-text-primary)] placeholder:text-[var(--Upside-text-muted)] focus:border-[#FF6A1A]/60 focus:outline-none"
                     />
                   </div>
                   <select
                     value={catalogCategory}
                     onChange={(e) => setCatalogCategory(e.target.value)}
-                    className="rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--stater-text-primary)]"
+                    className="rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
                   >
                     <option value="">Todas categorias</option>
                     {Object.entries(SERVICE_CATEGORY_LABELS).map(([key, label]) => (
@@ -1298,7 +1298,7 @@ export function SubscriptionsPage() {
                       />
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-sm font-medium">{svc.name}</div>
-                        <div className="truncate text-[11px] text-[var(--stater-text-muted)]">
+                        <div className="truncate text-[11px] text-[var(--Upside-text-muted)]">
                           {
                             SERVICE_CATEGORY_LABELS[
                               svc.category as ServiceCatalogCategory
@@ -1317,7 +1317,7 @@ export function SubscriptionsPage() {
                 </div>
 
                 <div className="flex justify-between border-t border-white/10 pt-3">
-                  <span className="text-xs text-[var(--stater-text-muted)]">
+                  <span className="text-xs text-[var(--Upside-text-muted)]">
                     Não encontrou o serviço?
                   </span>
                   <GlassButton
@@ -1354,7 +1354,7 @@ export function SubscriptionsPage() {
                     />
                   </div>
                   <label className="block space-y-1.5">
-                    <span className="block text-xs font-medium text-[var(--stater-text-secondary)]">
+                    <span className="block text-xs font-medium text-[var(--Upside-text-secondary)]">
                       Cor da marca
                     </span>
                     <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.05] px-3 py-2">
@@ -1378,7 +1378,7 @@ export function SubscriptionsPage() {
                     placeholder="55,90"
                   />
                   <label className="block space-y-1.5">
-                    <span className="block text-xs font-medium text-[var(--stater-text-secondary)]">
+                    <span className="block text-xs font-medium text-[var(--Upside-text-secondary)]">
                       Moeda
                     </span>
                     <select
@@ -1391,7 +1391,7 @@ export function SubscriptionsPage() {
                           includeIof: c !== 'BRL',
                         });
                       }}
-                      className="w-full rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--stater-text-primary)]"
+                      className="w-full rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
                     >
                       <option value="BRL">BRL (R$)</option>
                       <option value="USD">USD ($)</option>
@@ -1399,7 +1399,7 @@ export function SubscriptionsPage() {
                     </select>
                   </label>
                   <label className="block space-y-1.5">
-                    <span className="block text-xs font-medium text-[var(--stater-text-secondary)]">
+                    <span className="block text-xs font-medium text-[var(--Upside-text-secondary)]">
                       Ciclo
                     </span>
                     <select
@@ -1410,7 +1410,7 @@ export function SubscriptionsPage() {
                           billingCycle: e.target.value as SubscriptionCycle,
                         })
                       }
-                      className="w-full rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--stater-text-primary)]"
+                      className="w-full rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
                     >
                       {Object.entries(CYCLE_LABELS).map(([k, label]) => (
                         <option key={k} value={k}>
@@ -1440,7 +1440,7 @@ export function SubscriptionsPage() {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <label className="block space-y-1.5">
-                    <span className="block text-xs font-medium text-[var(--stater-text-secondary)]">
+                    <span className="block text-xs font-medium text-[var(--Upside-text-secondary)]">
                       Status
                     </span>
                     <select
@@ -1448,7 +1448,7 @@ export function SubscriptionsPage() {
                       onChange={(e) =>
                         setForm({ ...form, status: e.target.value as SubscriptionStatus })
                       }
-                      className="w-full rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--stater-text-primary)]"
+                      className="w-full rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
                     >
                       <option value="active">Ativa</option>
                       <option value="trial">Em teste grátis</option>
@@ -1488,13 +1488,13 @@ export function SubscriptionsPage() {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="block space-y-1.5">
-                    <span className="block text-xs font-medium text-[var(--stater-text-secondary)]">
+                    <span className="block text-xs font-medium text-[var(--Upside-text-secondary)]">
                       Conta / Cartão de pagamento
                     </span>
                     <select
                       value={form.accountId}
                       onChange={(e) => setForm({ ...form, accountId: e.target.value })}
-                      className="w-full rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--stater-text-primary)]"
+                      className="w-full rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
                     >
                       <option value="">Sem conta vinculada</option>
                       {accounts.map((acc) => (
@@ -1505,13 +1505,13 @@ export function SubscriptionsPage() {
                     </select>
                   </label>
                   <label className="block space-y-1.5">
-                    <span className="block text-xs font-medium text-[var(--stater-text-secondary)]">
+                    <span className="block text-xs font-medium text-[var(--Upside-text-secondary)]">
                       Categoria
                     </span>
                     <select
                       value={form.categoryId}
                       onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
-                      className="w-full rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--stater-text-primary)]"
+                      className="w-full rounded-2xl border border-white/10 bg-[#18181b] px-3 py-2.5 text-sm text-[var(--Upside-text-primary)]"
                     >
                       <option value="">Sem categoria</option>
                       {categories.map((cat) => (

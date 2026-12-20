@@ -1,4 +1,4 @@
-import { auditLog } from '@stater/db';
+import { auditLog } from '@upside/db';
 import { desc, eq } from 'drizzle-orm';
 import { createTRPCRouter, spaceProcedure } from '../init';
 

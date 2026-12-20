@@ -4,7 +4,7 @@ import type {
   BudgetBucket,
   Currency,
   InvestmentTxType,
-} from '@stater/validators';
+} from '@upside/validators';
 import { convertMoneyMinor, type RatesToBrl } from './fx';
 
 export interface TradeReplayItem {

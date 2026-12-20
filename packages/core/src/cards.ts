@@ -1,4 +1,4 @@
-import type { BillRecurrence } from '@stater/validators';
+import type { BillRecurrence } from '@upside/validators';
 
 export interface StatementCycle {
   referenceMonth: string; // YYYY-MM (month of dueDate)

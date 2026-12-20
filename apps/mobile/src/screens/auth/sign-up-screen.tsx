@@ -1,5 +1,5 @@
-import { useAuthProviders } from '@stater/shared-hooks';
-import { tokens } from '@stater/ui-tokens';
+import { useAuthProviders } from '@upside/shared-hooks';
+import { tokens } from '@upside/ui-tokens';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from 'react-native';

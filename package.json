@@ -1,5 +1,5 @@
 {
-  "name": "stater",
+  "name": "Upside",
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@10.12.1",
@@ -8,19 +8,20 @@
   },
   "scripts": {
     "dev": "turbo run dev",
-    "dev:api": "turbo run dev --filter=@stater/api",
-    "dev:web": "turbo run dev --filter=@stater/web",
-    "dev:mobile": "turbo run dev --filter=@stater/mobile",
-    "dev:worker": "turbo run dev --filter=@stater/worker",
+    "dev:api": "turbo run dev --filter=@upside/api",
+    "dev:web": "turbo run dev --filter=@upside/web",
+    "dev:mobile": "turbo run dev --filter=@upside/mobile",
+    "dev:worker": "turbo run dev --filter=@upside/worker",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test",
-    "db:generate": "pnpm --filter @stater/db db:generate",
-    "db:migrate": "pnpm --filter @stater/db db:migrate",
-    "db:push": "pnpm --filter @stater/db db:push",
-    "db:seed:demo": "pnpm --filter @stater/db db:seed:demo",
-    "db:studio": "pnpm --filter @stater/db db:studio"
+    "db:generate": "pnpm --filter @upside/db db:generate",
+    "db:migrate": "pnpm --filter @upside/db db:migrate",
+    "db:push": "pnpm --filter @upside/db db:push",
+    "db:seed:admin": "pnpm --filter @upside/api db:seed:admin",
+    "db:seed:demo": "pnpm --filter @upside/db db:seed:demo",
+    "db:studio": "pnpm --filter @upside/db db:studio"
   },
   "devDependencies": {
     "turbo": "^2.5.4",

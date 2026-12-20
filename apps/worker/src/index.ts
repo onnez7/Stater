@@ -11,7 +11,7 @@ import {
   getIsoWeekKey,
   normalizeEmbeddingVector,
   normalizeSubscriptionMonthlyMinor,
-} from '@stater/core';
+} from '@upside/core';
 import {
   aiInsight,
   bankConnection,
@@ -30,13 +30,13 @@ import {
   transactionEmbedding,
   user,
   userPreferences,
-} from '@stater/db';
+} from '@upside/db';
 import {
   buildWeeklyDigestEmailHtml,
   OllamaClient,
   ResendClient,
   sendExpoPushNotifications,
-} from '@stater/integrations';
+} from '@upside/integrations';
 import { Queue, Worker } from 'bullmq';
 import { and, desc, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import IORedis from 'ioredis';
@@ -54,7 +54,7 @@ for (const candidate of ['.env', '../../.env']) {
 
 const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379';
 const DATABASE_URL =
-  process.env.DATABASE_URL ?? 'postgresql://stater:stater_dev@localhost:5432/stater';
+  process.env.DATABASE_URL ?? 'postgresql://Upside:Upside_dev@localhost:5432/Upside';
 
 const connection = new IORedis(REDIS_URL, {
   maxRetriesPerRequest: null,
@@ -105,7 +105,7 @@ async function syncDailyFxRates() {
 
     return { synced: true, date: rateDate };
   } catch (err) {
-    console.warn('[stater-worker] fx-sync skipped:', err);
+    console.warn('[upside-worker] fx-sync skipped:', err);
     return { synced: false };
   } finally {
     clearTimeout(timer);
@@ -587,7 +587,7 @@ async function processTransactionEmbeddingsSync() {
         remoteVec && remoteVec.length >= 64
           ? normalizeEmbeddingVector(remoteVec, 768)
           : computeDeterministicTextEmbedding(text, 768);
-      const modelUsed = remoteVec && remoteVec.length >= 64 ? embedModel : 'stater-hash-768';
+      const modelUsed = remoteVec && remoteVec.length >= 64 ? embedModel : 'Upside-hash-768';
 
       await db
         .insert(transactionEmbedding)
@@ -617,7 +617,7 @@ async function processTransactionEmbeddingsSync() {
 
 async function processWeeklyEmailDigests() {
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.EMAIL_FROM ?? 'Stater <no-reply@stater.app>';
+  const from = process.env.EMAIL_FROM ?? 'Upside <no-reply@Upside.app>';
   const resend = new ResendClient(apiKey, from, process.env.RESEND_API_URL);
 
   if (!resend.isConfigured) {
@@ -726,7 +726,7 @@ async function processWeeklyEmailDigests() {
 
     const result = await resend.sendEmail({
       to: recipient.email,
-      subject: `Stater · Resumo semanal (${periodKey}) — ${sp.spaceName}`,
+      subject: `Upside · Resumo semanal (${periodKey}) — ${sp.spaceName}`,
       html,
     });
 
@@ -752,7 +752,7 @@ const worker = new Worker(
   'maintenance',
   async (job) => {
     if (job.name === 'heartbeat') {
-      console.log(`[stater-worker] heartbeat ok at ${new Date().toISOString()}`);
+      console.log(`[upside-worker] heartbeat ok at ${new Date().toISOString()}`);
       return { ok: true };
     }
     if (job.name === 'fx-sync') {
@@ -785,7 +785,7 @@ const worker = new Worker(
 );
 
 worker.on('failed', (job, err) => {
-  console.error(`[stater-worker] job ${job?.id ?? 'unknown'} failed:`, err);
+  console.error(`[upside-worker] job ${job?.id ?? 'unknown'} failed:`, err);
 });
 
 async function start() {
@@ -834,11 +834,11 @@ async function start() {
     { every: 24 * 60 * 60 * 1000 },
     { name: 'weekly-email-digest', data: {} },
   );
-  console.log('[stater-worker] BullMQ worker running (maintenance + fx-sync + reminders + pluggy + ai + email)');
+  console.log('[upside-worker] BullMQ worker running (maintenance + fx-sync + reminders + pluggy + ai + email)');
 }
 
 const shutdown = async () => {
-  console.log('[stater-worker] shutting down...');
+  console.log('[upside-worker] shutting down...');
   await worker.close();
   await maintenanceQueue.close();
   await connection.quit();
@@ -850,6 +850,6 @@ process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
 start().catch((err) => {
-  console.error('[stater-worker] failed to start:', err);
+  console.error('[upside-worker] failed to start:', err);
   process.exit(1);
 });

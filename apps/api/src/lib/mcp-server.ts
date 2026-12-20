@@ -5,7 +5,7 @@ import {
   mcpOauthCode,
   member,
   organization,
-} from '@stater/db';
+} from '@upside/db';
 import {
   buildOAuthAuthorizationServerMetadata,
   buildOAuthProtectedResourceMetadata,
@@ -15,13 +15,13 @@ import {
   mcpOk,
   verifyPkceS256,
   type McpJsonRpcRequest,
-} from '@stater/integrations';
+} from '@upside/integrations';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Context, Hono } from 'hono';
 import { auth } from '../auth';
 import { getDb } from '../db';
 import { env } from '../env';
-import { executeFinancialTool, STATER_FINANCIAL_TOOLS } from './ai-tools';
+import { executeFinancialTool, Upside_FINANCIAL_TOOLS } from './ai-tools';
 
 function resolveOrigin(c: Context): string {
   const xfProto = c.req.header('x-forwarded-proto');
@@ -173,7 +173,7 @@ export function registerMcpRoutes(app: Hono) {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Autorizar acesso MCP · Stater</title>
+  <title>Autorizar acesso MCP · Upside</title>
   <style>
     body { margin:0; font-family:Inter,system-ui,sans-serif; background:#0B0B0C; color:#fff; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:24px; }
     .card { max-width:440px; width:100%; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:24px; padding:28px; backdrop-filter:blur(24px); }
@@ -187,7 +187,7 @@ export function registerMcpRoutes(app: Hono) {
 </head>
 <body>
   <div class="card">
-    <h1>Conectar ${escapeHtml(client.name)} ao Stater</h1>
+    <h1>Conectar ${escapeHtml(client.name)} ao Upside</h1>
     <p>Logado como <strong>${escapeHtml(sessionRes.user.email)}</strong>. Escolha o espaço e as permissões do servidor MCP.</p>
     <form method="POST" action="/oauth/authorize">
       <input type="hidden" name="client_id" value="${escapeHtml(clientId)}" />
@@ -409,7 +409,7 @@ export function registerMcpRoutes(app: Hono) {
 
     return c.json({
       ok: true,
-      server: 'stater-mcp',
+      server: 'upside-mcp',
       protocolVersion: '2025-03-26',
       spaceId: token.spaceId,
       scopes: token.scopes,
@@ -453,7 +453,7 @@ export function registerMcpRoutes(app: Hono) {
             tools: { listChanged: false },
           },
           serverInfo: {
-            name: 'stater-mcp',
+            name: 'upside-mcp',
             version: '0.1.0',
           },
         }),
@@ -463,7 +463,7 @@ export function registerMcpRoutes(app: Hono) {
     if (rpc.method === 'tools/list') {
       return c.json(
         mcpOk(id, {
-          tools: STATER_FINANCIAL_TOOLS.map((t) => ({
+          tools: Upside_FINANCIAL_TOOLS.map((t) => ({
             name: t.function.name,
             description: t.function.description,
             inputSchema: t.function.parameters,
@@ -480,7 +480,7 @@ export function registerMcpRoutes(app: Hono) {
           ? (params.arguments as Record<string, unknown>)
           : {};
 
-      const meta = STATER_FINANCIAL_TOOLS.find((t) => t.function.name === toolName);
+      const meta = Upside_FINANCIAL_TOOLS.find((t) => t.function.name === toolName);
       if (!meta) {
         return c.json(mcpError(id, -32601, `Ferramenta desconhecida: ${toolName}`), 404);
       }

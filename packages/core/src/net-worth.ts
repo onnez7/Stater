@@ -1,4 +1,4 @@
-import type { AccountClassification, AccountType, Currency } from '@stater/validators';
+import type { AccountClassification, AccountType, Currency } from '@upside/validators';
 import { convertMoneyMinor, type RatesToBrl } from './fx';
 
 export interface NetWorthAccountInput {

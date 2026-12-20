@@ -1,13 +1,13 @@
-import { useTRPC } from '@stater/api-client';
-import { toMinorUnits } from '@stater/core';
-import { useFormatMoney } from '@stater/shared-hooks';
+import { useTRPC } from '@upside/api-client';
+import { toMinorUnits } from '@upside/core';
+import { useFormatMoney } from '@upside/shared-hooks';
 import type {
   AssetClass,
   AssetCountry,
   Currency,
   ExchangeProvider,
   InvestmentTxType,
-} from '@stater/validators';
+} from '@upside/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   IconAlertTriangle,
@@ -405,7 +405,7 @@ export function InvestmentsPage() {
             <GlassCard className="lg:col-span-6 space-y-3">
               <h2 className="text-sm font-semibold">Alocação por classe</h2>
               {(portfolio?.byClass.length ?? 0) === 0 ? (
-                <p className="text-xs text-[var(--stater-text-muted)]">
+                <p className="text-xs text-[var(--Upside-text-muted)]">
                   Adicione ativos manualmente ou conecte Binance, Mercado Bitcoin ou Pluggy.
                 </p>
               ) : (
@@ -414,7 +414,7 @@ export function InvestmentsPage() {
                     <div key={c.key} className="space-y-1">
                       <div className="flex justify-between text-xs">
                         <span className="font-medium">{ASSET_CLASS_LABELS[c.key]}</span>
-                        <span className="tabular-nums text-[var(--stater-text-secondary)]">
+                        <span className="tabular-nums text-[var(--Upside-text-secondary)]">
                           {formatMoney(c.valueMinor, baseCurr)} ({c.pct}%)
                         </span>
                       </div>
@@ -449,7 +449,7 @@ export function InvestmentsPage() {
                         : 'border-white/10 bg-white/[0.03]'
                     }`}
                   >
-                    <div className="text-[11px] text-[var(--stater-text-muted)]">{bm.label}</div>
+                    <div className="text-[11px] text-[var(--Upside-text-muted)]">{bm.label}</div>
                     <div
                       className={`mt-1 text-base font-semibold tabular-nums ${
                         bm.returnPct >= 0 ? 'text-[#2BD97C]' : 'text-[#FF8A98]'
@@ -468,13 +468,13 @@ export function InvestmentsPage() {
           <GlassCard>
             <h2 className="mb-3 text-sm font-semibold">Posições em carteira ({positions.length})</h2>
             {positions.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[var(--stater-text-muted)]">
+              <p className="py-6 text-center text-xs text-[var(--Upside-text-muted)]">
                 Nenhum ativo cadastrado ainda.
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-white/10 text-[var(--stater-text-muted)]">
+                  <thead className="border-b border-white/10 text-[var(--Upside-text-muted)]">
                     <tr>
                       <th className="py-2 pr-4">Ativo</th>
                       <th className="py-2 pr-4">Classe</th>
@@ -625,7 +625,7 @@ export function InvestmentsPage() {
           <GlassCard className="space-y-3">
             <h2 className="text-sm font-semibold">Integrações conectadas ({connections.length})</h2>
             {connections.length === 0 ? (
-              <p className="text-xs text-[var(--stater-text-muted)]">
+              <p className="text-xs text-[var(--Upside-text-muted)]">
                 Nenhuma corretora ou conta internacional conectada neste espaço ainda.
               </p>
             ) : (
@@ -642,7 +642,7 @@ export function InvestmentsPage() {
                           {conn.readOnlyVerified ? 'Somente leitura ✓' : conn.status}
                         </StatusPill>
                       </div>
-                      <div className="text-[var(--stater-text-muted)]">
+                      <div className="text-[var(--Upside-text-muted)]">
                         Provedor: {conn.provider}
                         {conn.lastSyncedAt
                           ? ` · Sincronizado: ${new Date(conn.lastSyncedAt).toLocaleString('pt-BR')}`
@@ -678,7 +678,7 @@ export function InvestmentsPage() {
             Histórico de operações & proventos ({txs.length}, {dividendTxs.length} provento(s))
           </h2>
           {txs.length === 0 ? (
-            <p className="text-xs text-[var(--stater-text-muted)]">
+            <p className="text-xs text-[var(--Upside-text-muted)]">
               Nenhuma operação registrada ainda.
             </p>
           ) : (
@@ -689,7 +689,7 @@ export function InvestmentsPage() {
                     <div className="font-semibold text-white">
                       {t.ticker} · {TX_TYPE_LABELS[t.type]}
                     </div>
-                    <div className="text-[var(--stater-text-muted)]">
+                    <div className="text-[var(--Upside-text-muted)]">
                       {t.date} · Qtd: {t.quantity}
                     </div>
                   </div>
@@ -734,7 +734,7 @@ export function InvestmentsPage() {
           <GlassCard className="space-y-3">
             <h3 className="text-sm font-semibold">Bens e Direitos (Custo de aquisição em BRL)</h3>
             {(taxQuery.data?.bensEDireitos.length ?? 0) === 0 ? (
-              <p className="text-xs text-[var(--stater-text-muted)]">Nenhum ativo em custódia.</p>
+              <p className="text-xs text-[var(--Upside-text-muted)]">Nenhum ativo em custódia.</p>
             ) : (
               <div className="divide-y divide-white/[0.06] text-xs">
                 {taxQuery.data?.bensEDireitos.map((b) => (
@@ -747,7 +747,7 @@ export function InvestmentsPage() {
                       <div className="font-semibold text-white">
                         Custo: {formatMoney(b.costBrlMinor, 'BRL')}
                       </div>
-                      <div className="text-[11px] text-[var(--stater-text-muted)]">
+                      <div className="text-[11px] text-[var(--Upside-text-muted)]">
                         Mercado: {formatMoney(b.marketBrlMinor, 'BRL')}
                       </div>
                     </div>
@@ -760,7 +760,7 @@ export function InvestmentsPage() {
           <GlassCard className="space-y-3">
             <h3 className="text-sm font-semibold">Vendas & Isenções mensais ({irYear})</h3>
             {(taxQuery.data?.monthlyGains.length ?? 0) === 0 ? (
-              <p className="text-xs text-[var(--stater-text-muted)]">
+              <p className="text-xs text-[var(--Upside-text-muted)]">
                 Nenhuma venda ou provento registrado em {irYear}.
               </p>
             ) : (
@@ -776,7 +776,7 @@ export function InvestmentsPage() {
                         Ganho realizado: {formatMoney(m.realizedGainBrlMinor, 'BRL')}
                       </span>
                     </div>
-                    <div className="mt-1 text-[var(--stater-text-secondary)]">
+                    <div className="mt-1 text-[var(--Upside-text-secondary)]">
                       Vendas Ações BR: {formatMoney(m.stockBrSalesBrlMinor, 'BRL')} · Cripto:{' '}
                       {formatMoney(m.cryptoSalesBrlMinor, 'BRL')} · Proventos:{' '}
                       {formatMoney(m.dividendsBrlMinor, 'BRL')}

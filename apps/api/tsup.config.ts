@@ -1,10 +1,10 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  entry: ['src/server.ts'],
+  entry: ['src/server.ts', 'src/scripts/seed-admin.ts'],
   format: ['esm'],
   target: 'node22',
   clean: true,
-  noExternal: [/^@stater\//],
+  noExternal: [/^@upside\//],
   outExtension: () => ({ js: '.js' }),
 });

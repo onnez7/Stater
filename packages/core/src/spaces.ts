@@ -1,4 +1,4 @@
-import type { Currency, SpaceKind } from '@stater/validators';
+import type { Currency, SpaceKind } from '@upside/validators';
 
 export interface SpacePreset {
   name: string;

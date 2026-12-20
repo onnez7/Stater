@@ -20,7 +20,7 @@ describe('AI providers & MCP protocol helpers', () => {
   });
 
   it('verifies PKCE S256 challenges and opaque token hashes', () => {
-    const verifier = 'stater_pkce_verifier_secret_string_123456';
+    const verifier = 'Upside_pkce_verifier_secret_string_123456';
     const challenge = createHash('sha256').update(verifier, 'utf8').digest('base64url');
 
     expect(verifyPkceS256(verifier, challenge)).toBe(true);
@@ -32,13 +32,13 @@ describe('AI providers & MCP protocol helpers', () => {
   });
 
   it('builds OAuth 2.1 protected resource & authorization server metadata', () => {
-    const prm = buildOAuthProtectedResourceMetadata('https://api.stater.local/');
-    expect(prm.resource).toBe('https://api.stater.local/mcp');
+    const prm = buildOAuthProtectedResourceMetadata('https://api.Upside.local/');
+    expect(prm.resource).toBe('https://api.Upside.local/mcp');
     expect(prm.scopes_supported).toEqual(['mcp:read', 'mcp:write']);
 
-    const asMeta = buildOAuthAuthorizationServerMetadata('https://api.stater.local/');
-    expect(asMeta.authorization_endpoint).toBe('https://api.stater.local/oauth/authorize');
-    expect(asMeta.token_endpoint).toBe('https://api.stater.local/oauth/token');
+    const asMeta = buildOAuthAuthorizationServerMetadata('https://api.Upside.local/');
+    expect(asMeta.authorization_endpoint).toBe('https://api.Upside.local/oauth/authorize');
+    expect(asMeta.token_endpoint).toBe('https://api.Upside.local/oauth/token');
     expect(asMeta.code_challenge_methods_supported).toEqual(['S256']);
   });
 

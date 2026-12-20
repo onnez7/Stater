@@ -1,5 +1,5 @@
 {
-  "name": "@stater/integrations",
+  "name": "@upside/integrations",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,8 +13,8 @@
     "build": "tsc --noEmit"
   },
   "dependencies": {
-    "@stater/core": "workspace:*",
-    "@stater/validators": "workspace:*"
+    "@upside/core": "workspace:*",
+    "@upside/validators": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

@@ -1,5 +1,5 @@
 {
-  "name": "@stater/api-client",
+  "name": "@upside/api-client",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,7 +13,7 @@
     "build": "tsc --noEmit"
   },
   "dependencies": {
-    "@stater/api": "workspace:*",
+    "@upside/api": "workspace:*",
     "@tanstack/react-query": "^5.76.1",
     "@trpc/client": "^11.1.0",
     "@trpc/tanstack-react-query": "^11.1.0",

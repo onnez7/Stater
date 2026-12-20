@@ -4,8 +4,8 @@ import {
   member,
   pluggyCredential,
   pluggyWebhookEvent,
-} from '@stater/db';
-import { verifyPluggyWebhookSignature } from '@stater/integrations';
+} from '@upside/db';
+import { verifyPluggyWebhookSignature } from '@upside/integrations';
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch';
 import { and, asc, eq } from 'drizzle-orm';
 import { Hono, type Context } from 'hono';
@@ -16,6 +16,7 @@ import { isOriginAllowed, trustedOriginsList } from './env';
 import { resolvePluggyCredentials } from './lib/pluggy-credentials';
 import { syncPluggyConnection } from './lib/pluggy-sync';
 import { syncBus } from './lib/sync-bus';
+import { handleWhatsAppVerify, handleWhatsAppWebhook } from './lib/whatsapp-webhook';
 import { inviteGuardMiddleware } from './middleware/invite-guard';
 import { createRateLimiter } from './middleware/rate-limit';
 import { createTRPCContext } from './trpc/init';
@@ -50,7 +51,7 @@ app.use(
 app.get('/health', (c) =>
   c.json({
     ok: true,
-    service: 'stater-api',
+    service: 'upside-api',
     timestamp: new Date().toISOString(),
   }),
 );
@@ -69,8 +70,7 @@ const SYNC_WEBHOOK_EVENTS = new Set([
   'transactions/updated',
 ]);
 
-async function handlePluggyWebhook(c: Context, userIdParam?: string) {
-  const providedSecret = c.req.query('secret') ?? c.req.header('x-webhook-secret');
+async function handlePluggyWebhook(c: Context, webhookKeyParam?: string) {
   const sigHeader = c.req.header('x-pluggy-signature');
   const rawBody = await c.req.text();
   const db = getDb();
@@ -92,65 +92,78 @@ async function handlePluggyWebhook(c: Context, userIdParam?: string) {
 
   const itemId = (payload.itemId ?? payload.data?.itemId ?? payload.id ?? '').trim();
 
-  // Resolve target userId from route param, clientUserId, existing bank connection, or primary member
-  let targetUserId = userIdParam ?? null;
-  let parsedSpaceFromClientUser: string | null = null;
+  // 1. Resolver o espaco pelo webhookKey (ou fallback por conexao existente / clientUserId)
+  let targetSpaceId: string | null = null;
+  let targetUserId: string | null = null;
 
-  if (payload.clientUserId) {
-    const colonIdx = payload.clientUserId.indexOf(':');
-    const parsedUid = colonIdx > 0 ? payload.clientUserId.slice(0, colonIdx) : payload.clientUserId;
-    if (!targetUserId && parsedUid) targetUserId = parsedUid;
-    if (colonIdx > 0) {
-      parsedSpaceFromClientUser = payload.clientUserId.slice(colonIdx + 1) || null;
+  if (webhookKeyParam) {
+    const [cred] = await db
+      .select({
+        spaceId: pluggyCredential.spaceId,
+        updatedByUserId: pluggyCredential.updatedByUserId,
+      })
+      .from(pluggyCredential)
+      .where(eq(pluggyCredential.webhookKey, webhookKeyParam))
+      .limit(1);
+    if (cred) {
+      targetSpaceId = cred.spaceId;
+      targetUserId = cred.updatedByUserId;
     }
   }
 
-  if (!targetUserId && itemId) {
+  if (!targetSpaceId && payload.clientUserId?.includes(':')) {
+    const [uid, sid] = payload.clientUserId.split(':');
+    if (uid) targetUserId = uid;
+    if (sid) targetSpaceId = sid;
+  }
+
+  if (!targetSpaceId && itemId) {
     const [existingConn] = await db
-      .select({ userId: bankConnection.userId })
+      .select({ spaceId: bankConnection.spaceId, userId: bankConnection.userId })
       .from(bankConnection)
       .where(and(eq(bankConnection.provider, 'pluggy'), eq(bankConnection.externalItemId, itemId)))
       .limit(1);
-    if (existingConn) targetUserId = existingConn.userId;
+    if (existingConn) {
+      targetSpaceId = existingConn.spaceId;
+      targetUserId = existingConn.userId;
+    }
+  }
+
+  if (!targetSpaceId) {
+    return c.json({ ok: false, error: 'Unknown webhook space' }, 401);
+  }
+
+  // 2. Verificar X-Pluggy-Signature com o Signing Secret DAQUELE espaco sobre o corpo cru
+  const resolved = await resolvePluggyCredentials(db, targetSpaceId);
+  if (resolved.webhookSigningSecrets.length === 0) {
+    // Sem Signing Secret cadastrado: nao processa webhooks (sincronizacao segue agendada)
+    return c.json({ ok: false, error: 'Webhook Signing Secret not configured for space' }, 401);
+  }
+
+  if (!verifyPluggyWebhookSignature(rawBody, sigHeader, resolved.webhookSigningSecrets)) {
+    return c.json({ ok: false, error: 'Invalid X-Pluggy-Signature' }, 401);
+  }
+
+  // 3. Deduplicar por eventId
+  if (payload.eventId) {
+    const [seenEvent] = await db
+      .select({ id: pluggyWebhookEvent.id })
+      .from(pluggyWebhookEvent)
+      .where(eq(pluggyWebhookEvent.eventId, payload.eventId))
+      .limit(1);
+    if (seenEvent) {
+      return c.json({ ok: true, duplicate: true });
+    }
   }
 
   if (!targetUserId) {
-    const [firstMember] = await db
+    const [firstSpaceMember] = await db
       .select({ userId: member.userId })
       .from(member)
+      .where(eq(member.organizationId, targetSpaceId))
       .orderBy(asc(member.createdAt))
       .limit(1);
-    targetUserId = firstMember?.userId ?? null;
-  }
-
-  if (!targetUserId) {
-    return c.json({ ok: false, error: 'No target user resolved for webhook' }, 401);
-  }
-
-  const resolved = await resolvePluggyCredentials(db, targetUserId);
-  let verifiedByHmac = false;
-
-  if (resolved.webhookSigningSecret) {
-    if (sigHeader) {
-      if (!verifyPluggyWebhookSignature(rawBody, sigHeader, resolved.webhookSigningSecret)) {
-        return c.json({ ok: false, error: 'Invalid X-Pluggy-Signature' }, 401);
-      }
-      verifiedByHmac = true;
-    } else if (
-      userIdParam &&
-      providedSecret &&
-      safeTokenEqual(providedSecret, resolved.webhookSecretToken)
-    ) {
-      verifiedByHmac = false;
-    } else {
-      return c.json({ ok: false, error: 'Missing or invalid X-Pluggy-Signature' }, 401);
-    }
-  } else if (
-    !userIdParam ||
-    !providedSecret ||
-    !safeTokenEqual(providedSecret, resolved.webhookSecretToken)
-  ) {
-    return c.json({ ok: false, error: 'Invalid webhook secret' }, 401);
+    targetUserId = firstSpaceMember?.userId ?? null;
   }
 
   const eventName = payload.event ?? 'unknown';
@@ -162,7 +175,7 @@ async function handlePluggyWebhook(c: Context, userIdParam?: string) {
         .from(bankConnection)
         .where(
           and(
-            eq(bankConnection.userId, targetUserId),
+            eq(bankConnection.spaceId, targetSpaceId),
             eq(bankConnection.provider, 'pluggy'),
             eq(bankConnection.externalItemId, itemId),
           ),
@@ -175,66 +188,35 @@ async function handlePluggyWebhook(c: Context, userIdParam?: string) {
       .set({ status: 'disconnected', updatedAt: new Date() })
       .where(
         and(
-          eq(bankConnection.userId, targetUserId),
+          eq(bankConnection.spaceId, targetSpaceId),
           eq(bankConnection.provider, 'pluggy'),
           eq(bankConnection.externalItemId, itemId),
         ),
       );
-  } else if (itemId && connections.length === 0 && SYNC_WEBHOOK_EVENTS.has(eventName)) {
-    let targetSpaceId: string | null = null;
+  } else if (itemId && connections.length === 0 && SYNC_WEBHOOK_EVENTS.has(eventName) && targetUserId) {
+    await db
+      .insert(bankConnection)
+      .values({
+        id: randomUUID(),
+        spaceId: targetSpaceId,
+        userId: targetUserId,
+        provider: 'pluggy',
+        externalItemId: itemId,
+        institutionName: 'Instituição Pluggy',
+        status: 'connected',
+      })
+      .onConflictDoNothing();
 
-    if (parsedSpaceFromClientUser) {
-      const [mem] = await db
-        .select({ organizationId: member.organizationId })
-        .from(member)
-        .where(
-          and(
-            eq(member.userId, targetUserId),
-            eq(member.organizationId, parsedSpaceFromClientUser),
-          ),
-        )
-        .limit(1);
-      if (mem) targetSpaceId = mem.organizationId;
-    }
-
-    if (!targetSpaceId && resolved.credRow?.defaultSpaceId) {
-      targetSpaceId = resolved.credRow.defaultSpaceId;
-    }
-
-    if (!targetSpaceId) {
-      const [firstMem] = await db
-        .select({ organizationId: member.organizationId })
-        .from(member)
-        .where(eq(member.userId, targetUserId))
-        .limit(1);
-      targetSpaceId = firstMem?.organizationId ?? null;
-    }
-
-    if (targetSpaceId) {
-      await db
-        .insert(bankConnection)
-        .values({
-          id: randomUUID(),
-          spaceId: targetSpaceId,
-          userId: targetUserId,
-          provider: 'pluggy',
-          externalItemId: itemId,
-          institutionName: 'Instituição Pluggy',
-          status: 'connected',
-        })
-        .onConflictDoNothing();
-
-      connections = await db
-        .select()
-        .from(bankConnection)
-        .where(
-          and(
-            eq(bankConnection.userId, targetUserId),
-            eq(bankConnection.provider, 'pluggy'),
-            eq(bankConnection.externalItemId, itemId),
-          ),
-        );
-    }
+    connections = await db
+      .select()
+      .from(bankConnection)
+      .where(
+        and(
+          eq(bankConnection.spaceId, targetSpaceId),
+          eq(bankConnection.provider, 'pluggy'),
+          eq(bankConnection.externalItemId, itemId),
+        ),
+      );
   }
 
   if (eventName === 'item/error' || eventName === 'item/login_error') {
@@ -253,7 +235,7 @@ async function handlePluggyWebhook(c: Context, userIdParam?: string) {
       try {
         await syncPluggyConnection(db, { connectionId: conn.id, force: true });
         syncBus.publish({
-          userId: targetUserId,
+          userId: conn.userId,
           spaceId: conn.spaceId,
           source: `pluggy.webhook:${eventName}`,
         });
@@ -264,23 +246,47 @@ async function handlePluggyWebhook(c: Context, userIdParam?: string) {
     }
   }
 
-  await db.insert(pluggyWebhookEvent).values({
-    id: randomUUID(),
-    userId: targetUserId,
-    event: eventName,
-    itemId: itemId || null,
-    eventId: payload.eventId ?? null,
-    verified: verifiedByHmac,
-    error: errorMsg,
-  });
+  if (targetUserId) {
+    await db.insert(pluggyWebhookEvent).values({
+      id: randomUUID(),
+      userId: targetUserId,
+      event: eventName,
+      itemId: itemId || null,
+      eventId: payload.eventId ?? null,
+      verified: true,
+      error: errorMsg,
+    });
+  }
 
   return c.json({ ok: true, event: eventName, connections: connections.length });
 }
 
 app.post('/api/webhooks/pluggy', (c) => handlePluggyWebhook(c));
-app.post('/api/webhooks/pluggy/:userId', (c) => handlePluggyWebhook(c, c.req.param('userId')));
+app.post('/api/webhooks/pluggy/:webhookKey', (c) => handlePluggyWebhook(c, c.req.param('webhookKey')));
+app.get('/api/webhooks/whatsapp', (c) => handleWhatsAppVerify(c));
+app.post('/api/webhooks/whatsapp', (c) => handleWhatsAppWebhook(c));
 
-const authLimiter = createRateLimiter({ windowMs: 60_000, max: 60 });
+const AUTH_MUTATION_PREFIXES = [
+  '/api/auth/sign-in',
+  '/api/auth/sign-up',
+  '/api/auth/forget-password',
+  '/api/auth/request-password-reset',
+  '/api/auth/reset-password',
+  '/api/auth/two-factor',
+  '/api/auth/passkey',
+];
+
+const authLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: 60,
+  skip: (c) => {
+    if (c.req.method === 'GET' || c.req.method === 'HEAD' || c.req.method === 'OPTIONS') {
+      return true;
+    }
+    const path = c.req.path;
+    return !AUTH_MUTATION_PREFIXES.some((prefix) => path.startsWith(prefix));
+  },
+});
 app.use('/api/auth/*', authLimiter);
 app.post('/api/auth/sign-up/email', inviteGuardMiddleware);
 app.all('/api/auth/*', (c) => auth.handler(c.req.raw));

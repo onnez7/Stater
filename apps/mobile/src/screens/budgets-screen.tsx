@@ -1,6 +1,6 @@
-import { useTRPC } from '@stater/api-client';
-import { useFormatMoney } from '@stater/shared-hooks';
-import { tokens } from '@stater/ui-tokens';
+import { useTRPC } from '@upside/api-client';
+import { useFormatMoney } from '@upside/shared-hooks';
+import { tokens } from '@upside/ui-tokens';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Target } from 'lucide-react-native';

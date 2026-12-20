@@ -2,7 +2,7 @@ import type {
   Currency,
   SubscriptionCycle,
   SubscriptionStatus,
-} from '@stater/validators';
+} from '@upside/validators';
 import { addDaysIso, addMonthsIso } from './cards';
 import { convertMoneyMinor, type RatesToBrl } from './fx';
 

@@ -1,7 +1,7 @@
-import { useTRPC } from '@stater/api-client';
-import { toMinorUnits } from '@stater/core';
-import { useFormatMoney } from '@stater/shared-hooks';
-import { spaceAccentPresets } from '@stater/ui-tokens';
+import { useTRPC } from '@upside/api-client';
+import { toMinorUnits } from '@upside/core';
+import { useFormatMoney } from '@upside/shared-hooks';
+import { spaceAccentPresets } from '@upside/ui-tokens';
 import type {
   CategoryKind,
   CsvColumnMapping,
@@ -9,7 +9,7 @@ import type {
   ImportFormat,
   RuleOperator,
   TransactionKind,
-} from '@stater/validators';
+} from '@upside/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Play, Plus, Trash2, Upload } from 'lucide-react';
 import { useState } from 'react';
@@ -92,7 +92,7 @@ export function NewTransactionModal({
                     ? k === 'expense'
                       ? 'bg-[#FF6A1A] text-white'
                       : 'bg-[#2BD97C] text-black'
-                    : 'bg-white/[0.06] text-[var(--stater-text-secondary)]'
+                    : 'bg-white/[0.06] text-[var(--Upside-text-secondary)]'
                 }`}
               >
                 {k === 'expense' ? 'Despesa' : 'Receita'}
@@ -101,7 +101,7 @@ export function NewTransactionModal({
           </div>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-[var(--stater-text-secondary)]">Conta</span>
+            <span className="text-xs font-medium text-[var(--Upside-text-secondary)]">Conta</span>
             <select
               value={targetAccountId}
               onChange={(e) => setAccountId(e.target.value)}
@@ -141,7 +141,7 @@ export function NewTransactionModal({
           </div>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-[var(--stater-text-secondary)]">
+            <span className="text-xs font-medium text-[var(--Upside-text-secondary)]">
               Categoria (deixe vazio para aplicar regras automáticas)
             </span>
             <select
@@ -162,7 +162,7 @@ export function NewTransactionModal({
 
           {tags.length > 0 ? (
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-[var(--stater-text-secondary)]">
+              <span className="mb-1.5 block text-xs font-medium text-[var(--Upside-text-secondary)]">
                 Tags
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -180,7 +180,7 @@ export function NewTransactionModal({
                       className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs transition ${
                         active
                           ? 'border-[#FF6A1A] bg-[#FF6A1A]/20 text-white'
-                          : 'border-white/10 bg-white/[0.04] text-[var(--stater-text-secondary)]'
+                          : 'border-white/10 bg-white/[0.04] text-[var(--Upside-text-secondary)]'
                       }`}
                     >
                       #{t.name}
@@ -262,13 +262,13 @@ export function TransferModal({ open, onClose }: { open: boolean; onClose: () =>
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <GlassCard large className="w-full max-w-md bg-[#131317]/95">
         <h2 className="text-lg font-semibold">Transferência entre contas</h2>
-        <p className="mt-1 text-xs text-[var(--stater-text-secondary)]">
+        <p className="mt-1 text-xs text-[var(--Upside-text-secondary)]">
           Ideal para pagamento de fatura ou envio para conta no exterior (não conta como gasto).
         </p>
         <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
             <label className="block space-y-1.5">
-              <span className="text-xs text-[var(--stater-text-secondary)]">Origem</span>
+              <span className="text-xs text-[var(--Upside-text-secondary)]">Origem</span>
               <select
                 value={srcId}
                 onChange={(e) => setFromId(e.target.value)}
@@ -282,7 +282,7 @@ export function TransferModal({ open, onClose }: { open: boolean; onClose: () =>
               </select>
             </label>
             <label className="block space-y-1.5">
-              <span className="text-xs text-[var(--stater-text-secondary)]">Destino</span>
+              <span className="text-xs text-[var(--Upside-text-secondary)]">Destino</span>
               <select
                 value={dstId}
                 onChange={(e) => setToId(e.target.value)}
@@ -412,7 +412,7 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
         <div className="mt-4 space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
             <label className="block space-y-1.5">
-              <span className="text-xs text-[var(--stater-text-secondary)]">Conta destino</span>
+              <span className="text-xs text-[var(--Upside-text-secondary)]">Conta destino</span>
               <select
                 value={targetAccountId}
                 onChange={(e) => setAccountId(e.target.value)}
@@ -426,7 +426,7 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
               </select>
             </label>
             <label className="block space-y-1.5">
-              <span className="text-xs text-[var(--stater-text-secondary)]">Formato</span>
+              <span className="text-xs text-[var(--Upside-text-secondary)]">Formato</span>
               <select
                 value={format}
                 onChange={(e) => setFormat(e.target.value as ImportFormat)}
@@ -438,7 +438,7 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
             </label>
           </div>
 
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-white/20 bg-white/[0.03] px-4 py-4 text-xs text-[var(--stater-text-secondary)] hover:bg-white/[0.06]">
+          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-white/20 bg-white/[0.03] px-4 py-4 text-xs text-[var(--Upside-text-secondary)] hover:bg-white/[0.06]">
             <Upload className="h-4 w-4 text-[#FF6A1A]" />
             Selecionar arquivo .csv ou .ofx
             <input type="file" accept=".csv,.ofx,.txt" onChange={handleFileChange} className="hidden" />
@@ -449,13 +449,13 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
             placeholder="Ou cole o conteúdo CSV / OFX aqui..."
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            className="w-full rounded-2xl border border-white/10 bg-white/[0.04] p-3 font-mono text-xs text-white placeholder:text-[var(--stater-text-muted)] focus:outline-none"
+            className="w-full rounded-2xl border border-white/10 bg-white/[0.04] p-3 font-mono text-xs text-white placeholder:text-[var(--Upside-text-muted)] focus:outline-none"
           />
 
           {previewMut.data && format === 'csv' && previewMut.data.headers.length > 0 && mapping ? (
             <div className="grid grid-cols-3 gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-xs">
               <label className="space-y-1">
-                <span className="text-[var(--stater-text-muted)]">Coluna Data</span>
+                <span className="text-[var(--Upside-text-muted)]">Coluna Data</span>
                 <select
                   value={mapping.dateColumn}
                   onChange={(e) => setMapping({ ...mapping, dateColumn: e.target.value })}
@@ -469,7 +469,7 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
                 </select>
               </label>
               <label className="space-y-1">
-                <span className="text-[var(--stater-text-muted)]">Coluna Descrição</span>
+                <span className="text-[var(--Upside-text-muted)]">Coluna Descrição</span>
                 <select
                   value={mapping.descriptionColumn}
                   onChange={(e) => setMapping({ ...mapping, descriptionColumn: e.target.value })}
@@ -483,7 +483,7 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
                 </select>
               </label>
               <label className="space-y-1">
-                <span className="text-[var(--stater-text-muted)]">Coluna Valor</span>
+                <span className="text-[var(--Upside-text-muted)]">Coluna Valor</span>
                 <select
                   value={mapping.amountColumn}
                   onChange={(e) => setMapping({ ...mapping, amountColumn: e.target.value })}
@@ -513,7 +513,7 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
               </div>
               <div className="max-h-48 overflow-y-auto rounded-2xl border border-white/10">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-white/[0.04] text-[var(--stater-text-muted)]">
+                  <thead className="bg-white/[0.04] text-[var(--Upside-text-muted)]">
                     <tr>
                       <th className="px-3 py-2">Data</th>
                       <th className="px-3 py-2">Descrição</th>
@@ -649,7 +649,7 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
               required
             />
             <label className="block space-y-1.5">
-              <span className="text-xs text-[var(--stater-text-secondary)]">Condição (descrição)</span>
+              <span className="text-xs text-[var(--Upside-text-secondary)]">Condição (descrição)</span>
               <div className="flex gap-2">
                 <select
                   value={operator}
@@ -674,7 +674,7 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block space-y-1.5">
-              <span className="text-xs text-[var(--stater-text-secondary)]">Aplicar categoria</span>
+              <span className="text-xs text-[var(--Upside-text-secondary)]">Aplicar categoria</span>
               <select
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
@@ -697,7 +697,7 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-xs text-[var(--stater-text-muted)]">
+            <span className="text-xs text-[var(--Upside-text-muted)]">
               {value.trim().length >= 2 && previewQuery.data
                 ? `Prévia: ${previewQuery.data.matchCount} transações recentes combinam`
                 : 'Digite um texto para pré-visualizar correspondências'}
@@ -717,7 +717,7 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
             >
               <div>
                 <div className="text-sm font-semibold text-white">{r.name}</div>
-                <div className="text-[var(--stater-text-muted)]">
+                <div className="text-[var(--Upside-text-muted)]">
                   {r.conditions.map((c) => `${c.field} ${c.operator} "${c.value}"`).join(' E ')} ·{' '}
                   {r.matchCount} aplicações
                 </div>

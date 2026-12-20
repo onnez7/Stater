@@ -1,4 +1,4 @@
-import { TRPCProvider } from '@stater/api-client';
+import { TRPCProvider } from '@upside/api-client';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';

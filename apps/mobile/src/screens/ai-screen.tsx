@@ -1,6 +1,6 @@
-import { useTRPC } from '@stater/api-client';
-import type { AiGenerativeWidget } from '@stater/core';
-import { tokens } from '@stater/ui-tokens';
+import { useTRPC } from '@upside/api-client';
+import type { AiGenerativeWidget } from '@upside/core';
+import { tokens } from '@upside/ui-tokens';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Bot, Lightbulb, RefreshCw, Send, Sparkles } from 'lucide-react-native';
@@ -215,7 +215,7 @@ export function MobileAiScreen() {
                 >
                   <View style={styles.widgetRow}>
                     <Text style={styles.mutedSmall}>
-                      {m.role === 'user' ? 'Você' : 'Stater IA'}
+                      {m.role === 'user' ? 'Você' : 'Upside IA'}
                     </Text>
                     {m.role === 'assistant' && m.locality ? (
                       <Text style={styles.badgeText}>

@@ -1,5 +1,5 @@
-import { appInvite, user } from '@stater/db';
-import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
+import { appInvite, user } from '@upside/db';
+import { and, count, eq, gt, isNull, lt, ne, sql } from 'drizzle-orm';
 import type { MiddlewareHandler } from 'hono';
 import { getDb } from '../db';
 import { env } from '../env';
@@ -9,13 +9,30 @@ export interface InviteValidationResult {
   reason?: string;
 }
 
+export async function getNonAdminUserCount(): Promise<number> {
+  const db = getDb();
+  const [row] = await db
+    .select({ total: count() })
+    .from(user)
+    .where(ne(user.role, 'admin'));
+  return Number(row?.total ?? 0);
+}
+
 export async function validateInviteCode(
   code: string | undefined,
   email?: string,
 ): Promise<InviteValidationResult> {
   const trimmed = code?.trim();
   if (!trimmed) {
-    return { valid: false, reason: 'Codigo de convite obrigatorio' };
+    return { valid: false, reason: 'Código de convite obrigatório.' };
+  }
+
+  const currentUsers = await getNonAdminUserCount();
+  if (currentUsers >= env.MAX_USERS) {
+    return {
+      valid: false,
+      reason: `Limite máximo de ${env.MAX_USERS} usuários atingido neste servidor.`,
+    };
   }
 
   const db = getDb();
@@ -34,24 +51,33 @@ export async function validateInviteCode(
     .limit(1);
 
   if (!invite) {
-    return { valid: false, reason: 'Convite invalido, expirado ou esgotado' };
+    return { valid: false, reason: 'Convite inválido, expirado ou esgotado.' };
   }
 
   if (invite.email && email && invite.email.toLowerCase() !== email.trim().toLowerCase()) {
-    return { valid: false, reason: 'Este convite pertence a outro e-mail' };
+    return { valid: false, reason: 'Este convite pertence a outro e-mail.' };
   }
 
   return { valid: true };
 }
 
 export const inviteGuardMiddleware: MiddlewareHandler = async (c, next) => {
-  if (!env.INVITE_ONLY || c.req.method !== 'POST') {
+  if (c.req.method !== 'POST') {
     return next();
   }
 
-  const db = getDb();
-  const existingUsers = await db.select({ id: user.id }).from(user).limit(1);
-  if (existingUsers.length === 0) {
+  // Cadastro público desligado no servidor quando INVITE_ONLY=true (padrão)
+  if (!env.INVITE_ONLY) {
+    const currentUsers = await getNonAdminUserCount();
+    if (currentUsers >= env.MAX_USERS) {
+      return c.json(
+        {
+          code: 'MAX_USERS_REACHED',
+          message: `Limite máximo de ${env.MAX_USERS} usuários atingido.`,
+        },
+        403,
+      );
+    }
     return next();
   }
 
@@ -72,7 +98,7 @@ export const inviteGuardMiddleware: MiddlewareHandler = async (c, next) => {
     return c.json(
       {
         code: 'INVITE_REQUIRED',
-        message: check.reason ?? 'Convite invalido',
+        message: check.reason ?? 'Cadastro permitido somente com convite.',
       },
       403,
     );
@@ -81,9 +107,15 @@ export const inviteGuardMiddleware: MiddlewareHandler = async (c, next) => {
   await next();
 
   if (inviteCode && c.res.status >= 200 && c.res.status < 300) {
+    const db = getDb();
     await db
       .update(appInvite)
       .set({ usedCount: sql`${appInvite.usedCount} + 1` })
-      .where(eq(appInvite.code, inviteCode.trim()));
+      .where(
+        and(
+          eq(appInvite.code, inviteCode.trim()),
+          lt(appInvite.usedCount, appInvite.maxUses),
+        ),
+      );
   }
 };

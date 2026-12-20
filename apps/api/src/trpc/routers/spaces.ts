@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { slugifySpaceName } from '@stater/core';
-import { auditLog, member, organization, session, spaceSettings, user } from '@stater/db';
-import { createSpaceSchema, updateSpaceSchema } from '@stater/validators';
+import { slugifySpaceName } from '@upside/core';
+import { auditLog, member, organization, session, spaceSettings, user } from '@upside/db';
+import { createSpaceSchema, updateSpaceSchema } from '@upside/validators';
 import { TRPCError } from '@trpc/server';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';

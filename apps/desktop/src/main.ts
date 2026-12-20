@@ -18,7 +18,7 @@ let folderWatcher: { close: () => void } | null = null;
 let offlineStore: OfflineStore | null = null;
 
 function resolveWebEntry(): { mode: 'url'; target: string } | { mode: 'file'; target: string } {
-  const devUrl = process.env.STATER_WEB_URL?.trim();
+  const devUrl = process.env.Upside_WEB_URL?.trim();
   if (devUrl) {
     return { mode: 'url', target: devUrl };
   }
@@ -36,7 +36,7 @@ function resolveWebEntry(): { mode: 'url'; target: string } | { mode: 'file'; ta
   return { mode: 'url', target: 'http://localhost:5173' };
 }
 
-function createStaterWindow(routePath = '/', title = 'Stater · Finanças'): BrowserWindow {
+function createUpsideWindow(routePath = '/', title = 'Upside · Finanças'): BrowserWindow {
   const win = new BrowserWindow({
     width: 1360,
     height: 860,
@@ -57,7 +57,7 @@ function createStaterWindow(routePath = '/', title = 'Stater · Finanças'): Bro
   });
 
   const emitMaxState = () => {
-    win.webContents.send('stater:window-maximized', win.isMaximized());
+    win.webContents.send('Upside:window-maximized', win.isMaximized());
   };
   win.on('maximize', emitMaxState);
   win.on('unmaximize', emitMaxState);
@@ -83,16 +83,16 @@ function createStaterWindow(routePath = '/', title = 'Stater · Finanças'): Bro
   return win;
 }
 
-function buildTrayMenu(netWorthText = 'Stater', upcomingText = 'Pronto') {
+function buildTrayMenu(netWorthText = 'Upside', upcomingText = 'Pronto') {
   return Menu.buildFromTemplate([
     { label: `Patrimônio: ${netWorthText}`, enabled: false },
     { label: upcomingText, enabled: false },
     { type: 'separator' },
     {
-      label: 'Abrir Stater',
+      label: 'Abrir Upside',
       click: () => {
         if (!mainWindow) {
-          mainWindow = createStaterWindow('/');
+          mainWindow = createUpsideWindow('/');
         } else {
           if (mainWindow.isMinimized()) mainWindow.restore();
           mainWindow.show();
@@ -103,16 +103,16 @@ function buildTrayMenu(netWorthText = 'Stater', upcomingText = 'Pronto') {
     {
       label: 'Novo lançamento rápido (Ctrl+Shift+L)',
       click: () => {
-        if (!mainWindow) mainWindow = createStaterWindow('/transactions');
+        if (!mainWindow) mainWindow = createUpsideWindow('/transactions');
         mainWindow.show();
         mainWindow.focus();
-        mainWindow.webContents.send('stater:quick-action', 'new-transaction');
+        mainWindow.webContents.send('Upside:quick-action', 'new-transaction');
       },
     },
     {
       label: 'Nova janela · Relatórios',
       click: () => {
-        createStaterWindow('/reports', 'Stater · Relatórios');
+        createUpsideWindow('/reports', 'Upside · Relatórios');
       },
     },
     {
@@ -150,48 +150,48 @@ async function checkUpdatesSafe(): Promise<{ supported: boolean; message: string
 }
 
 function registerIpcHandlers() {
-  ipcMain.handle('stater:open-window', (_evt, payload: unknown) => {
+  ipcMain.handle('Upside:open-window', (_evt, payload: unknown) => {
     const opts = (payload ?? {}) as { routePath?: string; title?: string };
-    createStaterWindow(opts.routePath ?? '/reports', opts.title ?? 'Stater');
+    createUpsideWindow(opts.routePath ?? '/reports', opts.title ?? 'Upside');
   });
 
-  ipcMain.handle('stater:tray-summary', (_evt, payload: unknown) => {
+  ipcMain.handle('Upside:tray-summary', (_evt, payload: unknown) => {
     const info = (payload ?? {}) as { netWorthText?: string; upcomingText?: string };
     if (tray) {
-      tray.setToolTip(`Stater · ${info.netWorthText ?? ''}`);
+      tray.setToolTip(`Upside · ${info.netWorthText ?? ''}`);
       tray.setContextMenu(
-        buildTrayMenu(info.netWorthText ?? 'Stater', info.upcomingText ?? 'Sincronizado'),
+        buildTrayMenu(info.netWorthText ?? 'Upside', info.upcomingText ?? 'Sincronizado'),
       );
     }
   });
 
-  ipcMain.handle('stater:check-updates', () => checkUpdatesSafe());
+  ipcMain.handle('Upside:check-updates', () => checkUpdatesSafe());
 
-  ipcMain.handle('stater:offline-save-snapshot', (_evt, payload: unknown) => {
+  ipcMain.handle('Upside:offline-save-snapshot', (_evt, payload: unknown) => {
     const p = payload as { key: string; dataJson: string };
     offlineStore?.saveSnapshot(p.key, p.dataJson);
   });
 
-  ipcMain.handle('stater:offline-load-snapshot', (_evt, payload: unknown) => {
+  ipcMain.handle('Upside:offline-load-snapshot', (_evt, payload: unknown) => {
     const p = payload as { key: string };
     return offlineStore?.loadSnapshot(p.key) ?? null;
   });
 
-  ipcMain.handle('stater:set-watch-folder', (_evt, payload: unknown) => {
+  ipcMain.handle('Upside:set-watch-folder', (_evt, payload: unknown) => {
     const p = payload as { folderPath: string };
     folderWatcher?.close();
     folderWatcher = watchStatementsFolder(p.folderPath, (event) => {
-      mainWindow?.webContents.send('stater:statement-file', event);
+      mainWindow?.webContents.send('Upside:statement-file', event);
     });
     return { watching: p.folderPath };
   });
 
-  ipcMain.handle('stater:window-minimize', (evt) => {
+  ipcMain.handle('Upside:window-minimize', (evt) => {
     const win = BrowserWindow.fromWebContents(evt.sender) ?? mainWindow;
     win?.minimize();
   });
 
-  ipcMain.handle('stater:window-toggle-maximize', (evt) => {
+  ipcMain.handle('Upside:window-toggle-maximize', (evt) => {
     const win = BrowserWindow.fromWebContents(evt.sender) ?? mainWindow;
     if (!win) return false;
     if (win.isMaximized()) {
@@ -202,17 +202,17 @@ function registerIpcHandlers() {
     return true;
   });
 
-  ipcMain.handle('stater:window-is-maximized', (evt) => {
+  ipcMain.handle('Upside:window-is-maximized', (evt) => {
     const win = BrowserWindow.fromWebContents(evt.sender) ?? mainWindow;
     return win ? win.isMaximized() : false;
   });
 
-  ipcMain.handle('stater:window-close', (evt) => {
+  ipcMain.handle('Upside:window-close', (evt) => {
     const win = BrowserWindow.fromWebContents(evt.sender) ?? mainWindow;
     win?.close();
   });
 
-  ipcMain.handle('stater:set-theme-background', (evt, payload: unknown) => {
+  ipcMain.handle('Upside:set-theme-background', (evt, payload: unknown) => {
     const p = (payload ?? {}) as { backgroundColor?: string };
     const win = BrowserWindow.fromWebContents(evt.sender) ?? mainWindow;
     if (win && p.backgroundColor && /^#[0-9a-fA-F]{6}$/.test(p.backgroundColor)) {
@@ -233,28 +233,28 @@ if (!gotLock) {
   });
 
   void app.whenReady().then(() => {
-    offlineStore = new OfflineStore(join(app.getPath('userData'), 'stater-offline.json'));
+    offlineStore = new OfflineStore(join(app.getPath('userData'), 'Upside-offline.json'));
     registerIpcHandlers();
 
-    mainWindow = createStaterWindow('/');
+    mainWindow = createUpsideWindow('/');
     mainWindow.on('closed', () => {
       mainWindow = null;
     });
 
     tray = new Tray(nativeImage.createEmpty());
-    tray.setToolTip('Stater · Finanças');
+    tray.setToolTip('Upside · Finanças');
     tray.setContextMenu(buildTrayMenu());
     tray.on('click', () => {
-      if (!mainWindow) mainWindow = createStaterWindow('/');
+      if (!mainWindow) mainWindow = createUpsideWindow('/');
       mainWindow.show();
       mainWindow.focus();
     });
 
     globalShortcut.register('CommandOrControl+Shift+L', () => {
-      if (!mainWindow) mainWindow = createStaterWindow('/transactions');
+      if (!mainWindow) mainWindow = createUpsideWindow('/transactions');
       mainWindow.show();
       mainWindow.focus();
-      mainWindow.webContents.send('stater:quick-action', 'new-transaction');
+      mainWindow.webContents.send('Upside:quick-action', 'new-transaction');
     });
 
     void checkUpdatesSafe();

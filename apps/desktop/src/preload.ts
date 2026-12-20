@@ -1,39 +1,39 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
-contextBridge.exposeInMainWorld('staterDesktop', {
+contextBridge.exposeInMainWorld('UpsideDesktop', {
   isDesktop: true,
   platform: process.platform,
-  apiBaseUrl: process.env.STATER_API_URL || 'http://localhost:3001',
-  openWindow: (routePath = '/reports', title = 'Stater') =>
-    ipcRenderer.invoke('stater:open-window', { routePath, title }),
+  apiBaseUrl: process.env.upside_api_url || 'http://localhost:3001',
+  openWindow: (routePath = '/reports', title = 'Upside') =>
+    ipcRenderer.invoke('Upside:open-window', { routePath, title }),
   updateTraySummary: (summary: { netWorthText: string; upcomingText?: string }) =>
-    ipcRenderer.invoke('stater:tray-summary', summary),
-  checkForUpdates: () => ipcRenderer.invoke('stater:check-updates'),
+    ipcRenderer.invoke('Upside:tray-summary', summary),
+  checkForUpdates: () => ipcRenderer.invoke('Upside:check-updates'),
   offlineSaveSnapshot: (key: string, dataJson: string) =>
-    ipcRenderer.invoke('stater:offline-save-snapshot', { key, dataJson }),
+    ipcRenderer.invoke('Upside:offline-save-snapshot', { key, dataJson }),
   offlineLoadSnapshot: (key: string) =>
-    ipcRenderer.invoke('stater:offline-load-snapshot', { key }),
+    ipcRenderer.invoke('Upside:offline-load-snapshot', { key }),
   setWatchFolder: (folderPath: string) =>
-    ipcRenderer.invoke('stater:set-watch-folder', { folderPath }),
-  windowMinimize: () => ipcRenderer.invoke('stater:window-minimize'),
-  windowToggleMaximize: () => ipcRenderer.invoke('stater:window-toggle-maximize'),
-  windowIsMaximized: () => ipcRenderer.invoke('stater:window-is-maximized'),
-  windowClose: () => ipcRenderer.invoke('stater:window-close'),
+    ipcRenderer.invoke('Upside:set-watch-folder', { folderPath }),
+  windowMinimize: () => ipcRenderer.invoke('Upside:window-minimize'),
+  windowToggleMaximize: () => ipcRenderer.invoke('Upside:window-toggle-maximize'),
+  windowIsMaximized: () => ipcRenderer.invoke('Upside:window-is-maximized'),
+  windowClose: () => ipcRenderer.invoke('Upside:window-close'),
   setThemeBackground: (backgroundColor: string) =>
-    ipcRenderer.invoke('stater:set-theme-background', { backgroundColor }),
+    ipcRenderer.invoke('Upside:set-theme-background', { backgroundColor }),
   onMaximizedChange: (cb: (maximized: boolean) => void) => {
     const handler = (_evt: unknown, maximized: unknown) => {
       cb(Boolean(maximized));
     };
-    ipcRenderer.on('stater:window-maximized', handler);
-    return () => ipcRenderer.removeListener('stater:window-maximized', handler);
+    ipcRenderer.on('Upside:window-maximized', handler);
+    return () => ipcRenderer.removeListener('Upside:window-maximized', handler);
   },
   onQuickAction: (cb: (action: string) => void) => {
     const handler = (_evt: unknown, action: unknown) => {
       if (typeof action === 'string') cb(action);
     };
-    ipcRenderer.on('stater:quick-action', handler);
-    return () => ipcRenderer.removeListener('stater:quick-action', handler);
+    ipcRenderer.on('Upside:quick-action', handler);
+    return () => ipcRenderer.removeListener('Upside:quick-action', handler);
   },
   onStatementFile: (
     cb: (payload: { filename: string; extension: string; content: string }) => void,
@@ -43,7 +43,7 @@ contextBridge.exposeInMainWorld('staterDesktop', {
         cb(payload as { filename: string; extension: string; content: string });
       }
     };
-    ipcRenderer.on('stater:statement-file', handler);
-    return () => ipcRenderer.removeListener('stater:statement-file', handler);
+    ipcRenderer.on('Upside:statement-file', handler);
+    return () => ipcRenderer.removeListener('Upside:statement-file', handler);
   },
 });

@@ -5,7 +5,7 @@ import {
   normalizeCsvTransactions,
   parseOfxTransactions,
   type ParsedImportRow,
-} from '@stater/core';
+} from '@upside/core';
 import {
   financialAccount as account,
   category,
@@ -14,7 +14,7 @@ import {
   transaction,
   transactionSplit,
   transactionTag,
-} from '@stater/db';
+} from '@upside/db';
 import {
   bulkUpdateTransactionsSchema,
   commitImportSchema,
@@ -25,7 +25,7 @@ import {
   updateTransactionSchema,
   type Currency,
   type TransactionKind,
-} from '@stater/validators';
+} from '@upside/validators';
 import { TRPCError } from '@trpc/server';
 import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { z } from 'zod';

@@ -10,7 +10,7 @@ import {
   normalizeSubscriptionMonthlyMinor,
   toMinorUnits,
   type AiGenerativeWidget,
-} from '@stater/core';
+} from '@upside/core';
 import {
   balanceSnapshot,
   budget,
@@ -22,8 +22,8 @@ import {
   subscription,
   transaction,
   type Database,
-} from '@stater/db';
-import type { LlmToolDefinition } from '@stater/integrations';
+} from '@upside/db';
+import type { LlmToolDefinition } from '@upside/integrations';
 import type {
   AccountClassification,
   AccountType,
@@ -35,7 +35,7 @@ import type {
   McpScope,
   SubscriptionCycle,
   TransactionKind,
-} from '@stater/validators';
+} from '@upside/validators';
 import { and, asc, desc, eq, gte, ilike, isNull, lte, or } from 'drizzle-orm';
 import {
   getLatestRatesToBrl,
@@ -48,7 +48,7 @@ export interface FinancialToolMetadata extends LlmToolDefinition {
   requiredScope: McpScope;
 }
 
-export const STATER_FINANCIAL_TOOLS: FinancialToolMetadata[] = [
+export const Upside_FINANCIAL_TOOLS: FinancialToolMetadata[] = [
   {
     type: 'function',
     requiredScope: 'mcp:read',

@@ -1,4 +1,4 @@
-import { member } from '@stater/db';
+import { member, user as userTable } from '@upside/db';
 import { TRPCError, initTRPC } from '@trpc/server';
 import { and, asc, eq } from 'drizzle-orm';
 import superjson from 'superjson';
@@ -18,19 +18,40 @@ export async function createTRPCContext(opts: { req: Request }) {
     if (e?.code === 'SCHEMA_MISMATCH' || e?.name === 'SchemaMismatchError') {
       throw err;
     }
-    console.error('[stater-api] getSession failed:', err);
+    console.error('[upside-api] getSession failed:', err);
     sessionResult = null;
   }
 
   const user = sessionResult?.user ?? null;
   const session = sessionResult?.session ?? null;
 
+  let userRole: 'user' | 'admin' = 'user';
+  let userSuspended = false;
+  let mustChangePassword = false;
+
+  if (user) {
+    const [dbUser] = await db
+      .select({
+        role: userTable.role,
+        suspended: userTable.suspended,
+        mustChangePassword: userTable.mustChangePassword,
+      })
+      .from(userTable)
+      .where(eq(userTable.id, user.id))
+      .limit(1);
+    if (dbUser) {
+      userRole = dbUser.role === 'admin' ? 'admin' : 'user';
+      userSuspended = dbUser.suspended;
+      mustChangePassword = dbUser.mustChangePassword;
+    }
+  }
+
   let activeSpaceId: string | null =
     opts.req.headers.get('x-space-id') ??
     (session as { activeOrganizationId?: string | null } | null)?.activeOrganizationId ??
     null;
 
-  if (user && !activeSpaceId) {
+  if (user && userRole !== 'admin' && !activeSpaceId) {
     const [firstMembership] = await db
       .select({ organizationId: member.organizationId })
       .from(member)
@@ -45,7 +66,10 @@ export async function createTRPCContext(opts: { req: Request }) {
     req: opts.req,
     user,
     session,
-    activeSpaceId,
+    userRole,
+    userSuspended,
+    mustChangePassword,
+    activeSpaceId: userRole === 'admin' ? null : activeSpaceId,
   };
 }
 
@@ -63,6 +87,13 @@ export const protectedProcedure = t.procedure.use(async ({ ctx, next, type, path
     throw new TRPCError({
       code: 'UNAUTHORIZED',
       message: 'Sessao expirada ou usuario nao autenticado.',
+    });
+  }
+
+  if (ctx.userSuspended) {
+    throw new TRPCError({
+      code: 'FORBIDDEN',
+      message: 'Sua conta esta suspensa. Contate o administrador.',
     });
   }
 
@@ -85,7 +116,24 @@ export const protectedProcedure = t.procedure.use(async ({ ctx, next, type, path
   return result;
 });
 
+export const adminProcedure = protectedProcedure.use(async ({ ctx, next }) => {
+  if (ctx.userRole !== 'admin') {
+    throw new TRPCError({
+      code: 'FORBIDDEN',
+      message: 'Acesso restrito ao administrador.',
+    });
+  }
+  return next({ ctx });
+});
+
 export const spaceProcedure = protectedProcedure.use(async ({ ctx, next }) => {
+  if (ctx.userRole === 'admin') {
+    throw new TRPCError({
+      code: 'FORBIDDEN',
+      message: 'Conta administrativa nao acessa espacos financeiros.',
+    });
+  }
+
   if (!ctx.activeSpaceId) {
     throw new TRPCError({
       code: 'BAD_REQUEST',

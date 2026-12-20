@@ -26,9 +26,13 @@ export const creditCardProfile = pgTable(
     creditLimitMinor: bigint('credit_limit_minor', { mode: 'bigint' })
       .notNull()
       .default(sql`0`),
+    availableLimitMinor: bigint('available_limit_minor', { mode: 'bigint' }),
     spendingLimitMinor: bigint('spending_limit_minor', { mode: 'bigint' }),
     brand: text('brand').notNull().default('mastercard'),
+    level: text('level').notNull().default('standard'),
     lastFourDigits: text('last_four_digits'),
+    color: text('color').notNull().default('#005AFF'),
+    logoUrl: text('logo_url'),
     defaultPaymentAccountId: text('default_payment_account_id').references(
       () => financialAccount.id,
       { onDelete: 'set null' },
@@ -118,17 +122,20 @@ export const scheduledBill = pgTable(
 );
 
 export const pluggyCredential = pgTable('pluggy_credential', {
-  userId: text('user_id')
+  spaceId: text('space_id')
     .primaryKey()
-    .references(() => user.id, { onDelete: 'cascade' }),
+    .references(() => organization.id, { onDelete: 'cascade' }),
+  updatedByUserId: text('updated_by_user_id').references(() => user.id, {
+    onDelete: 'set null',
+  }),
   encryptedClientId: text('encrypted_client_id').notNull(),
   encryptedClientSecret: text('encrypted_client_secret').notNull(),
   encryptedWebhookSigningSecret: text('encrypted_webhook_signing_secret'),
-  defaultSpaceId: text('default_space_id').references(() => organization.id, {
-    onDelete: 'set null',
-  }),
-  webhookSecret: text('webhook_secret').notNull(),
+  encryptedPreviousWebhookSigningSecret: text('encrypted_previous_webhook_signing_secret'),
+  webhookKey: text('webhook_key').notNull().unique(),
+  status: text('status').notNull().default('configured'),
   lastTestedAt: timestamp('last_tested_at', { withTimezone: true }),
+  rotatedAt: timestamp('rotated_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

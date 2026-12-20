@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { matchesRule } from '@stater/core';
-import { rule, transaction, transactionTag } from '@stater/db';
-import { createRuleSchema, ruleConditionSchema, updateRuleSchema, type TransactionKind } from '@stater/validators';
+import { matchesRule } from '@upside/core';
+import { rule, transaction, transactionTag } from '@upside/db';
+import { createRuleSchema, ruleConditionSchema, updateRuleSchema, type TransactionKind } from '@upside/validators';
 import { TRPCError } from '@trpc/server';
 import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';

@@ -16,4 +16,4 @@ COPY packages/integrations/package.json ./packages/integrations/package.json
 COPY packages/validators/package.json ./packages/validators/package.json
 
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --filter @stater/api... --filter @stater/worker... --frozen-lockfile=false
+    pnpm install --filter @upside/api... --filter @upside/worker... --frozen-lockfile=false

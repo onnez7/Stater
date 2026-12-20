@@ -6,3 +6,4 @@ export * from './quotes';
 export * from './resend';
 export * from './ai-providers';
 export * from './mcp-protocol';
+export * from './whatsapp';

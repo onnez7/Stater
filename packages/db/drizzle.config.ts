@@ -18,7 +18,7 @@ export default defineConfig({
   out: './drizzle',
   dialect: 'postgresql',
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? 'postgresql://stater:stater_dev@localhost:5432/stater',
+    url: process.env.DATABASE_URL ?? 'postgresql://Upside:Upside_dev@localhost:5432/Upside',
   },
   verbose: true,
   strict: true,

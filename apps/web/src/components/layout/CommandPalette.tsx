@@ -1,4 +1,4 @@
-import { usePrivacyMode, useSpaces } from '@stater/shared-hooks';
+import { usePrivacyMode, useSpaces } from '@upside/shared-hooks';
 import { useNavigate } from '@tanstack/react-router';
 import {
   ArrowLeftRight,
@@ -21,7 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getStaterDesktop } from '../../lib/desktop-bridge';
+import { getUpsideDesktop } from '../../lib/desktop-bridge';
 
 const ROUTE_COMMANDS = [
   { id: 'nav:/', label: 'Ir para Overview', hint: 'G O', to: '/', icon: LayoutGrid },
@@ -66,7 +66,7 @@ export function CommandPalette({
   const [query, setQuery] = useState('');
   const [showShortcuts, setShowShortcuts] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const desktop = getStaterDesktop();
+  const desktop = getUpsideDesktop();
 
   useEffect(() => {
     if (open) {
@@ -199,7 +199,7 @@ export function CommandPalette({
               label: 'Abrir Relatórios em nova janela',
               icon: Monitor,
               run: () => {
-                void desktop.openWindow('/reports', 'Stater · Relatórios');
+                void desktop.openWindow('/reports', 'Upside · Relatórios');
                 onOpenChange(false);
               },
             },
@@ -247,12 +247,12 @@ export function CommandPalette({
                   }
                 }}
                 placeholder="Buscar tela, ação ou espaço... (Ctrl+K)"
-                className="flex-1 bg-transparent text-sm text-white placeholder:text-[var(--stater-text-muted)] focus:outline-none"
+                className="flex-1 bg-transparent text-sm text-white placeholder:text-[var(--Upside-text-muted)] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="cursor-pointer rounded-full bg-white/[0.06] p-1 text-[var(--stater-text-muted)] hover:text-white"
+                className="cursor-pointer rounded-full bg-white/[0.06] p-1 text-[var(--Upside-text-muted)] hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -260,7 +260,7 @@ export function CommandPalette({
 
             <div className="max-h-96 space-y-1 overflow-y-auto p-2">
               {items.length === 0 ? (
-                <p className="py-8 text-center text-xs text-[var(--stater-text-muted)]">
+                <p className="py-8 text-center text-xs text-[var(--Upside-text-muted)]">
                   Nenhum comando encontrado.
                 </p>
               ) : (
@@ -271,13 +271,13 @@ export function CommandPalette({
                       key={item.id}
                       type="button"
                       onClick={item.run}
-                      className="flex w-full cursor-pointer items-center justify-between rounded-2xl px-3 py-2.5 text-left text-sm text-[var(--stater-text-secondary)] transition hover:bg-white/[0.08] hover:text-white"
+                      className="flex w-full cursor-pointer items-center justify-between rounded-2xl px-3 py-2.5 text-left text-sm text-[var(--Upside-text-secondary)] transition hover:bg-white/[0.08] hover:text-white"
                     >
                       <span className="flex items-center gap-2.5">
                         <Icon className="h-4 w-4 text-[#FF6A1A]" />
                         <span>{item.label}</span>
                       </span>
-                      <span className="flex items-center gap-2 text-[11px] text-[var(--stater-text-muted)]">
+                      <span className="flex items-center gap-2 text-[11px] text-[var(--Upside-text-muted)]">
                         <span>{item.group}</span>
                         {item.hint ? (
                           <kbd className="rounded-md border border-white/15 bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-white">
@@ -308,7 +308,7 @@ export function CommandPalette({
               <button
                 type="button"
                 onClick={() => setShowShortcuts(false)}
-                className="cursor-pointer rounded-full bg-white/[0.06] p-1 text-[var(--stater-text-muted)]"
+                className="cursor-pointer rounded-full bg-white/[0.06] p-1 text-[var(--Upside-text-muted)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -325,7 +325,7 @@ export function CommandPalette({
                   key={keys}
                   className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2"
                 >
-                  <span className="text-[var(--stater-text-secondary)]">{desc}</span>
+                  <span className="text-[var(--Upside-text-secondary)]">{desc}</span>
                   <kbd className="rounded bg-white/10 px-2 py-0.5 font-mono text-[11px] text-white">
                     {keys}
                   </kbd>

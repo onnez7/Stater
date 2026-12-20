@@ -1,15 +1,15 @@
-# Stater — Checklist de Testes, Expo Go & Publicação Privada (iOS, Android, Desktop e Homelab)
+# Upside — Checklist de Testes, Expo Go & Publicação Privada (iOS, Android, Desktop e Homelab)
 
 ## 1. Testando o App Mobile no Celular via Expo Go (QR Code)
 O app mobile está preparado para rodar diretamente no **Expo Go** sem precisar compilar nativamente:
-1. Suba a API no seu PC ou Homelab (`pnpm --filter @stater/api dev` na porta `3001`).
+1. Suba a API no seu PC ou Homelab (`pnpm --filter @upside/api dev` na porta `3001`).
 2. Se estiver na mesma rede Wi-Fi, o Expo detecta automaticamente o IP local do seu PC. Para testar via Cloudflare Tunnel ou IP específico, defina em `apps/mobile/.env`:
    ```env
    EXPO_PUBLIC_API_URL=https://api.seudominio.com
    ```
 3. Inicie o Metro Bundler:
    ```powershell
-   pnpm --filter @stater/mobile dev
+   pnpm --filter @upside/mobile dev
    ```
 4. Escaneie o QR Code com o app **Expo Go** no iPhone (Câmera) ou Android (Expo Go).
 5. Recursos nativos de WidgetKit/App Groups degradam automaticamente de forma segura no Expo Go.
@@ -21,7 +21,7 @@ O app mobile está preparado para rodar diretamente no **Expo Go** sem precisar 
 2. Configure no `.env`:
    ```env
    RESEND_API_KEY=re_xxxxxxxxxxxxxxxx
-   EMAIL_FROM="Stater <no-reply@seudominio.com>"
+   EMAIL_FROM="Upside <no-reply@seudominio.com>"
    ```
 3. Em **Configurações → Perfil & Preferências**, clique em **Enviar e-mail de teste** para validar a entrega.
 4. O Resend envia automaticamente:
@@ -64,8 +64,8 @@ eas build --platform android --profile production # Gera AAB para Google Play In
 - A janela Desktop usa barra de título customizada (`frame: false`) na cor exata do tema ativo com botões Tabler Icons (minimizar, maximizar/restaurar, fechar).
 - Para compilar:
   ```powershell
-  pnpm --filter @stater/web build
-  pnpm --filter @stater/desktop build
+  pnpm --filter @upside/web build
+  pnpm --filter @upside/desktop build
   ```
 
 ---

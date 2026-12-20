@@ -1,4 +1,4 @@
-import { createStaterTRPCClient } from '@stater/api-client';
+import { createUpsideTRPCClient } from '@upside/api-client';
 import { focusManager, QueryClient } from '@tanstack/react-query';
 import { AppState, type AppStateStatus } from 'react-native';
 import { authClient, getMobileApiUrl } from './auth-client';
@@ -25,7 +25,7 @@ export const queryClient = new QueryClient({
   },
 });
 
-export const trpcClient = createStaterTRPCClient({
+export const trpcClient = createUpsideTRPCClient({
   apiUrl: getMobileApiUrl(),
   getHeaders: async (): Promise<Record<string, string>> => {
     const cookie = await authClient.getCookie();

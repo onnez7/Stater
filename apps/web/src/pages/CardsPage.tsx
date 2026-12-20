@@ -1,11 +1,13 @@
-import { useTRPC } from '@stater/api-client';
-import { toMinorUnits } from '@stater/core';
-import { useFormatMoney, useSpaces } from '@stater/shared-hooks';
-import { spaceAccentPresets } from '@stater/ui-tokens';
-import type { CardBrand, Currency } from '@stater/validators';
+import { useTRPC } from '@upside/api-client';
+import { toMinorUnits } from '@upside/core';
+import { useFormatMoney, useSpaces } from '@upside/shared-hooks';
+import { spaceAccentPresets } from '@upside/ui-tokens';
+import type { CardBrand, Currency } from '@upside/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, CreditCard, Plus, Settings2, ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
+import { Carousel } from '../components/ui/carousel';
+import { CreditCardVisual } from '../components/ui/CreditCardVisual';
 import {
   BrandHeroCard,
   GlassButton,
@@ -182,7 +184,7 @@ export function CardsPage() {
             <h1 className="text-3xl font-semibold tracking-tight">Cartões & Faturas</h1>
             {activeSpace ? <StatusPill tone="accent">{activeSpace.name}</StatusPill> : null}
           </div>
-          <p className="mt-1 text-sm text-[var(--stater-text-secondary)]">
+          <p className="mt-1 text-sm text-[var(--Upside-text-secondary)]">
             Fechamento, vencimento, parcelamentos futuros, limites e conciliação de faturas
           </p>
         </div>
@@ -205,7 +207,7 @@ export function CardsPage() {
         <GlassCard large className="space-y-3 p-8 text-center">
           <CreditCard className="mx-auto h-10 w-10 text-[#FF6A1A]" />
           <h2 className="text-lg font-semibold">Nenhum cartão de crédito cadastrado</h2>
-          <p className="text-sm text-[var(--stater-text-secondary)]">
+          <p className="text-sm text-[var(--Upside-text-secondary)]">
             Cadastre seu cartão informando dia de fechamento, vencimento e limite para controlar faturas e parcelas.
           </p>
           <div className="pt-2">
@@ -216,6 +218,33 @@ export function CardsPage() {
           </div>
         </GlassCard>
       ) : (
+        <div className="space-y-6">
+          <Carousel>
+            {cards.map((card) => (
+              <div key={card.id} className="w-[320px] shrink-0">
+                <CreditCardVisual
+                  name={card.name}
+                  institution={card.institution}
+                  logoUrl={(card as { logoUrl?: string | null }).logoUrl ?? null}
+                  color={card.color}
+                  brand={card.brand}
+                  level={(card as { level?: string }).level ?? 'standard'}
+                  lastFourDigits={card.lastFourDigits}
+                  creditLimitMinor={card.creditLimitMinor}
+                  usedMinor={card.usedLimitMinor}
+                  closingDay={card.closingDay}
+                  dueDay={card.dueDay}
+                  currency={card.currency as Currency}
+                  selected={activeCard?.id === card.id}
+                  onClick={() => {
+                    setSelectedCardId(card.id);
+                    setSelectedMonth('');
+                  }}
+                />
+              </div>
+            ))}
+          </Carousel>
+
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-3 lg:col-span-4">
             {cards.map((card) => {
@@ -344,7 +373,7 @@ export function CardsPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-semibold">Faturas · {activeCard.name}</h2>
-                  <p className="text-xs text-[var(--stater-text-secondary)]">
+                  <p className="text-xs text-[var(--Upside-text-secondary)]">
                     Selecione um mês para ver lançamentos, parcelas futuras e pagar a fatura
                   </p>
                 </div>
@@ -423,21 +452,21 @@ export function CardsPage() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-xs sm:grid-cols-4">
                     <div>
-                      <span className="text-[var(--stater-text-muted)]">Período</span>
+                      <span className="text-[var(--Upside-text-muted)]">Período</span>
                       <div className="mt-1 font-medium">
                         {activeStatement.periodStart} → {activeStatement.periodEnd}
                       </div>
                     </div>
                     <div>
-                      <span className="text-[var(--stater-text-muted)]">Fechamento</span>
+                      <span className="text-[var(--Upside-text-muted)]">Fechamento</span>
                       <div className="mt-1 font-medium">{activeStatement.closingDate}</div>
                     </div>
                     <div>
-                      <span className="text-[var(--stater-text-muted)]">Vencimento</span>
+                      <span className="text-[var(--Upside-text-muted)]">Vencimento</span>
                       <div className="mt-1 font-medium">{activeStatement.dueDate}</div>
                     </div>
                     <div>
-                      <span className="text-[var(--stater-text-muted)]">Total da fatura</span>
+                      <span className="text-[var(--Upside-text-muted)]">Total da fatura</span>
                       <div className="tabular-nums mt-1 text-sm font-bold text-white">
                         {formatMoney(activeStatement.totalDueMinor, activeCard.currency)}
                       </div>
@@ -445,7 +474,7 @@ export function CardsPage() {
                   </div>
 
                   {activeStatement.transactions.length === 0 ? (
-                    <p className="py-6 text-center text-xs text-[var(--stater-text-muted)]">
+                    <p className="py-6 text-center text-xs text-[var(--Upside-text-muted)]">
                       Nenhum lançamento nesta fatura.
                     </p>
                   ) : (
@@ -462,7 +491,7 @@ export function CardsPage() {
                                 <StatusPill>Prevista</StatusPill>
                               ) : null}
                             </div>
-                            <div className="text-xs text-[var(--stater-text-muted)]">{tx.date}</div>
+                            <div className="text-xs text-[var(--Upside-text-muted)]">{tx.date}</div>
                           </div>
                           <div
                             className={`tabular-nums font-semibold ${
@@ -480,6 +509,7 @@ export function CardsPage() {
             </GlassCard>
           ) : null}
         </div>
+        </div>
       )}
 
       {newCardOpen ? (
@@ -496,7 +526,7 @@ export function CardsPage() {
               />
               <div className="grid grid-cols-2 gap-3">
                 <label className="block space-y-1.5">
-                  <span className="text-xs text-[var(--stater-text-secondary)]">Bandeira</span>
+                  <span className="text-xs text-[var(--Upside-text-secondary)]">Bandeira</span>
                   <select
                     value={cardBrand}
                     onChange={(e) => setCardBrand(e.target.value as CardBrand)}
@@ -607,7 +637,7 @@ export function CardsPage() {
                 />
               </div>
               <label className="block space-y-1.5">
-                <span className="text-xs text-[var(--stater-text-secondary)]">
+                <span className="text-xs text-[var(--Upside-text-secondary)]">
                   Categoria (opcional · regras atuam se vazio)
                 </span>
                 <select
@@ -644,12 +674,12 @@ export function CardsPage() {
             <h2 className="text-lg font-semibold">
               Pagar fatura {activeStatement.referenceMonth}
             </h2>
-            <p className="mt-1 text-xs text-[var(--stater-text-secondary)]">
+            <p className="mt-1 text-xs text-[var(--Upside-text-secondary)]">
               O pagamento cria uma transferência conciliada e não soma como gasto duplicado.
             </p>
             <form onSubmit={handlePaySubmit} className="mt-4 space-y-3.5">
               <label className="block space-y-1.5">
-                <span className="text-xs text-[var(--stater-text-secondary)]">Conta pagadora</span>
+                <span className="text-xs text-[var(--Upside-text-secondary)]">Conta pagadora</span>
                 <select
                   value={payFromAccountId}
                   onChange={(e) => setPayFromAccountId(e.target.value)}

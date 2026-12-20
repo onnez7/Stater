@@ -18,10 +18,10 @@ export interface WidgetSnapshotPayload {
   updatedAt: string;
 }
 
-const WIDGET_SNAPSHOT_KEY = 'stater_widget_snapshot_v1';
+const WIDGET_SNAPSHOT_KEY = 'Upside_widget_snapshot_v1';
 
 /**
- * Persists widget snapshot for iOS WidgetKit (App Group `group.app.stater.finance`)
+ * Persists widget snapshot for iOS WidgetKit (App Group `group.app.upside.finance`)
  * and Android AppWidget. Safely degrades to SecureStore-only when running inside Expo Go.
  */
 export async function syncWidgetSnapshot(payload: WidgetSnapshotPayload): Promise<{

@@ -1,7 +1,7 @@
-import { useTRPC } from '@stater/api-client';
-import type { AiGenerativeWidget } from '@stater/core';
-import { useFormatMoney } from '@stater/shared-hooks';
-import type { AiCloudProvider, AiRoutingMode, Currency, McpScope } from '@stater/validators';
+import { useTRPC } from '@upside/api-client';
+import type { AiGenerativeWidget } from '@upside/core';
+import { useFormatMoney } from '@upside/shared-hooks';
+import type { AiCloudProvider, AiRoutingMode, Currency, McpScope } from '@upside/validators';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Bot,
@@ -33,7 +33,7 @@ function GenerativeWidgetView({ widget }: { widget: AiGenerativeWidget }) {
     return (
       <div className="mt-3 rounded-2xl border border-white/10 bg-black/25 p-3">
         {widget.title ? (
-          <div className="mb-2 text-xs font-medium text-[var(--stater-text-secondary)]">
+          <div className="mb-2 text-xs font-medium text-[var(--Upside-text-secondary)]">
             {widget.title}
           </div>
         ) : null}
@@ -43,7 +43,7 @@ function GenerativeWidgetView({ widget }: { widget: AiGenerativeWidget }) {
               key={item.label}
               className="rounded-xl border border-white/[0.08] bg-white/[0.04] p-2.5"
             >
-              <div className="text-[11px] text-[var(--stater-text-muted)]">{item.label}</div>
+              <div className="text-[11px] text-[var(--Upside-text-muted)]">{item.label}</div>
               <div
                 className={`mt-1 text-sm font-semibold tabular-nums ${
                   item.tone === 'positive'
@@ -68,7 +68,7 @@ function GenerativeWidgetView({ widget }: { widget: AiGenerativeWidget }) {
     const maxVal = Math.max(1, ...widget.items.map((i) => Math.abs(i.value)));
     return (
       <div className="mt-3 rounded-2xl border border-white/10 bg-black/25 p-3">
-        <div className="mb-2.5 text-xs font-medium text-[var(--stater-text-secondary)]">
+        <div className="mb-2.5 text-xs font-medium text-[var(--Upside-text-secondary)]">
           {widget.title}
         </div>
         <div className="space-y-2">
@@ -77,7 +77,7 @@ function GenerativeWidgetView({ widget }: { widget: AiGenerativeWidget }) {
             return (
               <div key={item.label} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="truncate text-[var(--stater-text-secondary)]">{item.label}</span>
+                  <span className="truncate text-[var(--Upside-text-secondary)]">{item.label}</span>
                   <span className="font-medium tabular-nums text-white">{item.displayValue}</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-white/[0.08]">
@@ -99,12 +99,12 @@ function GenerativeWidgetView({ widget }: { widget: AiGenerativeWidget }) {
 
   return (
     <div className="mt-3 overflow-hidden rounded-2xl border border-white/10 bg-black/25">
-      <div className="border-b border-white/10 px-3 py-2 text-xs font-medium text-[var(--stater-text-secondary)]">
+      <div className="border-b border-white/10 px-3 py-2 text-xs font-medium text-[var(--Upside-text-secondary)]">
         {widget.title}
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-white/[0.06] text-[11px] text-[var(--stater-text-muted)]">
+          <thead className="border-b border-white/[0.06] text-[11px] text-[var(--Upside-text-muted)]">
             <tr>
               {widget.columns.map((col) => (
                 <th key={col} className="px-3 py-2 font-medium">
@@ -117,7 +117,7 @@ function GenerativeWidgetView({ widget }: { widget: AiGenerativeWidget }) {
             {widget.rows.map((row, idx) => (
               <tr key={idx} className="hover:bg-white/[0.03]">
                 {row.map((cell, ci) => (
-                  <td key={ci} className="px-3 py-2 text-[var(--stater-text-secondary)]">
+                  <td key={ci} className="px-3 py-2 text-[var(--Upside-text-secondary)]">
                     {cell}
                   </td>
                 ))}
@@ -401,7 +401,7 @@ export function AiMcpPage() {
   const claudeConfigSnippet = JSON.stringify(
     {
       mcpServers: {
-        stater: {
+        Upside: {
           command: 'npx',
           args: [
             '-y',
@@ -419,7 +419,7 @@ export function AiMcpPage() {
   const cursorConfigSnippet = JSON.stringify(
     {
       mcpServers: {
-        stater: {
+        Upside: {
           url: mcpEndpoint,
           headers: {
             Authorization: `Bearer ${newlyCreatedToken ?? '<SEU_TOKEN_MCP>'}`,
@@ -436,7 +436,7 @@ export function AiMcpPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">IA & Servidor MCP</h1>
-          <p className="mt-1 text-sm text-[var(--stater-text-secondary)]">
+          <p className="mt-1 text-sm text-[var(--Upside-text-secondary)]">
             Ollama local na GPU RTX 5060 Ti primeiro, reforço opcional GPT/Gemini e servidor MCP OAuth 2.1.
           </p>
         </div>
@@ -473,7 +473,7 @@ export function AiMcpPage() {
               className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-sm transition ${
                 active
                   ? 'border-[#FF6A1A]/60 bg-[#FF6A1A]/20 font-medium text-white'
-                  : 'border-white/10 bg-white/[0.05] text-[var(--stater-text-secondary)] hover:bg-white/[0.09]'
+                  : 'border-white/10 bg-white/[0.05] text-[var(--Upside-text-secondary)] hover:bg-white/[0.09]'
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -500,7 +500,7 @@ export function AiMcpPage() {
               </div>
               <div className="mt-3 space-y-1.5">
                 {(conversationsQuery.data ?? []).length === 0 ? (
-                  <p className="text-xs text-[var(--stater-text-muted)]">
+                  <p className="text-xs text-[var(--Upside-text-muted)]">
                     Nenhuma conversa salva ainda.
                   </p>
                 ) : (
@@ -510,7 +510,7 @@ export function AiMcpPage() {
                       className={`flex items-center justify-between gap-1 rounded-xl border px-2.5 py-2 text-xs transition ${
                         activeConvId === c.id
                           ? 'border-[#FF6A1A]/50 bg-[#FF6A1A]/15 text-white'
-                          : 'border-white/[0.06] bg-white/[0.03] text-[var(--stater-text-secondary)] hover:bg-white/[0.07]'
+                          : 'border-white/[0.06] bg-white/[0.03] text-[var(--Upside-text-secondary)] hover:bg-white/[0.07]'
                       }`}
                     >
                       <button
@@ -523,7 +523,7 @@ export function AiMcpPage() {
                       <button
                         type="button"
                         onClick={() => deleteConv.mutate({ conversationId: c.id })}
-                        className="cursor-pointer text-[var(--stater-text-muted)] hover:text-[#FF8A98]"
+                        className="cursor-pointer text-[var(--Upside-text-muted)] hover:text-[#FF8A98]"
                         title="Excluir conversa"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -539,7 +539,7 @@ export function AiMcpPage() {
                 <Sparkles className="h-4 w-4 text-[#FF6A1A]" />
                 Lançamento rápido / Voz
               </div>
-              <p className="mt-1 text-xs text-[var(--stater-text-muted)]">
+              <p className="mt-1 text-xs text-[var(--Upside-text-muted)]">
                 Ex.: &quot;gastei 45,90 no almoço no débito&quot;
               </p>
               <form
@@ -598,7 +598,7 @@ export function AiMcpPage() {
                   {extractDoc.isPending ? 'Lendo documento...' : 'Ler recibo / fatura (Foto/PDF)'}
                 </GlassButton>
                 {docStatus ? (
-                  <p className="mt-2 text-xs text-[var(--stater-text-secondary)]">{docStatus}</p>
+                  <p className="mt-2 text-xs text-[var(--Upside-text-secondary)]">{docStatus}</p>
                 ) : null}
               </div>
             </GlassCard>
@@ -613,7 +613,7 @@ export function AiMcpPage() {
                   </div>
                   <div>
                     <h3 className="text-base font-semibold">Pergunte sobre suas finanças</h3>
-                    <p className="mt-1 text-xs text-[var(--stater-text-muted)]">
+                    <p className="mt-1 text-xs text-[var(--Upside-text-muted)]">
                       Os cálculos são executados direto no código via tool calling seguro; gráficos aparecem na conversa.
                     </p>
                   </div>
@@ -629,7 +629,7 @@ export function AiMcpPage() {
                             contextScreen: 'web:/ai',
                           })
                         }
-                        className="cursor-pointer rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-left text-xs text-[var(--stater-text-secondary)] transition hover:border-[#FF6A1A]/40 hover:bg-white/[0.08] hover:text-white"
+                        className="cursor-pointer rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-left text-xs text-[var(--Upside-text-secondary)] transition hover:border-[#FF6A1A]/40 hover:bg-white/[0.08] hover:text-white"
                       >
                         {prompt}
                       </button>
@@ -648,7 +648,7 @@ export function AiMcpPage() {
                   >
                     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                       <span className="font-semibold text-white">
-                        {msg.role === 'user' ? 'Você' : 'Assistente Stater'}
+                        {msg.role === 'user' ? 'Você' : 'Assistente Upside'}
                       </span>
                       {msg.role === 'assistant' && msg.locality ? (
                         <StatusPill tone={msg.locality === 'local' ? 'success' : 'accent'}>
@@ -658,7 +658,7 @@ export function AiMcpPage() {
                         </StatusPill>
                       ) : null}
                     </div>
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--stater-text-primary)]">
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--Upside-text-primary)]">
                       {msg.content}
                     </p>
                     {msg.toolCalls && msg.toolCalls.length > 0 ? (
@@ -666,7 +666,7 @@ export function AiMcpPage() {
                         {msg.toolCalls.map((tc, idx) => (
                           <span
                             key={idx}
-                            className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] text-[var(--stater-text-muted)]"
+                            className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] text-[var(--Upside-text-muted)]"
                           >
                             <CheckCircle2 className="h-3 w-3 text-[#2BD97C]" />
                             {tc.name}
@@ -698,7 +698,7 @@ export function AiMcpPage() {
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder="Ex.: Quanto gastei no mercado nos últimos 30 dias?"
-                className="flex-1 rounded-full border border-white/12 bg-white/[0.06] px-4 py-2.5 text-sm text-white placeholder:text-[var(--stater-text-muted)] focus:border-[#FF6A1A]/60 focus:outline-none"
+                className="flex-1 rounded-full border border-white/12 bg-white/[0.06] px-4 py-2.5 text-sm text-white placeholder:text-[var(--Upside-text-muted)] focus:border-[#FF6A1A]/60 focus:outline-none"
               />
               <GlassButton type="submit" variant="primary" disabled={sendMessage.isPending}>
                 <Send className="h-4 w-4" />
@@ -715,7 +715,7 @@ export function AiMcpPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold">Busca semântica (pgvector)</h2>
-                <p className="text-xs text-[var(--stater-text-muted)]">
+                <p className="text-xs text-[var(--Upside-text-muted)]">
                   Busca por significado usando embeddings de 768 dimensões no PostgreSQL.
                 </p>
               </div>
@@ -764,7 +764,7 @@ export function AiMcpPage() {
                 >
                   <div className="min-w-0">
                     <div className="truncate font-medium text-white">{item.description}</div>
-                    <div className="text-xs text-[var(--stater-text-muted)]">
+                    <div className="text-xs text-[var(--Upside-text-muted)]">
                       {item.date} · {item.categoryName ?? 'Sem categoria'} · similaridade{' '}
                       {(item.similarity * 100).toFixed(0)}%
                     </div>
@@ -796,7 +796,7 @@ export function AiMcpPage() {
               </div>
               <div className="mt-3 space-y-2.5">
                 {(insightsQuery.data ?? []).length === 0 ? (
-                  <p className="text-xs text-[var(--stater-text-muted)]">
+                  <p className="text-xs text-[var(--Upside-text-muted)]">
                     Clique em Atualizar para gerar os insights semanais deste espaço.
                   </p>
                 ) : (
@@ -808,14 +808,14 @@ export function AiMcpPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="text-sm font-medium text-white">{ins.title}</div>
-                          <p className="mt-1 text-xs text-[var(--stater-text-secondary)]">
+                          <p className="mt-1 text-xs text-[var(--Upside-text-secondary)]">
                             {ins.body}
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => dismissInsight.mutate({ id: ins.id })}
-                          className="cursor-pointer text-[var(--stater-text-muted)] hover:text-white"
+                          className="cursor-pointer text-[var(--Upside-text-muted)] hover:text-white"
                           title="Dispensar"
                         >
                           <X className="h-4 w-4" />
@@ -831,7 +831,7 @@ export function AiMcpPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-semibold">Categorização em lote</h2>
-                  <p className="text-xs text-[var(--stater-text-muted)]">
+                  <p className="text-xs text-[var(--Upside-text-muted)]">
                     Classifica transações sem categoria usando o modelo rápido ou heurística.
                   </p>
                 </div>
@@ -885,7 +885,7 @@ export function AiMcpPage() {
               <KeyRound className="h-4 w-4 text-[#FF6A1A]" />
               <h2 className="text-base font-semibold">Tokens & Acesso MCP (OAuth 2.1)</h2>
             </div>
-            <p className="mt-1 text-xs text-[var(--stater-text-secondary)]">
+            <p className="mt-1 text-xs text-[var(--Upside-text-secondary)]">
               Endpoint Streamable HTTP: <code className="text-white">{mcpEndpoint}</code>
             </p>
 
@@ -906,7 +906,7 @@ export function AiMcpPage() {
                 onChange={(e) => setTokenLabel(e.target.value)}
                 required
               />
-              <div className="flex flex-wrap gap-4 text-xs text-[var(--stater-text-secondary)]">
+              <div className="flex flex-wrap gap-4 text-xs text-[var(--Upside-text-secondary)]">
                 <label className="flex items-center gap-2">
                   <input
                     type="checkbox"
@@ -958,9 +958,9 @@ export function AiMcpPage() {
                   <div>
                     <div className="font-medium text-white">
                       {tok.label}{' '}
-                      <span className="text-[var(--stater-text-muted)]">({tok.tokenPrefix}…)</span>
+                      <span className="text-[var(--Upside-text-muted)]">({tok.tokenPrefix}…)</span>
                     </div>
-                    <div className="mt-0.5 text-[var(--stater-text-muted)]">
+                    <div className="mt-0.5 text-[var(--Upside-text-muted)]">
                       Escopos: {tok.scopes.join(', ')} ·{' '}
                       {tok.revokedAt ? 'Revogado' : 'Ativo'}
                     </div>
@@ -985,7 +985,7 @@ export function AiMcpPage() {
               <ShieldCheck className="h-4 w-4 text-[#2BD97C]" />
               <h2 className="text-base font-semibold">Conectar no Claude Desktop & Cursor</h2>
             </div>
-            <p className="text-xs text-[var(--stater-text-secondary)]">
+            <p className="text-xs text-[var(--Upside-text-secondary)]">
               Suporta OAuth 2.1 com PKCE S256 via{' '}
               <code className="text-white">/.well-known/oauth-authorization-server</code> ou Bearer
               token direto. Expõe as 10 ferramentas financeiras (patrimônio, contas, busca,
@@ -1003,7 +1003,7 @@ export function AiMcpPage() {
                   {copiedKey === 'claude' ? 'Copiado!' : 'Copiar JSON'}
                 </button>
               </div>
-              <pre className="overflow-x-auto rounded-2xl border border-white/10 bg-black/40 p-3 text-[11px] text-[var(--stater-text-secondary)]">
+              <pre className="overflow-x-auto rounded-2xl border border-white/10 bg-black/40 p-3 text-[11px] text-[var(--Upside-text-secondary)]">
                 {claudeConfigSnippet}
               </pre>
             </div>
@@ -1019,7 +1019,7 @@ export function AiMcpPage() {
                   {copiedKey === 'cursor' ? 'Copiado!' : 'Copiar JSON'}
                 </button>
               </div>
-              <pre className="overflow-x-auto rounded-2xl border border-white/10 bg-black/40 p-3 text-[11px] text-[var(--stater-text-secondary)]">
+              <pre className="overflow-x-auto rounded-2xl border border-white/10 bg-black/40 p-3 text-[11px] text-[var(--Upside-text-secondary)]">
                 {cursorConfigSnippet}
               </pre>
             </div>
@@ -1030,7 +1030,7 @@ export function AiMcpPage() {
       {tab === 'settings' ? (
         <GlassCard>
           <h2 className="text-base font-semibold">Roteamento de IA & Chaves por Usuário</h2>
-          <p className="mt-1 text-xs text-[var(--stater-text-secondary)]">
+          <p className="mt-1 text-xs text-[var(--Upside-text-secondary)]">
             Cada usuário guarda suas próprias chaves OpenAI/Gemini criptografadas (AES-256-GCM) no banco.
           </p>
 
@@ -1057,7 +1057,7 @@ export function AiMcpPage() {
             className="mt-4 grid gap-4 md:grid-cols-2"
           >
             <label className="block space-y-1.5">
-              <span className="block text-xs font-medium text-[var(--stater-text-secondary)]">
+              <span className="block text-xs font-medium text-[var(--Upside-text-secondary)]">
                 Modo de roteamento
               </span>
               <select
@@ -1072,7 +1072,7 @@ export function AiMcpPage() {
             </label>
 
             <label className="block space-y-1.5">
-              <span className="block text-xs font-medium text-[var(--stater-text-secondary)]">
+              <span className="block text-xs font-medium text-[var(--Upside-text-secondary)]">
                 Provedor de nuvem preferencial
               </span>
               <select
@@ -1144,7 +1144,7 @@ export function AiMcpPage() {
               onChange={(e) => setOpenaiModel(e.target.value)}
             />
 
-            <label className="flex items-center gap-2 text-xs text-[var(--stater-text-secondary)] md:col-span-2">
+            <label className="flex items-center gap-2 text-xs text-[var(--Upside-text-secondary)] md:col-span-2">
               <input
                 type="checkbox"
                 checked={effAnonymize}

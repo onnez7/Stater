@@ -13,8 +13,8 @@ import {
   normalizeSubscriptionMonthlyMinor,
   parseNaturalLanguageTransaction,
   type AiGenerativeWidget,
-} from '@stater/core';
-import { decryptSecret } from '@stater/core/crypto';
+} from '@upside/core';
+import { decryptSecret } from '@upside/core/crypto';
 import {
   aiConversation,
   aiInsight,
@@ -28,7 +28,7 @@ import {
   transactionEmbedding,
   type AiToolTraceRecord,
   type Database,
-} from '@stater/db';
+} from '@upside/db';
 import {
   OllamaClient,
   OpenAiClient,
@@ -36,17 +36,17 @@ import {
   routeLlmChat,
   type AiRouterConfig,
   type LlmChatMessage,
-} from '@stater/integrations';
+} from '@upside/integrations';
 import type {
   AiCloudProvider,
   AiRoutingMode,
   BudgetBucket,
   Currency,
   SubscriptionCycle,
-} from '@stater/validators';
+} from '@upside/validators';
 import { and, asc, desc, eq, gte, isNull, lte, or, sql } from 'drizzle-orm';
 import { env } from '../env';
-import { executeFinancialTool, STATER_FINANCIAL_TOOLS } from './ai-tools';
+import { executeFinancialTool, Upside_FINANCIAL_TOOLS } from './ai-tools';
 import { getLatestRatesToBrl, getSpaceBaseCurrency, todayIsoDate } from './finance-helpers';
 
 export interface ResolvedUserAiConfig {
@@ -213,7 +213,7 @@ export async function runFinancialChatAgent(
   });
 
   const systemPrompt = [
-    'Você é o assistente financeiro do Stater.',
+    'Você é o assistente financeiro do Upside.',
     'Responda sempre em português brasileiro claro, conciso e objetivo.',
     'Use as tools disponíveis para obter números reais antes de responder. Nunca invente valores.',
     params.contextScreen ? `O usuário está atualmente na tela: ${params.contextScreen}.` : '',
@@ -233,7 +233,7 @@ export async function runFinancialChatAgent(
     { role: 'user', content: prepareText(params.message) },
   ];
 
-  const toolsDef = STATER_FINANCIAL_TOOLS.map((t) => ({
+  const toolsDef = Upside_FINANCIAL_TOOLS.map((t) => ({
     type: t.type,
     function: t.function,
   }));
@@ -383,7 +383,7 @@ async function computeEmbeddingForText(
   }
   return {
     vector: computeDeterministicTextEmbedding(text, 768),
-    model: 'stater-hash-768',
+    model: 'Upside-hash-768',
   };
 }
 

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { notificationItem, pushToken } from '@stater/db';
-import { registerPushTokenSchema } from '@stater/validators';
+import { notificationItem, pushToken } from '@upside/db';
+import { registerPushTokenSchema } from '@upside/validators';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { createTRPCRouter, protectedProcedure, spaceProcedure } from '../init';

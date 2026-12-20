@@ -1,5 +1,5 @@
-import { useTRPC } from '@stater/api-client';
-import { useFormatMoney } from '@stater/shared-hooks';
+import { useTRPC } from '@upside/api-client';
+import { useFormatMoney } from '@upside/shared-hooks';
 import { IconSparkles } from '@tabler/icons-react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';

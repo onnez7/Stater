@@ -1,4 +1,4 @@
-import { tokens } from '@stater/ui-tokens';
+import { tokens } from '@upside/ui-tokens';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from 'react-native';

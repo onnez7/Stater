@@ -8,7 +8,7 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://stater.orizn.digital"
+        "EXPO_PUBLIC_API_URL": "https://Upside.orizn.digital"
       }
     },
     "preview": {
@@ -17,13 +17,13 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://stater.orizn.digital"
+        "EXPO_PUBLIC_API_URL": "https://Upside.orizn.digital"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://stater.orizn.digital"
+        "EXPO_PUBLIC_API_URL": "https://Upside.orizn.digital"
       }
     }
   },

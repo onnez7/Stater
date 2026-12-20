@@ -1,84 +1,72 @@
-import { formatMoney } from '@stater/core';
-import type { Currency } from '@stater/validators';
+import { useFormatMoney } from '@upside/shared-hooks';
+import type { Currency } from '@upside/validators';
 import { cn } from '../../lib/utils';
 
-export interface MoneyTextProps {
-  minorAmount: bigint | number;
-  currency?: Currency;
-  locale?: string;
-  hidden?: boolean;
-  /** hero: dims decimal part (,00) for fintech visual hierarchy */
-  hero?: boolean;
-  /** transaction: positive uses status-success (+), negative uses text-primary with minus (−), NEVER red */
-  transaction?: boolean;
-  className?: string;
-}
-
 export function MoneyText({
+  amountMinor,
   minorAmount,
   currency = 'BRL',
-  locale = 'pt-BR',
-  hidden = false,
+  variant = 'default',
   hero = false,
   transaction = false,
+  tone = 'auto',
+  showSign = false,
+  hidden = false,
   className,
-}: MoneyTextProps) {
-  const num = typeof minorAmount === 'bigint' ? minorAmount : BigInt(Math.round(minorAmount));
-  const isNegative = num < 0n;
-  const isPositive = num > 0n;
+}: {
+  amountMinor?: bigint | number;
+  minorAmount?: bigint | number;
+  currency?: Currency;
+  variant?: 'default' | 'hero' | 'compact';
+  hero?: boolean;
+  transaction?: boolean;
+  tone?: 'auto' | 'primary' | 'signal' | 'error';
+  showSign?: boolean;
+  hidden?: boolean;
+  className?: string;
+}) {
+  const fmt = useFormatMoney();
+  const raw = amountMinor ?? minorAmount ?? 0n;
+  const minor = typeof raw === 'bigint' ? raw : BigInt(Math.round(raw));
+  const isNegative = minor < 0n;
+  const isPositive = minor > 0n;
+  const absMinor = isNegative ? -minor : minor;
 
   if (hidden) {
-    return (
-      <span className={cn('tabular-nums tracking-tight', className)}>
-        ••••••
-      </span>
-    );
+    return <span className={cn('tabular-nums font-semibold', className)}>R$ •••••</span>;
   }
 
-  const absVal = isNegative ? -num : num;
-  const baseFormatted = formatMoney(absVal, currency, { locale, hidden: false });
+  const effectiveSign = showSign || transaction;
+  const formatted = fmt(absMinor, currency);
+  const signPrefix = isNegative ? '− ' : effectiveSign && isPositive ? '+ ' : '';
 
-  if (hero) {
-    const sign = isNegative ? '−' : '';
-    const match = baseFormatted.match(/^(.*?)([,.]\d{2,8})$/);
-    if (match) {
+  const colorStyle =
+    tone === 'signal' || (tone === 'auto' && effectiveSign && isPositive)
+      ? { color: 'var(--text-signal)' }
+      : tone === 'error'
+        ? { color: 'var(--status-error)' }
+        : undefined;
+
+  if (variant === 'hero' || hero) {
+    const commaIdx = formatted.lastIndexOf(',');
+    if (commaIdx > 0) {
       return (
-        <span className={cn('tabular-nums tracking-tight', className)}>
-          {sign}
-          {match[1]}
-          <span className="opacity-55">{match[2]}</span>
+        <span
+          className={cn('tabular-nums font-bold tracking-tight', className)}
+          style={colorStyle}
+        >
+          {signPrefix}
+          {formatted.slice(0, commaIdx)}
+          <span className="opacity-55">{formatted.slice(commaIdx)}</span>
         </span>
       );
     }
-    return (
-      <span className={cn('tabular-nums tracking-tight', className)}>
-        {sign}
-        {baseFormatted}
-      </span>
-    );
   }
 
-  if (transaction) {
-    const sign = isNegative ? '− ' : isPositive ? '+ ' : '';
-    return (
-      <span
-        className={cn(
-          'tabular-nums font-medium',
-          isPositive ? 'text-[var(--status-success)]' : 'text-[var(--text-primary)]',
-          className,
-        )}
-      >
-        {sign}
-        {baseFormatted}
-      </span>
-    );
-  }
-
-  const sign = isNegative ? '−' : '';
   return (
-    <span className={cn('tabular-nums', className)}>
-      {sign}
-      {baseFormatted}
+    <span className={cn('tabular-nums font-semibold', className)} style={colorStyle}>
+      {signPrefix}
+      {formatted}
     </span>
   );
 }

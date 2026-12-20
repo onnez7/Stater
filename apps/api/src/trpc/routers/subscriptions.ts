@@ -5,7 +5,7 @@ import {
   matchCatalogServiceByText,
   searchServiceCatalog,
   type ServiceCatalogCategory,
-} from '@stater/catalog';
+} from '@upside/catalog';
 import {
   addDaysIso,
   advanceSubscriptionRenewalDate,
@@ -17,7 +17,7 @@ import {
   formatMoney,
   normalizeSubscriptionMonthlyMinor,
   normalizeSubscriptionYearlyMinor,
-} from '@stater/core';
+} from '@upside/core';
 import {
   auditLog,
   category,
@@ -28,7 +28,7 @@ import {
   subscriptionPriceHistory,
   transaction,
   type Database,
-} from '@stater/db';
+} from '@upside/db';
 import {
   createSubscriptionSchema,
   dismissCandidateSchema,
@@ -39,7 +39,7 @@ import {
   type SubscriptionCycle,
   type SubscriptionStatus,
   type TransactionKind,
-} from '@stater/validators';
+} from '@upside/validators';
 import { TRPCError } from '@trpc/server';
 import { and, asc, desc, eq, gte, isNull } from 'drizzle-orm';
 import { z } from 'zod';

@@ -1,17 +1,17 @@
-import type { AppRouter } from '@stater/api';
+import type { AppRouter } from '@upside/api';
 import { createTRPCClient, httpBatchLink } from '@trpc/client';
 import { createTRPCContext } from '@trpc/tanstack-react-query';
 import superjson from 'superjson';
 
 export const { TRPCProvider, useTRPC, useTRPCClient } = createTRPCContext<AppRouter>();
 
-export interface CreateStaterClientOptions {
+export interface CreateUpsideClientOptions {
   apiUrl: string;
   getHeaders?: () => Record<string, string> | Promise<Record<string, string>>;
   fetchImpl?: typeof fetch;
 }
 
-export function createStaterTRPCClient(options: CreateStaterClientOptions) {
+export function createUpsideTRPCClient(options: CreateUpsideClientOptions) {
   const baseUrl = options.apiUrl.replace(/\/$/, '');
 
   return createTRPCClient<AppRouter>({

@@ -1,4 +1,4 @@
-import type { AiCloudProvider, AiLocality, AiRoutingMode } from '@stater/validators';
+import type { AiCloudProvider, AiLocality, AiRoutingMode } from '@upside/validators';
 
 export interface LlmToolDefinition {
   type: 'function';

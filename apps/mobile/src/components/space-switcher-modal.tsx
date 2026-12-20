@@ -1,6 +1,6 @@
-import { useSpaces } from '@stater/shared-hooks';
-import { spaceAccentPresets, tokens } from '@stater/ui-tokens';
-import type { SpaceKind } from '@stater/validators';
+import { useSpaces } from '@upside/shared-hooks';
+import { spaceAccentPresets, tokens } from '@upside/ui-tokens';
+import type { SpaceKind } from '@upside/validators';
 import { Check, Plus, X } from 'lucide-react-native';
 import { useState } from 'react';
 import {

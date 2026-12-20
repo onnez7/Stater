@@ -1,5 +1,5 @@
 {
-  "name": "@stater/worker",
+  "name": "@upside/worker",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,9 +10,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@stater/core": "workspace:*",
-    "@stater/db": "workspace:*",
-    "@stater/integrations": "workspace:*",
+    "@upside/core": "workspace:*",
+    "@upside/db": "workspace:*",
+    "@upside/integrations": "workspace:*",
     "bullmq": "^5.53.0",
     "ioredis": "^5.6.1"
   },

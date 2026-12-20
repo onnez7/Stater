@@ -1,16 +1,18 @@
 import { createHmac } from 'node:crypto';
-import { decryptSecret } from '@stater/core/crypto';
-import { pluggyCredential, type Database } from '@stater/db';
+import { decryptSecret } from '@upside/core/crypto';
+import { pluggyCredential, type Database } from '@upside/db';
 import { eq } from 'drizzle-orm';
 import { env } from '../env';
 
 export interface ResolvedPluggyCredentials {
+  spaceId: string;
   clientId: string | null;
   clientSecret: string | null;
-  credentialsSource: 'ui' | 'env' | 'none';
+  credentialsSource: 'space' | 'env_dev' | 'none';
   webhookSigningSecret: string | null;
-  webhookSigningSource: 'ui' | 'env' | 'none';
-  webhookSecretToken: string;
+  webhookSigningSecrets: string[]; // current + previous for zero-downtime rotation
+  webhookSigningSource: 'space' | 'env_dev' | 'none';
+  webhookKey: string;
   credRow: typeof pluggyCredential.$inferSelect | null;
 }
 
@@ -18,26 +20,31 @@ export function getPublicWebhookBaseUrl(): string {
   return (env.PLUGGY_PUBLIC_WEBHOOK_URL || env.BETTER_AUTH_URL).replace(/\/$/, '');
 }
 
-export function deriveWebhookTokenForUser(userId: string): string {
+export function deriveWebhookKeyForSpace(spaceId: string): string {
   return createHmac('sha256', env.APP_ENCRYPTION_KEY)
-    .update(`pluggy-webhook:${userId}`)
+    .update(`pluggy-space-webhook:${spaceId}`)
     .digest('hex')
     .slice(0, 32);
 }
 
+export function maskSecret(secret: string | null | undefined): string | null {
+  if (!secret || secret.length < 4) return null;
+  return `••••${secret.slice(-4)}`;
+}
+
 export async function resolvePluggyCredentials(
   db: Database,
-  userId: string,
+  spaceId: string,
 ): Promise<ResolvedPluggyCredentials> {
   const [credRow] = await db
     .select()
     .from(pluggyCredential)
-    .where(eq(pluggyCredential.userId, userId))
+    .where(eq(pluggyCredential.spaceId, spaceId))
     .limit(1);
 
   let clientId: string | null = null;
   let clientSecret: string | null = null;
-  let credentialsSource: 'ui' | 'env' | 'none' = 'none';
+  let credentialsSource: 'space' | 'env_dev' | 'none' = 'none';
 
   const uiHasKeys =
     Boolean(credRow?.encryptedClientId) && Boolean(credRow?.encryptedClientSecret);
@@ -45,33 +52,49 @@ export async function resolvePluggyCredentials(
   if (uiHasKeys && credRow) {
     clientId = decryptSecret(credRow.encryptedClientId, env.APP_ENCRYPTION_KEY);
     clientSecret = decryptSecret(credRow.encryptedClientSecret, env.APP_ENCRYPTION_KEY);
-    credentialsSource = 'ui';
-  } else if (env.PLUGGY_CLIENT_ID?.trim() && env.PLUGGY_CLIENT_SECRET?.trim()) {
+    credentialsSource = 'space';
+  } else if (
+    env.NODE_ENV !== 'production' &&
+    env.PLUGGY_CLIENT_ID?.trim() &&
+    env.PLUGGY_CLIENT_SECRET?.trim()
+  ) {
+    // Fallback .env existe apenas em desenvolvimento local
     clientId = env.PLUGGY_CLIENT_ID.trim();
     clientSecret = env.PLUGGY_CLIENT_SECRET.trim();
-    credentialsSource = 'env';
+    credentialsSource = 'env_dev';
   }
 
+  const webhookSigningSecrets: string[] = [];
   let webhookSigningSecret: string | null = null;
-  let webhookSigningSource: 'ui' | 'env' | 'none' = 'none';
+  let webhookSigningSource: 'space' | 'env_dev' | 'none' = 'none';
+
   if (credRow?.encryptedWebhookSigningSecret) {
-    webhookSigningSecret = decryptSecret(
-      credRow.encryptedWebhookSigningSecret,
-      env.APP_ENCRYPTION_KEY,
-    );
-    webhookSigningSource = 'ui';
-  } else if (env.PLUGGY_WEBHOOK_SECRET?.trim()) {
+    const current = decryptSecret(credRow.encryptedWebhookSigningSecret, env.APP_ENCRYPTION_KEY);
+    webhookSigningSecret = current;
+    webhookSigningSecrets.push(current);
+    webhookSigningSource = 'space';
+    if (credRow.encryptedPreviousWebhookSigningSecret) {
+      const prev = decryptSecret(
+        credRow.encryptedPreviousWebhookSigningSecret,
+        env.APP_ENCRYPTION_KEY,
+      );
+      if (prev) webhookSigningSecrets.push(prev);
+    }
+  } else if (env.NODE_ENV !== 'production' && env.PLUGGY_WEBHOOK_SECRET?.trim()) {
     webhookSigningSecret = env.PLUGGY_WEBHOOK_SECRET.trim();
-    webhookSigningSource = 'env';
+    webhookSigningSecrets.push(webhookSigningSecret);
+    webhookSigningSource = 'env_dev';
   }
 
   return {
+    spaceId,
     clientId,
     clientSecret,
     credentialsSource,
     webhookSigningSecret,
+    webhookSigningSecrets,
     webhookSigningSource,
-    webhookSecretToken: credRow?.webhookSecret || deriveWebhookTokenForUser(userId),
+    webhookKey: credRow?.webhookKey || deriveWebhookKeyForSpace(spaceId),
     credRow: credRow ?? null,
   };
 }

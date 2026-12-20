@@ -1,9 +1,9 @@
 import { IconCopy, IconMaximize, IconMinus, IconX } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
-import { getStaterDesktop } from '../../lib/desktop-bridge';
+import { getUpsideDesktop } from '../../lib/desktop-bridge';
 
-export function DesktopTitleBar({ title = 'Stater' }: { title?: string }) {
-  const desktop = getStaterDesktop();
+export function DesktopTitleBar({ title = 'Upside' }: { title?: string }) {
+  const desktop = getUpsideDesktop();
   const [maximized, setMaximized] = useState(false);
 
   useEffect(() => {

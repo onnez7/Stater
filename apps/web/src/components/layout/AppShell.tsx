@@ -1,7 +1,7 @@
-import { useTRPC } from '@stater/api-client';
-import { useMe, usePrivacyMode, useSpaces, useTheme } from '@stater/shared-hooks';
-import { spaceAccentPresets } from '@stater/ui-tokens';
-import type { Currency, SpaceKind } from '@stater/validators';
+import { useTRPC } from '@upside/api-client';
+import { useMe, usePrivacyMode, useSpaces, useTheme } from '@upside/shared-hooks';
+import { spaceAccentPresets } from '@upside/ui-tokens';
+import type { Currency, SpaceKind } from '@upside/validators';
 import {
   IconArrowsLeftRight,
   IconBell,
@@ -16,7 +16,10 @@ import {
   IconEye,
   IconEyeOff,
   IconLayoutGrid,
+  IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand,
   IconLogout,
+  IconMoon,
   IconPlus,
   IconRefresh,
   IconRepeat,
@@ -24,35 +27,46 @@ import {
   IconSearch,
   IconSettings,
   IconSparkles,
+  IconSun,
   IconTarget,
   IconTrendingUp,
   IconUser,
   IconWifiOff,
 } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useRouterState } from '@tanstack/react-router';
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { authClient } from '../../lib/auth-client';
-import { getStaterDesktop } from '../../lib/desktop-bridge';
+import { getUpsideDesktop } from '../../lib/desktop-bridge';
 import { useLiveSync } from '../../lib/live-sync';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { Logo, LogoMark } from '../ui/BrandLogo';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../ui/dropdown-menu';
 import { GlassButton, GlassInput, StatusPill } from '../ui/Glass';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { CommandPalette } from './CommandPalette';
 import { ContextualAiDrawer } from './ContextualAiDrawer';
 import { DesktopTitleBar } from './DesktopTitleBar';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Overview', icon: IconLayoutGrid },
+  { to: '/', label: 'Início', icon: IconLayoutGrid },
   { to: '/transactions', label: 'Transações', icon: IconArrowsLeftRight },
   { to: '/accounts', label: 'Contas', icon: IconBuildingBank },
   { to: '/cards', label: 'Cartões', icon: IconCreditCard },
-  { to: '/bills', label: 'Contas & Calendário', icon: IconCalendarEvent },
   { to: '/subscriptions', label: 'Assinaturas', icon: IconRepeat },
-  { to: '/investments', label: 'Investimentos', icon: IconTrendingUp },
-  { to: '/budgets', label: 'Orçamentos', icon: IconTarget },
-  { to: '/ai', label: 'IA & MCP', icon: IconRobot },
+  { to: '/bills', label: 'Planejar & Contas', icon: IconCalendarEvent },
+  { to: '/budgets', label: 'Orçamentos & Metas', icon: IconTarget },
+  { to: '/investments', label: 'Patrimônio', icon: IconTrendingUp },
   { to: '/reports', label: 'Relatórios', icon: IconChartPie },
+  { to: '/ai', label: 'Assistente', icon: IconRobot },
   { to: '/settings', label: 'Configurações', icon: IconSettings },
 ] as const;
 
@@ -64,12 +78,35 @@ function SpaceKindIcon({ kind }: { kind: string }) {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { data: me } = useMe();
   const { spaces, activeSpace, switchSpace, createSpace } = useSpaces();
   const { privacyMode, togglePrivacy } = usePrivacyMode();
-  const { palette } = useTheme();
+  const { themeId, setTheme, palette } = useTheme();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  // Admin dedicado vai direto para /admin sem telas financeiras
+  useEffect(() => {
+    if (me?.user?.isAdmin) {
+      void navigate({ to: '/admin', replace: true });
+    }
+  }, [me?.user?.isAdmin, navigate]);
+
+  // Atalhos Cmd+1 / Cmd+2 para trocar de perfil
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const num = Number.parseInt(e.key, 10);
+      if (num >= 1 && num <= 9 && spaces[num - 1]) {
+        e.preventDefault();
+        void switchSpace(spaces[num - 1]!.id);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [spaces, switchSpace]);
   const { status: syncStatus, syncNow } = useLiveSync(true);
   const notificationsQuery = useQuery(trpc.notifications.list.queryOptions());
   const markAllRead = useMutation(
@@ -87,7 +124,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [isOffline, setIsOffline] = useState(
     typeof navigator !== 'undefined' ? !navigator.onLine : false,
   );
-  const desktop = getStaterDesktop();
+  const desktop = getUpsideDesktop();
   const [spaceName, setSpaceName] = useState('');
   const [spaceKind, setSpaceKind] = useState<SpaceKind>('business');
   const [spaceCurrency, setSpaceCurrency] = useState<Currency>('BRL');
@@ -151,7 +188,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-[var(--surface-page)] text-[var(--text-primary)]">
-      <DesktopTitleBar title={`Stater · ${activeSpace?.name ?? 'Finanças'}`} />
+      <DesktopTitleBar title={`Upside · ${activeSpace?.name ?? 'Finanças'}`} />
 
       {isOffline ? (
         <div className="flex items-center justify-center gap-2 border-b border-[var(--border-default)] bg-[var(--status-warning)]/15 px-4 py-1.5 text-xs font-medium text-[var(--status-warning)]">
@@ -160,32 +197,41 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       ) : null}
 
-      <div className="lg:grid lg:grid-cols-[272px_1fr]">
+      <TooltipProvider delayDuration={150}>
+      <div className={sidebarCollapsed ? 'lg:grid lg:grid-cols-[84px_1fr]' : 'lg:grid lg:grid-cols-[264px_1fr]'}>
         <aside
-          className={`flex flex-col justify-between border-b border-[var(--border-default)] bg-[var(--surface-card)] p-4 lg:sticky lg:border-r lg:border-b-0 ${
+          className={`flex flex-col justify-between border-b border-[var(--border-subtle)] bg-[var(--surface-sidebar)] p-3.5 transition-all lg:sticky lg:border-r lg:border-b-0 ${
             desktop ? 'lg:top-10 lg:h-[calc(100vh-2.5rem)]' : 'lg:top-0 lg:h-screen'
           }`}
         >
           <div className="space-y-4 overflow-y-auto pr-0.5">
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2.5">
-                <div
-                  className="flex h-9 w-9 items-center justify-center rounded-[12px] text-sm font-bold shadow-sm"
-                  style={{
-                    backgroundColor: 'var(--action-primary)',
-                    color: 'var(--text-on-accent)',
-                  }}
-                >
-                  S
-                </div>
-                <div>
-                  <div className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
-                    Stater
-                  </div>
-                  <div className="text-[11px] text-[var(--text-muted)]">Finanças pessoais & PJ</div>
-                </div>
+                {sidebarCollapsed ? <LogoMark className="h-6" /> : <Logo className="h-6" />}
               </div>
               <div className="relative flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSidebarCollapsed((c) => !c)}
+                  title={sidebarCollapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}
+                  aria-label={sidebarCollapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}
+                  className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] text-[var(--text-secondary)] transition hover:text-[var(--text-primary)] lg:flex"
+                >
+                  {sidebarCollapsed ? (
+                    <IconLayoutSidebarLeftExpand size={16} stroke={1.75} />
+                  ) : (
+                    <IconLayoutSidebarLeftCollapse size={16} stroke={1.75} />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme(themeId === 'dark' ? 'light' : 'dark')}
+                  title={themeId === 'dark' ? 'Mudar para Claro' : 'Mudar para Escuro'}
+                  aria-label={themeId === 'dark' ? 'Mudar para Claro' : 'Mudar para Escuro'}
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--surface-elevated)] text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
+                >
+                  {themeId === 'dark' ? <IconSun size={16} stroke={1.75} /> : <IconMoon size={16} stroke={1.75} />}
+                </button>
                 <button
                   type="button"
                   onClick={() => setNotifOpen((v) => !v)}
@@ -331,11 +377,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.to;
-                return (
+                const linkEl = (
                   <Link
                     key={item.to}
                     to={item.to}
-                    className={`flex min-h-[40px] items-center justify-between rounded-[14px] px-3 py-2 text-sm transition ${
+                    className={`flex min-h-[40px] items-center rounded-[14px] px-3 py-2 text-sm transition ${
+                      sidebarCollapsed ? 'lg:justify-center lg:px-0' : 'justify-between'
+                    } ${
                       active
                         ? 'bg-[var(--action-primary)] font-medium text-[var(--text-on-accent)] shadow-xs'
                         : 'text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)]'
@@ -343,10 +391,22 @@ export function AppShell({ children }: { children: ReactNode }) {
                   >
                     <span className="flex items-center gap-2.5">
                       <Icon size={18} stroke={active ? 2 : 1.75} />
-                      <span className="truncate">{item.label}</span>
+                      <span className={sidebarCollapsed ? 'truncate lg:hidden' : 'truncate'}>
+                        {item.label}
+                      </span>
                     </span>
                   </Link>
                 );
+
+                if (sidebarCollapsed) {
+                  return (
+                    <Tooltip key={item.to}>
+                      <TooltipTrigger asChild>{linkEl}</TooltipTrigger>
+                      <TooltipContent side="right">{item.label}</TooltipContent>
+                    </Tooltip>
+                  );
+                }
+                return linkEl;
               })}
             </nav>
 
@@ -380,7 +440,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {desktop ? (
                 <button
                   type="button"
-                  onClick={() => void desktop.openWindow(pathname, 'Stater · Nova Janela')}
+                  onClick={() => void desktop.openWindow(pathname, 'Upside · Nova Janela')}
                   className="flex min-h-[38px] w-full cursor-pointer items-center gap-2 rounded-[12px] border border-[var(--border-default)] bg-[var(--surface-elevated)] px-3 py-1.5 text-xs text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
                 >
                   <IconDeviceDesktop size={14} className="text-[var(--text-accent)]" />
@@ -558,6 +618,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         onOpenAiDrawer={() => setAiDrawerOpen(true)}
       />
       <ContextualAiDrawer open={aiDrawerOpen} onClose={() => setAiDrawerOpen(false)} />
+    </TooltipProvider>
     </div>
   );
 }

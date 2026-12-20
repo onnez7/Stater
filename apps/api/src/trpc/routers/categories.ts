@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { category } from '@stater/db';
-import { createCategorySchema, updateCategorySchema } from '@stater/validators';
+import { category } from '@upside/db';
+import { createCategorySchema, updateCategorySchema } from '@upside/validators';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { ensureDefaultCategories } from '../../lib/finance-helpers';

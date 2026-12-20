@@ -1,4 +1,4 @@
-import { createDb, type Database } from '@stater/db';
+import { createDb, type Database } from '@upside/db';
 import { env } from './env';
 
 let singleton: ReturnType<typeof createDb> | null = null;

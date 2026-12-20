@@ -1,4 +1,4 @@
-export interface StaterDesktopBridge {
+export interface UpsideDesktopBridge {
   isDesktop: boolean;
   platform: string;
   apiBaseUrl?: string;
@@ -15,8 +15,8 @@ export interface StaterDesktopBridge {
   onMaximizedChange?: (cb: (maximized: boolean) => void) => () => void;
 }
 
-export function getStaterDesktop(): StaterDesktopBridge | null {
+export function getUpsideDesktop(): UpsideDesktopBridge | null {
   if (typeof window === 'undefined') return null;
-  const win = window as unknown as { staterDesktop?: StaterDesktopBridge };
-  return win.staterDesktop?.isDesktop ? win.staterDesktop : null;
+  const win = window as unknown as { UpsideDesktop?: UpsideDesktopBridge };
+  return win.UpsideDesktop?.isDesktop ? win.UpsideDesktop : null;
 }

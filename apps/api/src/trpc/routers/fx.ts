@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { exchangeRate } from '@stater/db';
-import { upsertExchangeRateSchema, type Currency } from '@stater/validators';
+import { exchangeRate } from '@upside/db';
+import { upsertExchangeRateSchema, type Currency } from '@upside/validators';
 import { getLatestRatesToBrl, todayIsoDate } from '../../lib/finance-helpers';
 import { createTRPCRouter, spaceProcedure } from '../init';
 
