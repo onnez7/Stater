@@ -1,3 +1,4 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTRPC } from '@upside/api-client';
 import { toMinorUnits } from '@upside/core';
 import { useFormatMoney } from '@upside/shared-hooks';
@@ -26,7 +27,6 @@ import {
   Image,
   Modal,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -442,7 +442,7 @@ export function MobileSubscriptionsScreen() {
                       {sub.name}
                     </Text>
                     <Text style={styles.mutedSmall}>
-                      {CYCLE_LABELS[sub.billingCycle]} · Renova {sub.nextRenewalDate}
+                      {sub.lastPaidAt && 'Paga em '+new Date(sub.lastPaidAt).toLocaleDateString('pt-BR',{timeZone:'UTC'})+' · '}{CYCLE_LABELS[sub.billingCycle]} · Renova {sub.nextRenewalDate}
                     </Text>
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
@@ -561,7 +561,8 @@ export function MobileSubscriptionsScreen() {
                           onPress={() =>
                             renewNow.mutate({
                               id: selectedSub.id,
-                              createTransaction: Boolean(selectedSub.accountId),
+                              expectedRenewalDate:selectedSub.nextRenewalDate,
+                          createTransaction: Boolean(selectedSub.accountId),
                             })
                           }
                           style={styles.whiteBtn}

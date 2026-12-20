@@ -1,10 +1,19 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuthProviders } from '@upside/shared-hooks';
 import type { SemanticThemePalette } from '@upside/ui-tokens';
 import { useAppTheme } from '@/lib/theme';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { IconEye, IconEyeOff } from '@tabler/icons-react-native';
-import { Image, Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Image,
+  ScrollView,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { GlassCard } from '@/components/glass-card';
 import { authClient } from '@/lib/auth-client';
 
@@ -42,7 +51,11 @@ export function SignInScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={[styles.content, { flexGrow: 1, justifyContent: 'center' }]}
+      >
         <Image
           source={
             palette.isLight
@@ -101,7 +114,7 @@ export function SignInScreen() {
           {providers?.apple ? (
             <Pressable
               onPress={() =>
-                void authClient.signIn.social({ provider: 'apple', callbackURL: 'Upside://' })
+                void authClient.signIn.social({ provider: 'apple', callbackURL: 'upside://' })
               }
               style={styles.socialBtn}
             >
@@ -112,7 +125,7 @@ export function SignInScreen() {
           {providers?.google ? (
             <Pressable
               onPress={() =>
-                void authClient.signIn.social({ provider: 'google', callbackURL: 'Upside://' })
+                void authClient.signIn.social({ provider: 'google', callbackURL: 'upside://' })
               }
               style={styles.socialBtn}
             >
@@ -124,7 +137,7 @@ export function SignInScreen() {
         <Link href="/(auth)/sign-up" style={styles.link}>
           Ainda não tem conta? Criar agora
         </Link>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -141,11 +154,13 @@ const makeStyles = (palette: SemanticThemePalette) =>
       alignItems: 'center',
     },
     title: {
+      fontFamily: 'OpenRundeBold',
       fontSize: 24,
       fontWeight: '700',
       color: palette.textPrimary,
     },
     subtitle: {
+      fontFamily: 'OpenRunde',
       marginTop: 4,
       marginBottom: 20,
       fontSize: 13,

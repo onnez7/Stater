@@ -1,5 +1,6 @@
 import { IconCopy, IconMaximize, IconMinus, IconX } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
+import { LogoMark } from '../ui/BrandLogo';
 import { getUpsideDesktop } from '../../lib/desktop-bridge';
 
 export function DesktopTitleBar({ title = 'Upside' }: { title?: string }) {
@@ -29,20 +30,12 @@ export function DesktopTitleBar({ title = 'Upside' }: { title?: string }) {
         color: 'var(--titlebar-text)',
       }}
     >
-      <div className="flex items-center gap-2 text-xs font-medium tracking-tight">
-        <span
-          className="flex h-5 w-5 items-center justify-center rounded-md text-[10px] font-bold"
-          style={{
-            backgroundColor: 'var(--action-primary)',
-            color: 'var(--text-on-accent)',
-          }}
-        >
-          S
-        </span>
-        <span className="opacity-90">{title}</span>
+      <div className="flex min-w-0 items-center gap-2 text-xs font-medium tracking-tight">
+        <LogoMark className="h-5" />
+        <span className="truncate opacity-90">{title}</span>
       </div>
 
-      <div className="desktop-no-drag flex items-center gap-1">
+      <div className="desktop-no-drag flex shrink-0 items-center gap-1">
         <button
           type="button"
           aria-label="Minimizar"

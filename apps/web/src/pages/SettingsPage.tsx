@@ -1,3 +1,6 @@
+import { navigateAfterAuth } from '@/lib/desktop-bridge';
+import { HistoryReview } from '@/components/pluggy/HistoryReview';
+import { Tabs,TabsList,TabsTrigger,TabsContent } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { FormInput } from '@/components/ui/form-input';
 import { Button } from '@/components/ui/button';
@@ -51,7 +54,8 @@ export function SettingsPage() {
         </p>
       </header>
 
-      <div className="flex flex-wrap gap-2">
+      <Tabs value={tab} onValueChange={v=>setTab(v as TabKey)}>
+      <TabsList aria-label="Seções de configurações" className="flex h-auto flex-wrap justify-start rounded-2xl">
         {(
           [
             { id: 'profile', label: 'Perfil & Preferências' },
@@ -61,21 +65,10 @@ export function SettingsPage() {
             { id: 'whatsapp', label: 'WhatsApp Business' },
           ] as const
         ).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id)}
-            className={`cursor-pointer rounded-full px-4 py-2 text-sm transition ${
-              tab === item.id
-                ? 'bg-[var(--action-primary)] font-medium text-[var(--text-on-accent)]'
-                : 'border border-[var(--border-default)] bg-[var(--surface-card)] text-[var(--text-secondary)] hover:bg-[var(--surface-elevated)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            {item.label}
-          </button>
+          <TabsTrigger key={item.id} value={item.id}>{item.label}</TabsTrigger>
         ))}
-      </div>
-
+      </TabsList>
+      <TabsContent value={tab} className="flex flex-col gap-4">
       {tab === 'profile' ? <ProfileTab /> : null}
       {tab === 'security' ? <SecurityTab /> : null}
       {tab === 'security' && me?.mcpEnabled && <details className="rounded-xl border bg-card p-5">
@@ -85,6 +78,7 @@ export function SettingsPage() {
       {tab === 'spaces' ? <SpacesTab /> : null}
       {tab === 'connections' ? <ConnectionsTab /> : null}
       {tab === 'whatsapp' ? <WhatsAppSettingsSection /> : null}
+      </TabsContent></Tabs>
     </div>
   );
 }
@@ -152,7 +146,7 @@ function ProfileTab() {
       setDeleteError(res.error.message ?? 'Não foi possível excluir a conta');
       return;
     }
-    window.location.href = '/sign-in';
+    navigateAfterAuth('/sign-in');
   }
 
   return (
@@ -956,12 +950,6 @@ function ConnectionsTab() {
     onSuccess: () => void queryClient.invalidateQueries(),
     onError: (e) => setConnError(e.message),
   }));
-  const deduplicateSpace = useMutation(
-    trpc.pluggy.deduplicateSpace.mutationOptions({
-      onSuccess: () => void queryClient.invalidateQueries(),
-    }),
-  );
-
   const [clientId, setClientId] = useState('');
   const [clientSecret, setClientSecret] = useState('');
   const [signingSecretInput, setSigningSecretInput] = useState('');
@@ -1087,6 +1075,7 @@ function ConnectionsTab() {
   if (!cfg.canManage) return <Card className="p-5">O proprietário deste espaço gerencia o Open Finance.</Card>;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      <HistoryReview />
       <Card className="min-w-0 p-5 space-y-4">
         <div className="flex flex-wrap gap-2 items-center justify-between">
           <div className="flex items-center gap-2 text-base font-semibold">
@@ -1114,19 +1103,6 @@ function ConnectionsTab() {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="secondary"
-                type="button"
-                disabled={deduplicateSpace.isPending}
-                onClick={async () => {
-                  const preview = await deduplicateSpace.mutateAsync({ dryRun: true, deleteOnPluggy: false });
-                  setStatusBanner(`${preview.pending} conexões aguardando revisão · ${preview.candidates.length} pares possíveis. Nenhum dado foi alterado.`);
-                }}
-              >
-                Analisar possíveis duplicatas
-              </Button>
-              {deduplicateSpace.data?.candidates.map((pair, index) => (
-                <p className="text-sm" key={index}>{pair.first} (…{pair.firstSuffix}) e {pair.second} (…{pair.secondSuffix}) · {pair.reason}</p>
-              ))}
               <Button variant="secondary" type="button" onClick={() => setEditingCreds(true)}>
                 {cfg.credentialsSource === 'env_dev' ? 'Configurar neste espaço' : 'Substituir chaves'}
               </Button>

@@ -1,3 +1,4 @@
+import { useFonts } from 'expo-font';
 import { TRPCProvider } from '@upside/api-client';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, useSegments } from 'expo-router';
@@ -41,6 +42,11 @@ function AuthGate() {
 }
 
 export default function RootLayout() {
+  const [loaded, error] = useFonts({
+    OpenRunde: require('../../assets/fonts/OpenRunde-400.otf'),
+    OpenRundeBold: require('../../assets/fonts/OpenRunde-700.otf'),
+  });
+  if (!loaded && !error) return null;
   return (
     <QueryClientProvider client={queryClient}>
       <TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>

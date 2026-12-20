@@ -1,3 +1,4 @@
+import { navigateAfterAuth } from '@/lib/desktop-bridge';
 import { Badge } from '@/components/ui/badge';
 import { FormInput } from '@/components/ui/form-input';
 import { Button } from '@/components/ui/button';
@@ -201,7 +202,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   async function handleSignOut() {
     await authClient.signOut();
     queryClient.clear();
-    window.location.href = '/sign-in';
+    navigateAfterAuth('/sign-in');
   }
 
   const activeColor = activeSpace?.accentColor ?? palette.actionPrimary;

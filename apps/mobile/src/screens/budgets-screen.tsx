@@ -1,10 +1,11 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTRPC } from '@upside/api-client';
 import { useFormatMoney } from '@upside/shared-hooks';
 import { tokens } from '@upside/ui-tokens';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Target } from 'lucide-react-native';
-import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GlassCard } from '@/components/glass-card';
 
 export function MobileBudgetsScreen() {

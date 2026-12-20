@@ -1,5 +1,6 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { tokens } from '@upside/ui-tokens';
-import { SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { GlassCard } from '@/components/glass-card';
 
 export function PlaceholderScreen({

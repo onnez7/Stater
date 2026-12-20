@@ -216,3 +216,17 @@ export const exchangeRate = pgTable(
     ),
   ],
 );
+
+// Journal survives actor deletion. Store only identifiers and integrity checks.
+export const financialRecovery = pgTable('financial_recovery', {
+ id:text('id').primaryKey(),
+ spaceId:text('space_id').notNull().references(()=>organization.id,{onDelete:'cascade'}),
+ actorId:text('actor_id').notNull(),
+ keepId:text('keep_id').notNull(),
+ archiveId:text('archive_id').notNull(),
+ action:text('action').notNull(),
+ changes:jsonb('changes').$type<{links:Record<string,string[]>;pairs:{keep:string;archive:string}[];proof:string}>().notNull(),
+ createdAt:timestamp('created_at',{withTimezone:true}).notNull().defaultNow(),
+ undoneAt:timestamp('undone_at',{withTimezone:true}),
+ undoneBy:text('undone_by')
+},t=>[index('recovery_space_idx').on(t.spaceId,t.createdAt)]);

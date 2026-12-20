@@ -1,3 +1,4 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTRPC } from '@upside/api-client';
 import { useFormatMoney } from '@upside/shared-hooks';
 import { IconRefresh, IconTrendingUp } from '@tabler/icons-react-native';
@@ -5,7 +6,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import {
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,

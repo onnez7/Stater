@@ -1,3 +1,4 @@
+import { navigateAfterAuth } from '@/lib/desktop-bridge';
 import { useTRPC } from '@upside/api-client';
 import { useAuthProviders } from '@upside/shared-hooks';
 import {
@@ -172,7 +173,7 @@ export function SignInPage() {
         setNeedsTwoFactor(true);
         return;
       }
-      window.location.href = '/';
+      navigateAfterAuth('/');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha ao entrar');
     } finally {
@@ -191,7 +192,7 @@ export function SignInPage() {
         setError(res.error.message ?? 'Código 2FA inválido');
         return;
       }
-      window.location.href = '/';
+      navigateAfterAuth('/');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao validar 2FA');
     } finally {
@@ -208,7 +209,7 @@ export function SignInPage() {
         setError(res.error.message ?? 'Não foi possível autenticar com Passkey');
         return;
       }
-      window.location.href = '/';
+      navigateAfterAuth('/');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Passkey cancelada ou indisponível');
     } finally {
@@ -378,7 +379,7 @@ export function SignUpPage() {
         setError(res.error.message ?? 'Não foi possível criar sua conta');
         return;
       }
-      window.location.href = '/';
+      navigateAfterAuth('/');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao cadastrar');
     } finally {

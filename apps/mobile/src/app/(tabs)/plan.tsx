@@ -1,5 +1,6 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Pressable, SafeAreaView, ScrollView, Text } from 'react-native';
+import { Pressable, ScrollView, Text } from 'react-native';
 import { IconCalendarEvent, IconTarget, IconRepeat } from '@tabler/icons-react-native';
 import { useAppTheme } from '@/lib/theme';
 

@@ -1,3 +1,4 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTRPC } from '@upside/api-client';
 import { toMinorUnits } from '@upside/core';
 import { useFormatMoney } from '@upside/shared-hooks';
@@ -9,7 +10,6 @@ import { useState } from 'react';
 import {
   Modal,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,

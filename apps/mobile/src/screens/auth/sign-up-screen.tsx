@@ -1,21 +1,23 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuthProviders } from '@upside/shared-hooks';
 import type { SemanticThemePalette } from '@upside/ui-tokens';
 import { useAppTheme } from '@/lib/theme';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { GlassCard } from '@/components/glass-card';
 import { authClient } from '@/lib/auth-client';
 
 export function SignUpScreen() {
   const router = useRouter();
-  const {palette} = useAppTheme();
+  const { palette } = useAppTheme();
   const styles = makeStyles(palette);
   const { data: providers } = useAuthProviders();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [inviteCode, setInviteCode] = useState('');
+  const [visible, setVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,7 +43,11 @@ export function SignUpScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={[styles.content, { flexGrow: 1, justifyContent: 'center' }]}
+      >
         <Text style={styles.title}>Criar conta</Text>
         <Text style={styles.subtitle}>Seu espaço Pessoal é criado automaticamente</Text>
 
@@ -70,9 +76,18 @@ export function SignUpScreen() {
             onChangeText={setPassword}
             placeholder="••••••••"
             placeholderTextColor={palette.textMuted}
-            secureTextEntry
+            secureTextEntry={!visible}
             style={styles.input}
           />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setVisible(!visible)}
+            style={{ alignSelf: 'flex-end', paddingVertical: 10 }}
+          >
+            <Text style={{ color: palette.textPrimary }}>
+              {visible ? 'Ocultar senha' : 'Mostrar senha'}
+            </Text>
+          </Pressable>
           {providers?.inviteOnly ? (
             <>
               <Text style={styles.label}>Código de convite</Text>
@@ -97,71 +112,74 @@ export function SignUpScreen() {
         <Link href="/(auth)/sign-in" style={styles.link}>
           Já tenho conta · Entrar
         </Link>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
-const makeStyles = (palette:SemanticThemePalette) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: palette.surfacePage,
-    justifyContent: 'center',
-  },
-  content: {
-    padding: 20,
-    alignItems: 'center',
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: palette.textPrimary,
-  },
-  subtitle: {
-    marginTop: 4,
-    marginBottom: 20,
-    fontSize: 13,
-    color: palette.textSecondary,
-  },
-  card: {
-    width: '100%',
-  },
-  label: {
-    fontSize: 12,
-    color: palette.textSecondary,
-    marginBottom: 6,
-    marginTop: 10,
-  },
-  input: {
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: palette.borderDefault,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    color: palette.textPrimary,
-  },
-  error: {
-    marginTop: 10,
-    fontSize: 12,
-    color: palette.statusError,
-  },
-  primaryBtn: {
-    marginTop: 18,
-    backgroundColor: palette.actionPrimary,
-    borderRadius: 9999,
-    paddingVertical: 13,
-    alignItems: 'center',
-  },
-  primaryText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-    fontSize: 15,
-  },
-  link: {
-    marginTop: 18,
-    color: palette.actionPrimary,
-    fontSize: 13,
-    fontWeight: '500',
-  },
-});
+const makeStyles = (palette: SemanticThemePalette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: palette.surfacePage,
+      justifyContent: 'center',
+    },
+    content: {
+      padding: 20,
+      alignItems: 'center',
+    },
+    title: {
+      fontFamily: 'OpenRundeBold',
+      fontSize: 24,
+      fontWeight: '700',
+      color: palette.textPrimary,
+    },
+    subtitle: {
+      fontFamily: 'OpenRunde',
+      marginTop: 4,
+      marginBottom: 20,
+      fontSize: 13,
+      color: palette.textSecondary,
+    },
+    card: {
+      width: '100%',
+    },
+    label: {
+      fontSize: 12,
+      color: palette.textSecondary,
+      marginBottom: 6,
+      marginTop: 10,
+    },
+    input: {
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: palette.borderDefault,
+      backgroundColor: 'rgba(255,255,255,0.05)',
+      paddingHorizontal: 14,
+      paddingVertical: 11,
+      color: palette.textPrimary,
+    },
+    error: {
+      marginTop: 10,
+      fontSize: 12,
+      color: palette.statusError,
+    },
+    primaryBtn: {
+      marginTop: 18,
+      backgroundColor: palette.actionPrimary,
+      borderRadius: 9999,
+      paddingVertical: 13,
+      alignItems: 'center',
+    },
+    primaryText: {
+      color: '#FFFFFF',
+      fontWeight: '600',
+      fontSize: 15,
+    },
+    link: {
+      marginTop: 18,
+      color: palette.actionPrimary,
+      fontSize: 13,
+      fontWeight: '500',
+    },
+  });

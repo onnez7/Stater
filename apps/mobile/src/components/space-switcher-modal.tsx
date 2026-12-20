@@ -1,25 +1,14 @@
+import { useAppTheme } from '@/lib/theme';
 import { useSpaces } from '@upside/shared-hooks';
-import { spaceAccentPresets, tokens } from '@upside/ui-tokens';
+import { spaceAccentPresets, type SemanticThemePalette } from '@upside/ui-tokens';
 import type { SpaceKind } from '@upside/validators';
 import { Check, Plus, X } from 'lucide-react-native';
 import { useState } from 'react';
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-export function SpaceSwitcherModal({
-  visible,
-  onClose,
-}: {
-  visible: boolean;
-  onClose: () => void;
-}) {
+export function SpaceSwitcherModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { palette } = useAppTheme();
+  const styles = makeStyles(palette);
   const { spaces, activeSpace, switchSpace, createSpace } = useSpaces();
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
@@ -45,7 +34,7 @@ export function SpaceSwitcherModal({
           <View style={styles.header}>
             <Text style={styles.title}>Seus espaços</Text>
             <Pressable onPress={onClose} style={styles.closeBtn}>
-              <X size={18} color={tokens.dark.textSecondary} />
+              <X size={18} color={palette.textSecondary} />
             </Pressable>
           </View>
 
@@ -66,11 +55,16 @@ export function SpaceSwitcherModal({
                     <View>
                       <Text style={styles.spaceName}>{space.name}</Text>
                       <Text style={styles.spaceMeta}>
-                        {space.kind} · {space.baseCurrency}
+                        {space.kind === 'business'
+                          ? 'Empresa'
+                          : space.kind === 'work'
+                            ? 'Trabalho'
+                            : 'Pessoal'}{' '}
+                        · {space.baseCurrency}
                       </Text>
                     </View>
                   </View>
-                  {isActive ? <Check size={18} color={tokens.dark.accent} /> : null}
+                  {isActive ? <Check size={18} color={palette.actionPrimary} /> : null}
                 </Pressable>
               );
             })}
@@ -80,7 +74,7 @@ export function SpaceSwitcherModal({
             <View style={styles.createBox}>
               <TextInput
                 placeholder="Nome (ex.: Empresa)"
-                placeholderTextColor={tokens.dark.textMuted}
+                placeholderTextColor={palette.textMuted}
                 value={name}
                 onChangeText={setName}
                 style={styles.input}
@@ -104,7 +98,7 @@ export function SpaceSwitcherModal({
             </View>
           ) : (
             <Pressable onPress={() => setCreating(true)} style={styles.addBtn}>
-              <Plus size={16} color={tokens.dark.accent} />
+              <Plus size={16} color={palette.actionPrimary} />
               <Text style={styles.addText}>Novo espaço</Text>
             </Pressable>
           )}
@@ -114,128 +108,129 @@ export function SpaceSwitcherModal({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.72)',
-    justifyContent: 'flex-end',
-    padding: 16,
-  },
-  sheet: {
-    backgroundColor: '#141418',
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: tokens.dark.borderGlassStrong,
-    padding: 20,
-    maxHeight: '80%',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 14,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: tokens.dark.textPrimary,
-  },
-  closeBtn: {
-    padding: 6,
-    borderRadius: 9999,
-    backgroundColor: tokens.dark.surfaceGlass,
-  },
-  list: {
-    maxHeight: 260,
-  },
-  spaceItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 12,
-    borderRadius: 16,
-    marginBottom: 8,
-    backgroundColor: tokens.dark.surfaceGlass,
-  },
-  spaceItemActive: {
-    borderWidth: 1,
-    borderColor: 'rgba(255, 106, 26, 0.45)',
-  },
-  spaceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  dot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-  },
-  spaceName: {
-    color: tokens.dark.textPrimary,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  spaceMeta: {
-    color: tokens.dark.textMuted,
-    fontSize: 12,
-  },
-  addBtn: {
-    marginTop: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: tokens.dark.borderGlassStrong,
-  },
-  addText: {
-    color: tokens.dark.accent,
-    fontWeight: '600',
-  },
-  createBox: {
-    marginTop: 12,
-    gap: 10,
-  },
-  input: {
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: tokens.dark.borderGlassStrong,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    color: tokens.dark.textPrimary,
-  },
-  kindRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  kindPill: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderRadius: 9999,
-    backgroundColor: tokens.dark.surfaceGlass,
-  },
-  kindPillActive: {
-    backgroundColor: tokens.dark.accentSoft,
-  },
-  kindText: {
-    color: tokens.dark.textPrimary,
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  submitBtn: {
-    backgroundColor: tokens.dark.accent,
-    paddingVertical: 12,
-    borderRadius: 9999,
-    alignItems: 'center',
-  },
-  submitText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-  },
-});
+const makeStyles = (palette: SemanticThemePalette) =>
+  StyleSheet.create({
+    backdrop: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.72)',
+      justifyContent: 'flex-end',
+      padding: 16,
+    },
+    sheet: {
+      backgroundColor: palette.surfaceCard,
+      borderRadius: 28,
+      borderWidth: 1,
+      borderColor: palette.borderDefault,
+      padding: 20,
+      maxHeight: '80%',
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 14,
+    },
+    title: {
+      fontSize: 18,
+      fontWeight: '600',
+      color: palette.textPrimary,
+    },
+    closeBtn: {
+      padding: 6,
+      borderRadius: 9999,
+      backgroundColor: palette.surfaceElevated,
+    },
+    list: {
+      maxHeight: 260,
+    },
+    spaceItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      padding: 12,
+      borderRadius: 16,
+      marginBottom: 8,
+      backgroundColor: palette.surfaceElevated,
+    },
+    spaceItemActive: {
+      borderWidth: 1,
+      borderColor: palette.actionPrimary,
+    },
+    spaceRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+    },
+    dot: {
+      width: 12,
+      height: 12,
+      borderRadius: 6,
+    },
+    spaceName: {
+      color: palette.textPrimary,
+      fontSize: 15,
+      fontWeight: '600',
+    },
+    spaceMeta: {
+      color: palette.textMuted,
+      fontSize: 12,
+    },
+    addBtn: {
+      marginTop: 10,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      paddingVertical: 12,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: palette.borderDefault,
+    },
+    addText: {
+      color: palette.actionPrimary,
+      fontWeight: '600',
+    },
+    createBox: {
+      marginTop: 12,
+      gap: 10,
+    },
+    input: {
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: palette.borderDefault,
+      backgroundColor: 'rgba(255,255,255,0.05)',
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      color: palette.textPrimary,
+    },
+    kindRow: {
+      flexDirection: 'row',
+      gap: 8,
+    },
+    kindPill: {
+      flex: 1,
+      alignItems: 'center',
+      paddingVertical: 8,
+      borderRadius: 9999,
+      backgroundColor: palette.surfaceElevated,
+    },
+    kindPillActive: {
+      backgroundColor: palette.accentSoft,
+    },
+    kindText: {
+      color: palette.textPrimary,
+      fontSize: 12,
+      fontWeight: '500',
+    },
+    submitBtn: {
+      backgroundColor: palette.actionPrimary,
+      paddingVertical: 12,
+      borderRadius: 9999,
+      alignItems: 'center',
+    },
+    submitText: {
+      color: '#FFFFFF',
+      fontWeight: '600',
+    },
+  });

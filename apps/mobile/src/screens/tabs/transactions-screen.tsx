@@ -1,3 +1,4 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTRPC } from '@upside/api-client';
 import { toMinorUnits } from '@upside/core';
 import { useFormatMoney } from '@upside/shared-hooks';
@@ -13,7 +14,6 @@ import { usePrivacyMode } from '@upside/shared-hooks';
 import {
   Modal,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -87,7 +87,7 @@ export function TransactionsScreen() {
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.header}>
-          <Text style={styles.title}>Lançamentos</Text>
+          <Text style={styles.title}>Transações</Text>
           <Pressable onPress={() => setAddVisible(true)} style={styles.addBtn}>
             <Plus size={18} color="#FFFFFF" />
           </Pressable>
@@ -140,7 +140,7 @@ export function TransactionsScreen() {
                     <View style={styles.left}>
                       <Text style={styles.txDesc}>{tx.description}</Text>
                       <Text style={styles.txMeta}>
-                        {tx.accountName}
+                        {tx.subscriptionId&&tx.status==='posted'?'Assinatura paga · ':''}{tx.accountName}
                         {tx.categoryName ? ` · ${tx.categoryName}` : ''}
                       </Text>
                     </View>

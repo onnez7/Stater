@@ -103,11 +103,16 @@ export const auth = betterAuth({
     },
   },
   trustedOrigins: (request) => {
-    const origin = request?.headers?.get('origin');
-    if (origin && isOriginAllowed(origin)) {
-      return [...trustedOriginsList, origin];
+    const origins = new Set<string>([...trustedOriginsList, 'upside://', 'stater://']);
+    const headerOrigin = request?.headers?.get('origin');
+    const expoOrigin = request?.headers?.get('expo-origin');
+    if (headerOrigin && isOriginAllowed(headerOrigin)) {
+      origins.add(headerOrigin);
     }
-    return trustedOriginsList;
+    if (expoOrigin && isOriginAllowed(expoOrigin)) {
+      origins.add(expoOrigin);
+    }
+    return Array.from(origins);
   },
   database: guardedAdapter,
   hooks: {

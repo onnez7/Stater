@@ -72,13 +72,15 @@ eas build --platform android --profile production # Gera AAB para Google Play In
 
 ## 6. Homelab Ubuntu + Cloudflare Tunnel + RTX 5060 Ti
 1. Copie `.env.example` para `.env` e preencha `BETTER_AUTH_SECRET`, `APP_ENCRYPTION_KEY`, `RESEND_API_KEY`, `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, `PLUGGY_WEBHOOK_SECRET`, `APP_URL`, `API_URL`.
-2. Suba o stack completo:
+2. Em uma atualização, pare API, Worker e Web durante a manutenção. Inicie primeiro os serviços de infraestrutura.
    ```bash
-   docker compose -f infra/docker-compose.homelab.yml up -d --build
+   docker compose -f infra/docker-compose.homelab.yml up -d postgres redis rustfs
    ```
-3. Aplique o schema e políticas RLS:
+3. Valide o backup em outra base antes de atualizar. Para V2.1 compatível, pause as gravações e aplique a migração antes de iniciar a API V2.2. Na primeira instalação, provisione antes o esquema completo com pgvector. Não use db:push para substituir a migração de uma base existente. Confira o [roteiro V2.2](UPSIDE_V2_2_VALIDACAO.md).
    ```bash
-   pnpm db:push
-   psql "$DATABASE_URL" -f packages/db/src/rls.sql
+   set -e
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f packages/db/migrations/0003_recovery.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f packages/db/src/rls.sql
+   docker compose -f infra/docker-compose.homelab.yml up -d --build api worker web
    ```
 4. Aponte seu Cloudflare Tunnel para `web:80` e `api:3001`.

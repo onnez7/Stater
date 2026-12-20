@@ -48,8 +48,8 @@ export const authClient = createAuthClient({
   baseURL: getMobileApiUrl(),
   plugins: [
     expoClient({
-      scheme: 'Upside',
-      storagePrefix: 'Upside',
+      scheme: 'upside',
+      storagePrefix: 'upside',
       storage: SecureStore,
     }),
     organizationClient(),

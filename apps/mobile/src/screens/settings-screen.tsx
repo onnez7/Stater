@@ -1,3 +1,4 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTRPC } from '@upside/api-client';
 import { useMe, usePrivacyMode } from '@upside/shared-hooks';
 import type { ThemeId } from '@upside/ui-tokens';
@@ -10,7 +11,6 @@ import {
   Image,
   Linking,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Switch,

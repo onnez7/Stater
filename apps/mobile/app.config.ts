@@ -4,7 +4,7 @@ const config: ExpoConfig = {
   name: 'Upside',
   slug: 'Upside',
   version: '1.0.0',
-  scheme: 'Upside',
+  scheme: 'upside',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   ios: {

@@ -5,6 +5,7 @@ import {
   bankConnection,
   bankConnectionAccountMap,
   financialAccount,
+  financialRecovery,
   pluggyCredential,
   pluggyWebhookEvent,
   transaction,
@@ -16,7 +17,7 @@ import {
   savePluggyWebhookSecretSchema,
 } from '@upside/validators';
 import { TRPCError } from '@trpc/server';
-import { and, desc, eq, inArray, isNull, ne, or } from 'drizzle-orm';
+import { sql, and, desc, eq, inArray, isNull, ne, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { env } from '../../env';
 import {
@@ -24,6 +25,7 @@ import {
   maskSecret,
   resolvePluggyCredentials,
 } from '../../lib/pluggy-credentials';
+import { recoveryProcedures } from './recovery';
 import { possibleMirror } from '../../lib/pluggy-identity';
 import { syncPluggyConnection } from '../../lib/pluggy-sync';
 import { createTRPCRouter, spaceProcedure } from '../init';
@@ -49,6 +51,7 @@ const integrationOwner = spaceProcedure.use(async ({ ctx, next }) => {
 });
 
 export const pluggyRouter = createTRPCRouter({
+  ...recoveryProcedures,
   getConfig: spaceProcedure.query(async ({ ctx }) => {
     const resolved = await resolvePluggyCredentials(ctx.db, ctx.spaceId);
 
@@ -713,6 +716,10 @@ export const pluggyRouter = createTRPCRouter({
       const mappedAccountIds = Array.from(new Set(maps.map((m) => m.financialAccountId)));
 
       await ctx.db.transaction(async (tx) => {
+        await tx.execute(sql`select set_config('app.current_space_id', ${ctx.spaceId}, true), pg_advisory_xact_lock(hashtextextended(${ctx.spaceId}, 22))`);
+        const [protectedBatch] = await tx.select({id:financialRecovery.id}).from(financialRecovery)
+          .where(and(eq(financialRecovery.spaceId,ctx.spaceId),eq(financialRecovery.action,'merge'),isNull(financialRecovery.undoneAt))).limit(1);
+        if(protectedBatch) throw new TRPCError({code:'CONFLICT',message:'Há histórico recuperável. Desconecte mantendo os dados.'});
         const now = new Date();
         if (mappedAccountIds.length > 0) {
           const [shared] = await tx

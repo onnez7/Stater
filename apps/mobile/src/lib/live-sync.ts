@@ -11,6 +11,7 @@ export function useMobileLiveSync(enabled: boolean) {
     if (!enabled) return;
 
     let active = true;
+    let reconnecting = false;
     let appState: AppStateStatus = (AppState.currentState as AppStateStatus | null) ?? 'active';
 
     async function pollVersion(forceInvalidateOnChange = true) {
@@ -22,7 +23,12 @@ export function useMobileLiveSync(enabled: boolean) {
           headers: { Cookie: cookie },
           cache: 'no-store',
         });
-        if (!res.ok) return;
+        if (!res.ok) {reconnecting=true;return;}
+        if (!active) return;
+        if (reconnecting) {
+          reconnecting=false;
+          void queryClient.invalidateQueries();
+        }
         const data = (await res.json()) as { version?: number };
         if (typeof data.version === 'number') {
           if (lastVersionRef.current === 0) {
@@ -35,7 +41,7 @@ export function useMobileLiveSync(enabled: boolean) {
           }
         }
       } catch {
-        // Ignore transient offline errors
+        reconnecting = true;
       }
     }
 

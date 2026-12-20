@@ -1,10 +1,12 @@
 import {
   Outlet,
+  createHashHistory,
   createRootRoute,
   createRoute,
   createRouter,
   redirect,
 } from '@tanstack/react-router';
+import { DesktopTitleBar } from './components/layout/DesktopTitleBar';
 import { AppShell } from './components/layout/AppShell';
 import { authClient } from './lib/auth-client';
 import { AccountsPage } from './pages/AccountsPage';
@@ -94,37 +96,37 @@ const rootRoute = createRootRoute({
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sign-in',
-  component: SignInPage,
+  component: () => <><DesktopTitleBar /><SignInPage /></>,
 });
 
 const signUpRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sign-up',
-  component: SignUpPage,
+  component: () => <><DesktopTitleBar /><SignUpPage /></>,
 });
 
 const forgotPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/forgot-password',
-  component: ForgotPasswordPage,
+  component: () => <><DesktopTitleBar /><ForgotPasswordPage /></>,
 });
 
 const resetPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/reset-password',
-  component: ResetPasswordPage,
+  component: () => <><DesktopTitleBar /><ResetPasswordPage /></>,
 });
 
 const privacyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/privacy',
-  component: PrivacyPolicyPage,
+  component: () => <><DesktopTitleBar /><PrivacyPolicyPage /></>,
 });
 
 const termsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/terms',
-  component: TermsOfServicePage,
+  component: () => <><DesktopTitleBar /><TermsOfServicePage /></>,
 });
 
 const adminRoute = createRoute({
@@ -236,6 +238,7 @@ const routeTree = rootRoute.addChildren([
 
 export const router = createRouter({
   routeTree,
+  history: window.location.protocol==='file:' ? createHashHistory() : undefined,
   defaultPreload: 'intent',
 });
 

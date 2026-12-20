@@ -376,6 +376,11 @@ export const subscriptionsRouter = createTRPCRouter({
       let createdTransactionId: string | null = null;
 
       await ctx.db.transaction(async (tx) => {
+        const [locked]=await tx.select().from(subscription).where(and(eq(subscription.id,sub.id),eq(subscription.spaceId,ctx.spaceId),isNull(subscription.deletedAt))).for('update');
+        if(!locked || locked.nextRenewalDate!==(input.expectedRenewalDate??sub.nextRenewalDate) ||
+          locked.nextRenewalDate!==sub.nextRenewalDate || locked.updatedAt.getTime()!==sub.updatedAt.getTime()){
+          throw new TRPCError({code:'CONFLICT',message:'A assinatura mudou. Atualize a página e confira a próxima cobrança.'});
+        }
         if (input.createTransaction && sub.accountId) {
           const [acc] = await tx
             .select()
@@ -387,8 +392,8 @@ export const subscriptionsRouter = createTRPCRouter({
                 isNull(financialAccount.deletedAt),
               ),
             )
-            .limit(1);
-
+            .limit(1).for('update');
+          if (!acc || acc.currency!==sub.currency) throw new TRPCError({code:'CONFLICT',message:'Confira a conta e a moeda da assinatura.'});
           if (acc) {
             const effectiveMinor = applyIofMinor(
               sub.amountMinor,
@@ -432,6 +437,9 @@ export const subscriptionsRouter = createTRPCRouter({
           .update(subscription)
           .set({
             nextRenewalDate,
+            lastPaidAt: new Date(paidDate+'T12:00:00Z'),
+            lastPaidCycle: sub.nextRenewalDate.slice(0,7),
+            lastPaidTransactionId: createdTransactionId,
             status: sub.status === 'trial' ? 'active' : sub.status,
             updatedAt: new Date(),
           })

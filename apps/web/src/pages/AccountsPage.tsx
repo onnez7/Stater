@@ -180,7 +180,7 @@ export function AccountsPage() {
     return (
       <div
         key={acc.id}
-        className="flex items-center justify-between gap-3 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3.5"
+        className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-3.5"
       >
         <div className="flex min-w-0 items-center gap-3">
           <InstitutionLogo
@@ -216,8 +216,8 @@ export function AccountsPage() {
             ) : null}
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="text-right">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="min-w-0 break-all text-right">
             <div
               className={`tabular-nums text-sm font-semibold ${
                 isLiability ? 'text-[var(--text-primary)]' : 'text-[var(--text-primary)]'
@@ -335,7 +335,7 @@ export function AccountsPage() {
             </span>
           ) : null}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" type="button" onClick={() => setFxEditOpen(true)}>
             Ajustar manual
           </Button>
@@ -346,9 +346,9 @@ export function AccountsPage() {
         </div>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card className="flex min-w-0 flex-col gap-4 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold">Contas Bancárias ({bankingAssets.length})</h2>
             <Badge variant="success">Conta corrente & caixa</Badge>
           </div>
@@ -361,8 +361,8 @@ export function AccountsPage() {
           )}
         </Card>
 
-        <Card className="p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between">
+        <Card className="flex min-w-0 flex-col gap-4 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold">Cartões & Passivos ({liabilities.length})</h2>
             <Badge variant="warning">Cartões e dívidas</Badge>
           </div>
@@ -379,7 +379,7 @@ export function AccountsPage() {
       </div>
 
       {/* Dedicated Brokerage / Investment Accounts Section */}
-      <Card className="p-5 sm:p-6 space-y-4">
+      <Card className="flex min-w-0 flex-col gap-4 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <IconTrendingUp size={18} className="text-[var(--text-accent)]" />

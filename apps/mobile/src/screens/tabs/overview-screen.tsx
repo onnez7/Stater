@@ -1,3 +1,4 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTRPC } from '@upside/api-client';
 import { useFormatMoney, useMe, usePrivacyMode, useSpaces } from '@upside/shared-hooks';
 import type { Currency } from '@upside/validators';
@@ -18,7 +19,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GlassCard } from '@/components/glass-card';
 import { InstitutionLogo } from '@/components/institution-logo';
 import { MoneyText } from '@/components/money-text';
@@ -38,6 +39,7 @@ export function OverviewScreen() {
   const [switcherVisible, setSwitcherVisible] = useState(false);
 
   const summaryQuery = useQuery(trpc.overview.summary.queryOptions());
+  const accounts = useQuery(trpc.accounts.list.queryOptions());
   const cardsQuery = useQuery(trpc.cards.list.queryOptions());
   const widgetQuery = useQuery(trpc.overview.widgetSnapshot.queryOptions());
   const data = summaryQuery.data;
@@ -80,7 +82,7 @@ export function OverviewScreen() {
                 <Text style={[styles.avatarText, { color: palette.textOnAccent }]}>{initials}</Text>
               </View>
             )}
-            <Text style={[styles.pageTitle, { color: palette.textPrimary }]}>Overview</Text>
+            <Text style={[styles.pageTitle, { color: palette.textPrimary }]}>Início</Text>
           </Pressable>
 
           <View style={styles.topActions}>
@@ -140,6 +142,33 @@ export function OverviewScreen() {
           </View>
         </View>
 
+        {accounts.data?.length === 0 && (
+          <View
+            style={{ padding: 18, gap: 10, borderRadius: 22, backgroundColor: palette.surfaceCard }}
+          >
+            <Text style={{ fontFamily: 'OpenRundeBold', fontSize: 20, color: palette.textPrimary }}>
+              Vamos começar?
+            </Text>
+            <Text style={{ fontFamily: 'OpenRunde', lineHeight: 21, color: palette.textSecondary }}>
+              Adicione sua primeira conta. Depois, use o botão + para registrar uma receita ou despesa.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/(tabs)/accounts')}
+              style={{
+                alignSelf: 'flex-start',
+                borderRadius: 24,
+                paddingHorizontal: 18,
+                paddingVertical: 12,
+                backgroundColor: palette.actionPrimary,
+              }}
+            >
+              <Text style={{ fontFamily: 'OpenRundeBold', color: palette.textOnAccent }}>
+                Adicionar conta
+              </Text>
+            </Pressable>
+          </View>
+        )}
         {/* Hero Balance Card */}
         <View
           style={[
@@ -167,7 +196,12 @@ export function OverviewScreen() {
                 minorAmount={data?.monthlyIncomeMinor ?? 0n}
                 currency={currency}
                 hidden={privacyMode}
-                style={{ fontSize: 15, fontWeight: '600', color: palette.heroTextPrimary, marginTop: 2 }}
+                style={{
+                  fontSize: 15,
+                  fontWeight: '600',
+                  color: palette.heroTextPrimary,
+                  marginTop: 2,
+                }}
               />
             </View>
             <View style={styles.splitCol}>
@@ -176,7 +210,12 @@ export function OverviewScreen() {
                 minorAmount={data?.monthlyExpenseMinor ?? 0n}
                 currency={currency}
                 hidden={privacyMode}
-                style={{ fontSize: 15, fontWeight: '600', color: palette.heroTextPrimary, marginTop: 2 }}
+                style={{
+                  fontSize: 15,
+                  fontWeight: '600',
+                  color: palette.heroTextPrimary,
+                  marginTop: 2,
+                }}
               />
             </View>
           </View>
@@ -185,11 +224,10 @@ export function OverviewScreen() {
         {/* 4 Quick Action Tiles */}
         <View style={styles.actionGrid}>
           <Pressable
-            onPress={() => router.navigate({ pathname: '/(tabs)/transactions', params: { add: String(Date.now()) } })}
-            style={[
-              styles.actionTile,
-              { backgroundColor: palette.actionPrimary },
-            ]}
+            onPress={() =>
+              router.navigate({ pathname: '/(tabs)/transactions', params: { add: String(Date.now()) } })
+            }
+            style={[styles.actionTile, { backgroundColor: palette.actionPrimary }]}
           >
             <IconPlus size={18} color={palette.textOnAccent} />
             <Text style={[styles.actionTileText, { color: palette.textOnAccent }]}>Lançar</Text>
@@ -198,7 +236,11 @@ export function OverviewScreen() {
             onPress={() => router.push('/investments')}
             style={[
               styles.actionTile,
-              { backgroundColor: palette.surfaceCard, borderWidth: 1, borderColor: palette.borderDefault },
+              {
+                backgroundColor: palette.surfaceCard,
+                borderWidth: 1,
+                borderColor: palette.borderDefault,
+              },
             ]}
           >
             <IconTrendingUp size={18} color={palette.actionPrimary} />
@@ -208,17 +250,25 @@ export function OverviewScreen() {
             onPress={() => router.push('/ai')}
             style={[
               styles.actionTile,
-              { backgroundColor: palette.surfaceCard, borderWidth: 1, borderColor: palette.borderDefault },
+              {
+                backgroundColor: palette.surfaceCard,
+                borderWidth: 1,
+                borderColor: palette.borderDefault,
+              },
             ]}
           >
             <IconRobot size={18} color={palette.actionPrimary} />
-            <Text style={[styles.actionTileText, { color: palette.textPrimary }]}>IA Chat</Text>
+            <Text style={[styles.actionTileText, { color: palette.textPrimary }]}>Assistente</Text>
           </Pressable>
           <Pressable
             onPress={() => router.push('/year-in-review')}
             style={[
               styles.actionTile,
-              { backgroundColor: palette.surfaceCard, borderWidth: 1, borderColor: palette.borderDefault },
+              {
+                backgroundColor: palette.surfaceCard,
+                borderWidth: 1,
+                borderColor: palette.borderDefault,
+              },
             ]}
           >
             <IconSparkles size={18} color={palette.actionPrimary} />
@@ -226,9 +276,75 @@ export function OverviewScreen() {
           </Pressable>
         </View>
 
-        <Pressable accessibilityRole="button" onPress={() => router.push('/(tabs)/accounts')}
-          style={[styles.quickCard,{backgroundColor:palette.surfaceCard,borderColor:palette.borderDefault}]}>
-          <Text style={[styles.quickVal,{color:palette.textPrimary}]}>Minhas contas</Text>
+        {!!cardsQuery.data?.length && (
+          <View style={{ gap: 10 }}>
+            <Text style={{ fontFamily: 'OpenRundeBold', fontSize: 18, color: palette.textPrimary }}>
+              Meus cartões
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              snapToInterval={268}
+              decelerationRate="fast"
+              contentContainerStyle={{ gap: 12 }}
+            >
+              {cardsQuery.data.map((card) => (
+                <Pressable
+                  accessibilityRole="button"
+                  key={card.id}
+                  onPress={() => router.push('/cards')}
+                  style={{
+                    width: 256,
+                    padding: 18,
+                    gap: 12,
+                    borderRadius: 22,
+                    backgroundColor: palette.surfaceHeroSolid,
+                    borderWidth: 1,
+                    borderColor: palette.borderDefault,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <IconCreditCard size={22} color={palette.heroTextPrimary} />
+                    <Text
+                      numberOfLines={1}
+                      style={{ flex: 1, fontFamily: 'OpenRundeBold', color: palette.heroTextPrimary }}
+                    >
+                      {card.name}
+                    </Text>
+                  </View>
+                  <View style={{ gap: 4 }}>
+                    <Text style={{ color: palette.heroTextSecondary }}>
+                      Fatura atual · vence dia {card.dueDay}
+                    </Text>
+                    <Text
+                      adjustsFontSizeToFit
+                      numberOfLines={1}
+                      style={{
+                        fontSize: 24,
+                        fontFamily: 'OpenRundeBold',
+                        color: palette.heroTextPrimary,
+                      }}
+                    >
+                      {formatMoney(card.currentStatement?.remainingDueMinor ?? 0n, card.currency)}
+                    </Text>
+                  </View>
+                  <Text style={{ color: palette.heroTextSecondary }}>
+                    Disponível {formatMoney(card.availableLimitMinor, card.currency)}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/(tabs)/accounts')}
+          style={[
+            styles.quickCard,
+            { backgroundColor: palette.surfaceCard, borderColor: palette.borderDefault },
+          ]}
+        >
+          <Text style={[styles.quickVal, { color: palette.textPrimary }]}>Minhas contas</Text>
         </Pressable>
         <View style={styles.quickRow}>
           <Pressable
@@ -301,9 +417,7 @@ export function OverviewScreen() {
             <IconTarget size={18} color={palette.actionPrimary} />
             <Text style={[styles.quickLabel, { color: palette.textSecondary }]}>Orçamentos</Text>
             <Text style={[styles.quickVal, { color: palette.textPrimary }]}>
-              {(data?.budgetsAlertCount ?? 0) > 0
-                ? `${data?.budgetsAlertCount} alerta(s)`
-                : 'Em dia'}
+              {(data?.budgetsAlertCount ?? 0) > 0 ? `${data?.budgetsAlertCount} alerta(s)` : 'Em dia'}
             </Text>
           </Pressable>
         </View>
@@ -347,10 +461,7 @@ export function OverviewScreen() {
         </GlassCard>
       </ScrollView>
 
-      <SpaceSwitcherModal
-        visible={switcherVisible}
-        onClose={() => setSwitcherVisible(false)}
-      />
+      <SpaceSwitcherModal visible={switcherVisible} onClose={() => setSwitcherVisible(false)} />
     </SafeAreaView>
   );
 }

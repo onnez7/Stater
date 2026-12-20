@@ -7,6 +7,7 @@ import {
   bankConnectionAccountMap,
   creditCardProfile,
   financialAccount,
+  financialRecovery,
   investmentPosition,
   rule,
   transaction,
@@ -220,7 +221,7 @@ async function runSyncPluggyConnection(
       ? await client.listInvestments(conn.externalItemId)
       : [];
     await db.transaction(async (db) => {
-      await db.execute(sql`select pg_advisory_xact_lock(hashtextextended(${conn.spaceId}, 22))`);
+      await db.execute(sql`select set_config('app.current_space_id', ${conn.spaceId}, true), pg_advisory_xact_lock(hashtextextended(${conn.spaceId}, 22))`);
       const [current] = await db
         .select()
         .from(bankConnection)
@@ -229,6 +230,12 @@ async function runSyncPluggyConnection(
       if (!current || current.status === 'disconnected') throw new Error('Conexão desativada.');
       if (current.lastSyncedAt && current.lastSyncedAt.getTime() > (conn.lastSyncedAt?.getTime() ?? 0))
         return;
+      // Keep the original mapping for undo. Never recreate a retired account.
+      const [retired] = await db.select({id:financialRecovery.id}).from(financialRecovery)
+        .innerJoin(bankConnectionAccountMap,eq(bankConnectionAccountMap.financialAccountId,financialRecovery.archiveId))
+        .where(and(eq(financialRecovery.spaceId,conn.spaceId),eq(financialRecovery.action,'merge'),sql`${financialRecovery.keepId} <> ${financialRecovery.archiveId}`,
+          isNull(financialRecovery.undoneAt),eq(bankConnectionAccountMap.connectionId,conn.id))).limit(1);
+      if(retired) throw new MirrorReview('archived_mapping');
       const candidates = await db
         .select()
         .from(financialAccount)

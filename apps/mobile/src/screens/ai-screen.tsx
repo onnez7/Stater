@@ -1,3 +1,4 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTRPC } from '@upside/api-client';
 import type { AiGenerativeWidget } from '@upside/core';
 import type { SemanticThemePalette } from '@upside/ui-tokens';
@@ -8,7 +9,6 @@ import { Bot, Lightbulb, RefreshCw, Send, Sparkles } from 'lucide-react-native';
 import { useState } from 'react';
 import {
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,

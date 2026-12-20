@@ -1,3 +1,4 @@
+import { navigateAfterAuth } from '@/lib/desktop-bridge';
 import { useTRPC } from '@upside/api-client';
 import { useMe, useTheme } from '@upside/shared-hooks';
 import {
@@ -6,6 +7,8 @@ import {
   IconCheck,
   IconCopy,
   IconCpu,
+  IconEye,
+  IconEyeOff,
   IconHistory,
   IconKey,
   IconLogout,
@@ -60,6 +63,8 @@ function AdminSetup({
 }) {
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
   const [qr, setQr] = useState('');
   const [codes, setCodes] = useState<string[]>([]);
   const [code, setCode] = useState('');
@@ -69,13 +74,19 @@ function AdminSetup({
     setBusy(true);
     try {
       if (rotate) {
-        if (password === newPassword) throw new Error('Escolha uma senha diferente.');
+        if (password.trim() === newPassword.trim()) {
+          throw new Error(
+            'A nova senha precisa ser diferente da senha atual (temporária do seed).',
+          );
+        }
         const res = await authClient.changePassword({
           currentPassword: password,
           newPassword,
           revokeOtherSessions: true,
         });
-        if (res.error) throw new Error('Não foi possível trocar a senha.');
+        if (res.error) {
+          throw new Error(res.error.message || 'Não foi possível trocar a senha.');
+        }
       } else if (!verify) {
         const res = await authClient.twoFactor.enable({ password });
         if (!res.data || !('totpURI' in res.data)) throw new Error('Confira sua senha.');
@@ -96,9 +107,17 @@ function AdminSetup({
   }
   return (
     <main className="mx-auto max-w-md space-y-5 p-8">
-      <h1 className="text-xl font-semibold">
-        {expired ? 'Sessão expirada' : rotate ? 'Troque a senha inicial' : 'Verificação em duas etapas'}
-      </h1>
+      <div className="space-y-1">
+        <h1 className="text-xl font-semibold">
+          {expired ? 'Sessão expirada' : rotate ? 'Troque a senha inicial' : 'Verificação em duas etapas'}
+        </h1>
+        {rotate && !expired && (
+          <p className="text-xs text-[var(--text-secondary)]">
+            Informe a senha temporária criada no seed em <strong>Senha atual</strong> e escolha uma{' '}
+            <strong>Nova senha diferente</strong> (mínimo 12 caracteres).
+          </p>
+        )}
+      </div>
       {!expired && (
         <form
           className="space-y-4"
@@ -108,29 +127,73 @@ function AdminSetup({
           }}
         >
           {(rotate || !verify) && (
-            <label>
-              Senha atual
-              <Input
-                required
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+            <label htmlFor="admin-current-password" className="block space-y-1.5 text-sm">
+              <span>Senha atual (a que você usou para fazer login agora)</span>
+              <div className="relative">
+                <Input
+                  id="admin-current-password"
+                  name="current-password"
+                  required
+                  type={showCurrent ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="Senha usada no login"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrent((v) => !v)}
+                  aria-label={showCurrent ? 'Ocultar senha' : 'Mostrar senha'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  {showCurrent ? <IconEyeOff size={17} /> : <IconEye size={17} />}
+                </button>
+              </div>
             </label>
           )}
           {rotate && (
-            <label>
-              Nova senha
-              <Input
-                required
-                minLength={12}
-                type="password"
-                autoComplete="new-password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-              />
-            </label>
+            <div className="space-y-1.5">
+              <label htmlFor="admin-new-password" className="block space-y-1.5 text-sm">
+                <span>Nova senha definitiva (outra senha, mín. 12 caracteres)</span>
+                <div className="relative">
+                  <Input
+                    id="admin-new-password"
+                    name="new-password"
+                    required
+                    minLength={12}
+                    type={showNew ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    placeholder="Escolha outra senha diferente da acima"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNew((v) => !v)}
+                    aria-label={showNew ? 'Ocultar senha' : 'Mostrar senha'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    {showNew ? <IconEyeOff size={17} /> : <IconEye size={17} />}
+                  </button>
+                </div>
+              </label>
+              {newPassword.length > 0 && password.trim() === newPassword.trim() ? (
+                <p className="text-xs text-[var(--status-error)]">
+                  Os dois campos estão com a mesma senha. Coloque a senha do login no 1º campo e uma
+                  senha diferente no 2º campo.
+                </p>
+              ) : newPassword.length > 0 && newPassword.length < 12 ? (
+                <p className="text-xs text-[var(--status-warning)]">
+                  Faltam {12 - newPassword.length} caractere(s) para o mínimo de 12.
+                </p>
+              ) : newPassword.length >= 12 && password.length > 0 ? (
+                <p className="text-xs text-[var(--text-signal)]">
+                  Nova senha válida e diferente da atual.
+                </p>
+              ) : null}
+            </div>
           )}
           {qr && (
             <>
@@ -160,7 +223,7 @@ function AdminSetup({
         variant="outline"
         onClick={async () => {
           await authClient.signOut();
-          window.location.assign('/sign-in');
+          navigateAfterAuth('/sign-in');
         }}
       >
         Sair
@@ -291,7 +354,7 @@ function AdminPanel() {
   async function handleSignOut() {
     await authClient.signOut();
     queryClient.clear();
-    window.location.href = '/sign-in';
+    navigateAfterAuth('/sign-in');
   }
 
   return (
@@ -359,7 +422,7 @@ function AdminPanel() {
         </Sidebar>
         <SidebarInset className="min-w-0 p-4 lg:p-8">
           <SidebarTrigger className="mb-4" />
-          <div className="mx-auto max-w-5xl space-y-6">
+          <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-6">
             {/* KPI Summary Row */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="upside-card p-5">
@@ -395,7 +458,7 @@ function AdminPanel() {
             {/* Tab: Users */}
             {tab === 'users' && (
               <section className="upside-card p-6">
-                <div className="mb-4 flex items-center justify-between">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-semibold">Usuários do servidor</h2>
                     <p className="text-sm text-[var(--text-secondary)]">
@@ -410,8 +473,8 @@ function AdminPanel() {
                 {usersQ.isLoading ? (
                   <Skeleton className="h-40 w-full" />
                 ) : (
-                  <Table>
-                    <TableHeader>
+                  <Table className="max-lg:block max-lg:[&_tbody]:grid max-lg:[&_tbody]:gap-3 max-lg:[&_tbody_tr]:grid max-lg:[&_tbody_tr]:grid-cols-2 max-lg:[&_tbody_tr]:items-center max-lg:[&_td]:min-w-0 max-lg:[&_td]:p-1 max-lg:[&_td:first-child]:col-span-2 max-lg:[&_td:first-child]:break-all max-lg:[&_td:last-child]:col-span-2 max-lg:[&_td:last-child]:flex max-lg:[&_td:last-child]:flex-wrap max-lg:[&_td:last-child]:gap-2">
+                    <TableHeader className="max-lg:sr-only">
                       <TableRow>
                         <TableHead>Usuário</TableHead>
                         <TableHead>Papel</TableHead>
@@ -432,7 +495,7 @@ function AdminPanel() {
                               {u.role}
                             </Badge>
                           </TableCell>
-                          <TableCell>{u.twoFactorEnabled ? 'Ativo' : 'Desligado'}</TableCell>
+                          <TableCell><span className="lg:sr-only">2FA · </span>{u.twoFactorEnabled ? 'Ativo' : 'Desligado'}</TableCell>
                           <TableCell>
                             <Badge variant={u.suspended ? 'destructive' : 'outline'}>
                               {u.suspended ? 'Suspenso' : 'Ativo'}

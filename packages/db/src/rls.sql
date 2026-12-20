@@ -292,3 +292,9 @@ CREATE POLICY mcp_access_token_space_isolation
     OR current_setting('app.current_space_id', true) = ''
     OR space_id = current_setting('app.current_space_id', true)
   );
+
+ALTER TABLE financial_recovery ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS recovery_space_isolation ON financial_recovery;
+CREATE POLICY recovery_space_isolation ON financial_recovery
+  USING (space_id = nullif(current_setting('app.current_space_id', true), ''))
+  WITH CHECK (space_id = nullif(current_setting('app.current_space_id', true), ''));

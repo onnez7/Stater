@@ -4,6 +4,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { HistoryReview } from '@/components/pluggy/HistoryReview';
 import { Badge } from '@/components/ui/badge';
 import { FormInput } from '@/components/ui/form-input';
 import { Button } from '@/components/ui/button';
@@ -69,6 +70,7 @@ export function TransactionsPage() {
   const accountsQuery = useQuery(trpc.accounts.list.queryOptions());
   const categoriesQuery = useQuery(trpc.categories.list.queryOptions());
   const mobile = useIsMobile();
+  const [historyOpen,setHistoryOpen]=useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [dateFrom, setFrom] = useState('');
   const [dateTo, setTo] = useState('');
@@ -183,6 +185,7 @@ export function TransactionsPage() {
                 Categorias e tags
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setRulesOpen(true)}>Regras</DropdownMenuItem>
+              {activeSpace?.role==='owner'&&<DropdownMenuItem onSelect={()=>setHistoryOpen(v=>!v)}>{historyOpen?'Ocultar revisão':'Revisar duplicatas'}</DropdownMenuItem>}
               <DropdownMenuItem onSelect={() => setImportOpen(true)}>Importar CSV/OFX</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -201,6 +204,7 @@ export function TransactionsPage() {
         </div>
       </header>
 
+      {historyOpen&&activeSpace?.role==='owner'&&<HistoryReview key={activeSpace.id} initiallyOpen/>}
       {columnsOpen ? (
         <Card className="p-5 flex flex-wrap items-center gap-4 py-3 text-xs">
           <span className="font-medium text-foreground">Colunas visíveis:</span>

@@ -585,6 +585,7 @@ export const updateSubscriptionSchema = z.object({
 export type UpdateSubscriptionInput = z.infer<typeof updateSubscriptionSchema>;
 
 export const renewSubscriptionSchema = z.object({
+  expectedRenewalDate: isoDateSchema.optional(),
   id: z.string().min(1),
   paidDate: isoDateSchema.optional(),
   createTransaction: z.boolean().default(true),

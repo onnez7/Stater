@@ -995,7 +995,7 @@ export function SubscriptionsPage() {
                       <div className="mt-0.5 text-xs text-[var(--Upside-text-secondary)]">
                         {sub.status === 'cancelled'
                           ? `Cancelada${sub.cancelledAt ? '' : ''}`
-                          : `Renova: ${formatRelativeRenewal(sub.daysUntilRenewal, sub.nextRenewalDate)}`}
+                          : `${sub.lastPaidAt ? 'Paga em '+new Date(sub.lastPaidAt).toLocaleDateString('pt-BR',{timeZone:'UTC'})+' · ':''}Renova: ${formatRelativeRenewal(sub.daysUntilRenewal, sub.nextRenewalDate)}`}
                         {sub.accountName ? ` · ${sub.accountName}` : ''}
                       </div>
                     </div>
@@ -1099,8 +1099,9 @@ export function SubscriptionsPage() {
                 </div>
               </div>
 
+              {selectedSub.lastPaidAt&&<Badge variant="success">Paga em {new Date(selectedSub.lastPaidAt).toLocaleDateString('pt-BR',{timeZone:'UTC'})}</Badge>}
               {/* Metadata rows */}
-              <div className="mt-4 divide-y divide-white/10 rounded-2xl border border-border bg-black/20 text-xs text-white">
+              <div className="mt-4 divide-y divide-border rounded-2xl border border-border bg-card text-xs text-foreground">
                 <div className="flex items-center justify-between px-4 py-3">
                   <span className="brand-plus-lighter flex items-center gap-2 text-foreground">
                     <CalendarClock className="h-4 w-4" />
@@ -1189,6 +1190,7 @@ export function SubscriptionsPage() {
                       onClick={() =>
                         renewNow.mutate({
                           id: selectedSub.id,
+                          expectedRenewalDate:selectedSub.nextRenewalDate,
                           createTransaction: Boolean(selectedSub.accountId),
                         })
                       }

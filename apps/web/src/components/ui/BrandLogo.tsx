@@ -10,7 +10,7 @@ export function Logo({
 }) {
   const { palette } = useTheme(false);
   const variant = forceVariant ?? (palette.isLight ? 'blue' : 'white');
-  const src = variant === 'blue' ? '/brand/upside___Blue.png' : '/brand/upside___White.png';
+  const src = variant === 'blue' ? import.meta.env.BASE_URL + 'brand/upside___Blue.png' : import.meta.env.BASE_URL + 'brand/upside___White.png';
   return (
     <img
       src={src}
@@ -30,7 +30,7 @@ export function LogoMark({
 }) {
   const { palette } = useTheme(false);
   const variant = forceVariant ?? (palette.isLight ? 'blue' : 'white');
-  const src = variant === 'blue' ? '/brand/UP___Blue.png' : '/brand/UP___White.png';
+  const src = variant === 'blue' ? import.meta.env.BASE_URL + 'brand/UP___Blue.png' : import.meta.env.BASE_URL + 'brand/UP___White.png';
   return (
     <img
       src={src}
